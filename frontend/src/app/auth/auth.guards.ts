@@ -1,5 +1,6 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
+import { catchError, map, of } from 'rxjs';
 import { Rol } from './auth.models';
 import { AuthService } from './auth.service';
 
@@ -18,5 +19,16 @@ export const roleGuard = (rolEsperado: Rol): CanActivateFn => () => {
     return router.createUrlTree(['/login']);
   }
 
-  return auth.usuario()?.rol === rolEsperado ? true : router.createUrlTree(['/login']);
+  const usuario = auth.usuario();
+  if (usuario) {
+    return usuario.rol === rolEsperado ? true : router.createUrlTree(['/login']);
+  }
+
+  return auth.cargarPerfil().pipe(
+    map((perfil) => (perfil.rol === rolEsperado ? true : router.createUrlTree(['/login']))),
+    catchError(() => {
+      auth.logout();
+      return of(router.createUrlTree(['/login']));
+    }),
+  );
 };

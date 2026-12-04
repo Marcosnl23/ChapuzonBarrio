@@ -2,9 +2,10 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { CanActivateFn, UrlTree, provideRouter } from '@angular/router';
+import { Observable, firstValueFrom } from 'rxjs';
 import { authGuard, roleGuard } from './auth.guards';
 import { AuthResponse, UsuarioResponse } from './auth.models';
-import { AuthService } from './auth.service';
+import { AuthService, TOKEN_STORAGE_KEY } from './auth.service';
 
 const USUARIO_VECINO: UsuarioResponse = {
   id: 1,
@@ -96,5 +97,37 @@ describe('guards de autenticación', () => {
     iniciarSesion(USUARIO_TAQUILLERO);
 
     expect(ejecutarGuard(roleGuard('TAQUILLERO'))).toBe(true);
+  });
+
+  it('deberia_hidratar_el_perfil_cuando_hay_token_sin_usuario_y_permitir_el_acceso', async () => {
+    sessionStorage.setItem(TOKEN_STORAGE_KEY, 'token-persistido');
+    inyectar();
+
+    const resultado = ejecutarGuard(roleGuard('VECINO')) as unknown as Observable<boolean | UrlTree>;
+    const pendiente = firstValueFrom(resultado);
+    const peticion = http.expectOne('/api/auth/me');
+    expect(peticion.request.method).toBe('GET');
+    peticion.flush(USUARIO_VECINO);
+
+    await expect(pendiente).resolves.toBe(true);
+    expect(auth.usuario()).toEqual(USUARIO_VECINO);
+  });
+
+  it('deberia_hacer_logout_y_redirigir_a_login_cuando_falla_la_hidratacion_del_perfil', async () => {
+    sessionStorage.setItem(TOKEN_STORAGE_KEY, 'token-expirado');
+    inyectar();
+
+    const resultado = ejecutarGuard(roleGuard('VECINO')) as unknown as Observable<boolean | UrlTree>;
+    const pendiente = firstValueFrom(resultado);
+    http.expectOne('/api/auth/me').flush(
+      { error: 'No autorizado' },
+      { status: 401, statusText: 'Unauthorized' },
+    );
+
+    const valor = await pendiente;
+    expect(valor instanceof UrlTree).toBe(true);
+    expect(urlDe(valor)).toBe('/login');
+    expect(sessionStorage.getItem(TOKEN_STORAGE_KEY)).toBeNull();
+    expect(auth.token()).toBeNull();
   });
 });
