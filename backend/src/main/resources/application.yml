@@ -16,3 +16,5 @@ app:
   jwt:
     secret: ${JWT_SECRETO}
     expiration-seconds: 10800
+  demo-seed:
+    enabled: ${DEMO_SEED_ENABLED:false}

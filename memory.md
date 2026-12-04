@@ -1,15 +1,18 @@
 # Memoria de trabajo — ChapuzónBarrio
 
 ## Rama actual
-- `Marcosnl23/sheepshead`
+- `feat/001-auth-roles`
 
 ## Estado actual
-- **Fase:** *Scaffold* base completado y verificado; listo para implementar `specs/001-auth-roles.md` (`en curso`).
+- **Fase:** Fase verde backend de `specs/001-auth-roles.md` (`terminada` en backend; pendiente de confirmación de commit y paso a frontend).
 - **Completado:**
-  - Creados los 3 ADRs referenciados en `README.md` (`0001`, `0002`, `0003`).
+  - Creados los 3 ADRs referenciados en `README.md` (`0001`, `0002`, `0003`) — commit `9bb4df6`.
   - Cerrada la primera especificación funcional `specs/001-auth-roles.md` (incluyendo `exp` de 3 horas sin *refresh tokens*, `sessionStorage` en Angular y auto-registro público para rol fijo `VECINO`).
-  - Creado el *scaffold* base: `backend/` (Spring Boot 3.4.13, Java 21, Flyway, JWT `jjwt`, Testcontainers), `frontend/` (Angular 19 standalone + signals + `@analogjs/vitest-angular`), `.env.example`, `.github/workflows/ci.yml` y `.github/pull_request_template.md`.
-- **Siguiente paso:** Escribir los tests en rojo de `specs/001-auth-roles.md` (criterios 1 a 13) y verificarlos fallar antes de implementar la feature `auth`.
+  - Creado y confirmado el *scaffold* base (`backend/`, `frontend/`, `.env.example`, `.github/workflows/ci.yml`, `.github/pull_request_template.md`) — commit `b7af8f6`.
+  - Creados los contratos mínimos y la suite de tests en rojo de `specs/001-auth-roles.md` (criterios 1 a 13).
+  - Implementada la migración `backend/src/main/resources/db/migration/V1__create_usuarios.sql`, `DemoUsersSeeder` (controlado por `app.demo-seed.enabled` / `DEMO_SEED_ENABLED`, `false` por defecto) y toda la lógica de `auth` (`JwtService`, `AuthService`, `JwtAuthenticationFilter`, `SecurityConfig`, `AuthController` con `@Valid`, `AuthExceptionHandler`, `LoginRequest`, `RegisterRequest`).
+  - Añadido `AuthWebSecurityTest.RoleProbeController.class` al `@Import` de `AuthWebSecurityTest` (aprobado por el usuario para que `@WebMvcTest` registre el controlador auxiliar, sin modificar aserciones).
+- **Siguiente paso:** Confirmar el commit atómico del backend de `auth` y pasar al frontend Angular de `specs/001-auth-roles.md`.
 
 ## Decisiones tomadas
 - **ADR-0001 (`docs/adr/0001-control-concurrencia-aforo.md`):** Bloqueo optimista con `@Version` en JPA sobre `Turno` y respuesta `409 Conflict` ante colisión, reforzado con `CHECK` de aforo en PostgreSQL.
@@ -28,8 +31,11 @@
   - Variables de entorno: `DATABASE_URL` y `JWT_SECRETO` (>= 32 bytes).
 
 ## Tests ejecutados
-- **Backend unitarios (`.\mvnw.cmd test-compile test`):** 1/1 en verde (`ChapuzonBarrioSmokeTest.deberia_declarar_aplicacion_spring_boot`); compila código principal y `*IT.java` con target Java 21.
-- **Backend integración (`./mvnw verify` / `DatabaseContainerIT`):** compilado localmente, pendiente de ejecución en CI (o en local con Docker Desktop arrancado).
+- **Fase verde backend `001-auth-roles` (`.\mvnw.cmd test-compile test`):**
+  - Compilación (`test-compile`): OK (incluye `AuthIT` y `DatabaseContainerIT`).
+  - Ejecución (`test`): `Tests run: 21, Failures: 0, Errors: 0, Skipped: 0` (`AuthServiceTest` 6/6, `AuthWebSecurityTest` 11/11, `JwtServiceTest` 3/3, `ChapuzonBarrioSmokeTest` 1/1).
+  - Prueba de sabotaje verificada (4 mutaciones temporales revertidas): mínimo de 32 bytes en `JwtService`, asignación fija de `Rol.VECINO` en `register`, verificación `passwordEncoder.matches` en `login`, y restricción `hasRole("TAQUILLERO")` en `SecurityConfig`; todas hicieron fallar los tests correspondientes.
+- **Backend integración (`./mvnw verify` / `DatabaseContainerIT`, `AuthIT`):** compilado localmente, pendiente de ejecución en CI (o en local con Docker Desktop arrancado).
 - **Frontend (`npx ng test --watch=false` y `npm run build`):** 1/1 en verde en Vitest (`AppComponent > deberia_renderizar_el_titulo_de_la_aplicacion`) y build de producción de Angular 19 completado sin errores.
 
 ## Dudas abiertas pendientes de confirmación
