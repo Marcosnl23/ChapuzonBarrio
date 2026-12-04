@@ -1,15 +1,18 @@
 # Memoria de trabajo — ChapuzónBarrio
 
 ## Rama actual
-- `Marcosnl23/sheepshead`
+- `feat/001-auth-roles`
 
 ## Estado actual
-- **Fase:** *Scaffold* base completado y verificado; listo para implementar `specs/001-auth-roles.md` (`en curso`).
+- **Fase:** `specs/001-auth-roles.md` completada (backend + frontend `FE-1` y `FE-2`; pendiente de confirmar commit atómico de `FE-2` y abrir PR a `main`).
 - **Completado:**
-  - Creados los 3 ADRs referenciados en `README.md` (`0001`, `0002`, `0003`).
+  - Creados los 3 ADRs referenciados en `README.md` (`0001`, `0002`, `0003`) — commit `9bb4df6`.
   - Cerrada la primera especificación funcional `specs/001-auth-roles.md` (incluyendo `exp` de 3 horas sin *refresh tokens*, `sessionStorage` en Angular y auto-registro público para rol fijo `VECINO`).
-  - Creado el *scaffold* base: `backend/` (Spring Boot 3.4.13, Java 21, Flyway, JWT `jjwt`, Testcontainers), `frontend/` (Angular 19 standalone + signals + `@analogjs/vitest-angular`), `.env.example`, `.github/workflows/ci.yml` y `.github/pull_request_template.md`.
-- **Siguiente paso:** Escribir los tests en rojo de `specs/001-auth-roles.md` (criterios 1 a 13) y verificarlos fallar antes de implementar la feature `auth`.
+  - Creado y confirmado el *scaffold* base (`backend/`, `frontend/`, `.env.example`, `.github/workflows/ci.yml`, `.github/pull_request_template.md`) — commit `b7af8f6`.
+  - Backend de `specs/001-auth-roles.md` completado y commiteado (`64b9657`): migración `V1__create_usuarios.sql`, `DemoUsersSeeder`, lógica JWT/Security/Controller y 21/21 tests en verde + prueba de sabotaje.
+  - `FE-1` implementado por OpenCode (`task_a0734c09012f`) y commiteado (`6af9762`): `frontend/src/app/auth/` (`auth.models.ts`, `auth.service.ts` con signals y `sessionStorage`, `auth.interceptor.ts`, `auth.guards.ts`), `authInterceptor` en `app.config.ts`, proxy `/api` en `frontend/proxy.conf.json` + `frontend/angular.json` y suite Vitest TDD (15/15 en verde).
+  - `FE-2` implementado por OpenCode (`task_f500f3dfb09c`): hidratación de perfil en `roleGuard` vía `GET /api/auth/me`, rutas `/login`, `/register`, `/vecino` y `/taquillero` en `app.routes.ts`, componentes standalone (`LoginComponent`, `RegisterComponent`, `VecinoHomeComponent`, `TaquilleroHomeComponent`), shell y estilos accesibles (`AppComponent`, `styles.css`) aplicando `design-taste-frontend` + `impeccable`, y suite Vitest TDD (22/22 en verde).
+- **Siguiente paso:** Confirmar el commit atómico de `FE-2` y preparar el PR de `feat/001-auth-roles` a `main` (el `git push` lo hace el usuario).
 
 ## Decisiones tomadas
 - **ADR-0001 (`docs/adr/0001-control-concurrencia-aforo.md`):** Bloqueo optimista con `@Version` en JPA sobre `Turno` y respuesta `409 Conflict` ante colisión, reforzado con `CHECK` de aforo en PostgreSQL.
@@ -28,9 +31,12 @@
   - Variables de entorno: `DATABASE_URL` y `JWT_SECRETO` (>= 32 bytes).
 
 ## Tests ejecutados
-- **Backend unitarios (`.\mvnw.cmd test-compile test`):** 1/1 en verde (`ChapuzonBarrioSmokeTest.deberia_declarar_aplicacion_spring_boot`); compila código principal y `*IT.java` con target Java 21.
-- **Backend integración (`./mvnw verify` / `DatabaseContainerIT`):** compilado localmente, pendiente de ejecución en CI (o en local con Docker Desktop arrancado).
-- **Frontend (`npx ng test --watch=false` y `npm run build`):** 1/1 en verde en Vitest (`AppComponent > deberia_renderizar_el_titulo_de_la_aplicacion`) y build de producción de Angular 19 completado sin errores.
+- **Fase verde backend `001-auth-roles` (`.\mvnw.cmd test-compile test`):**
+  - Compilación (`test-compile`): OK (incluye `AuthIT` y `DatabaseContainerIT`).
+  - Ejecución (`test`): `Tests run: 21, Failures: 0, Errors: 0, Skipped: 0` (`AuthServiceTest` 6/6, `AuthWebSecurityTest` 11/11, `JwtServiceTest` 3/3, `ChapuzonBarrioSmokeTest` 1/1).
+  - Prueba de sabotaje verificada (4 mutaciones temporales revertidas): mínimo de 32 bytes en `JwtService`, asignación fija de `Rol.VECINO` en `register`, verificación `passwordEncoder.matches` en `login`, y restricción `hasRole("TAQUILLERO")` en `SecurityConfig`; todas hicieron fallar los tests correspondientes.
+- **Backend integración (`./mvnw verify` / `DatabaseContainerIT`, `AuthIT`):** compilado localmente, pendiente de ejecución en CI (o en local con Docker Desktop arrancado).
+- **Frontend (`npx ng test --watch=false` y `npm run build`):** `22/22` tests en verde en 6 suites (`AppComponent`, `AuthService`, `authInterceptor`, `auth.guards`, `LoginComponent`, `RegisterComponent`), build de producción completado (`main` 259.48 kB, `styles` 5.59 kB) y prueba de sabotaje verificada por OpenCode (quitar hidratación en `roleGuard` falló 2 tests; forzar login a `/vecino` falló el test de redirección de `TAQUILLERO`).
 
 ## Dudas abiertas pendientes de confirmación
 ### Sobre próximas specs de dominio
