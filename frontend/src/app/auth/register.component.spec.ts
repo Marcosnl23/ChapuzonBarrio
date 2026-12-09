@@ -29,7 +29,9 @@ describe('RegisterComponent', () => {
   });
 
   function rellenarFormulario(nombre: string, email: string, password: string): void {
-    const campoNombre = fixture.nativeElement.querySelector<HTMLInputElement>('input[type="text"], input:not([type="email"]):not([type="password"])')!;
+    const campoNombre = fixture.nativeElement.querySelector<HTMLInputElement>(
+      'input[type="text"], input:not([type="email"]):not([type="password"])',
+    )!;
     const campoEmail = fixture.nativeElement.querySelector<HTMLInputElement>('input[type="email"]')!;
     const campoPassword = fixture.nativeElement.querySelector<HTMLInputElement>('input[type="password"]')!;
     campoNombre.value = nombre;
@@ -86,5 +88,18 @@ describe('RegisterComponent', () => {
     const alerta = fixture.nativeElement.querySelector<HTMLElement>('[role="alert"]');
     expect(alerta?.textContent).toContain('El email ya está registrado');
     expect(navegar).not.toHaveBeenCalled();
+  });
+
+  it('deberia_renderizar_split_card_con_pista_de_contrasena_sin_oauth_ni_checkbox_legal', () => {
+    const tarjeta = fixture.nativeElement.querySelector<HTMLElement>('section[aria-labelledby="register-titulo"]')!;
+    const fotoPanel = tarjeta.querySelector<HTMLElement>('.img-outline')!;
+
+    expect(tarjeta.classList.contains('rounded-[28px]')).toBe(true);
+    expect(tarjeta.classList.contains('p-3')).toBe(true);
+    expect(fotoPanel.classList.contains('rounded-[16px]')).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('Mínimo 8 caracteres');
+    expect(fixture.nativeElement.querySelector('input[type="checkbox"]')).toBeNull();
+    expect(fixture.nativeElement.textContent).not.toMatch(/google/i);
+    expect(fixture.nativeElement.querySelector('a[href="/turnos"]')).not.toBeNull();
   });
 });

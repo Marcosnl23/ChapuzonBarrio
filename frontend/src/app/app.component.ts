@@ -1,64 +1,54 @@
-import { Component, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { filter, map } from 'rxjs';
+import { AppNavbarComponent } from './shared/patterns/app-navbar.component';
+
+function esRutaAuth(url: string): boolean {
+  const rutaLimpia = url.split('?')[0].split('#')[0];
+  return rutaLimpia === '/login' || rutaLimpia === '/register';
+}
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet],
+  imports: [RouterOutlet, AppNavbarComponent],
   template: `
-    <div class="app-shell">
-      <header class="app-header">
-        <div class="marca">
-          <span class="marca-sello" aria-hidden="true">
-            <svg viewBox="0 0 24 24" focusable="false">
-              <path d="M3 14c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 1.7.5 3 1.2" />
-              <path d="M3 18c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 1.7.5 3 1.2" />
-              <circle cx="8.5" cy="7.5" r="1.8" />
-            </svg>
-          </span>
-          <span class="marca-texto">
-            <span class="marca-nombre">{{ titulo() }}</span>
-            <span class="marca-lema">La piscina de tu barrio, sin colas</span>
-          </span>
-        </div>
-      </header>
+    <div [class]="esVistaAuth() ? '' : 'flex min-h-screen flex-col bg-[var(--background)]'">
+      @if (!esVistaAuth()) {
+        <app-navbar />
+      }
 
-      <main class="app-main">
-        <section class="intro" aria-label="Presentación">
-          <h1>{{ titulo() }}</h1>
-          <p class="intro-texto">
-            Reserva tu turno, gestiona tu bono y entra con tu código desde el móvil. Sin cartulinas y sin
-            sorpresas en la puerta.
-          </p>
-          <ul class="intro-puntos">
-            <li>
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <circle cx="12" cy="12" r="8" />
-                <path d="M12 8v4l3 2" />
-              </svg>
-              <span>Turnos con aforo controlado</span>
-            </li>
-            <li>
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <rect x="4" y="6" width="16" height="12" rx="2" />
-                <path d="M8 10h4M8 14h8" />
-              </svg>
-              <span>Bonos siempre a mano</span>
-            </li>
-          </ul>
-        </section>
-
-        <section class="contenido" aria-label="Acceso">
-          <router-outlet />
-        </section>
+      <main
+        [class]="
+          esVistaAuth()
+            ? 'min-h-screen'
+            : 'mx-auto w-full max-w-[1200px] flex-1 px-4 py-6 sm:px-6 lg:px-8'
+        "
+      >
+        <router-outlet />
       </main>
 
-      <footer class="app-footer">
-        <p>ChapuzónBarrio · Servicio municipal del barrio</p>
-      </footer>
+      @if (!esVistaAuth()) {
+        <footer class="border-t border-[var(--border)] bg-[var(--surface)] px-4 py-4 text-center text-[13px] text-[var(--ink-muted)]">
+          <p class="m-0">
+            ChapuzónBarrio · Servicio municipal del barrio · Fotografías: Unsplash (licencia abierta)
+          </p>
+        </footer>
+      }
     </div>
   `,
 })
 export class AppComponent {
-  readonly titulo = signal('ChapuzónBarrio');
+  private readonly router = inject(Router);
+
+  private readonly urlActual = toSignal(
+    this.router.events.pipe(
+      filter((evento): evento is NavigationEnd => evento instanceof NavigationEnd),
+      map((evento) => evento.urlAfterRedirects),
+    ),
+    { initialValue: this.router.url },
+  );
+
+  readonly esVistaAuth = computed(() => esRutaAuth(this.urlActual()));
 }

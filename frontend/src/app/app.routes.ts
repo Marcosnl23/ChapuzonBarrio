@@ -1,15 +1,44 @@
 import { Routes } from '@angular/router';
-import { LoginComponent } from './auth/login.component';
-import { RegisterComponent } from './auth/register.component';
-import { roleGuard } from './auth/auth.guards';
-import { VecinoHomeComponent } from './vecino/vecino-home.component';
-import { TaquilleroHomeComponent } from './taquillero/taquillero-home.component';
+import { inicioRedirectGuard, roleGuard } from './auth/auth.guards';
 
 export const routes: Routes = [
-  { path: 'login', component: LoginComponent },
-  { path: 'register', component: RegisterComponent },
-  { path: 'vecino', component: VecinoHomeComponent, canActivate: [roleGuard('VECINO')] },
-  { path: 'taquillero', component: TaquilleroHomeComponent, canActivate: [roleGuard('TAQUILLERO')] },
-  { path: '', pathMatch: 'full', redirectTo: 'login' },
-  { path: '**', redirectTo: 'login' },
+  {
+    path: 'turnos',
+    loadComponent: () =>
+      import('./turnos/public-turnos.component').then((m) => m.PublicTurnosComponent),
+  },
+  {
+    path: 'login',
+    loadComponent: () => import('./auth/login.component').then((m) => m.LoginComponent),
+  },
+  {
+    path: 'register',
+    loadComponent: () => import('./auth/register.component').then((m) => m.RegisterComponent),
+  },
+  {
+    path: 'vecino',
+    loadComponent: () =>
+      import('./vecino/vecino-home.component').then((m) => m.VecinoHomeComponent),
+    canActivate: [roleGuard('VECINO')],
+  },
+  {
+    path: 'vecino/turnos/:id',
+    loadComponent: () =>
+      import('./vecino/vecino-turno-detail.component').then((m) => m.VecinoTurnoDetailComponent),
+    canActivate: [roleGuard('VECINO')],
+  },
+  {
+    path: 'taquillero',
+    loadComponent: () =>
+      import('./taquillero/taquillero-home.component').then((m) => m.TaquilleroHomeComponent),
+    canActivate: [roleGuard('TAQUILLERO')],
+  },
+  {
+    path: '',
+    pathMatch: 'full',
+    canActivate: [inicioRedirectGuard],
+    loadComponent: () =>
+      import('./turnos/public-turnos.component').then((m) => m.PublicTurnosComponent),
+  },
+  { path: '**', redirectTo: 'turnos' },
 ];

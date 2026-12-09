@@ -1,0 +1,174 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ReservaResponse } from '../reservas/reservas.models';
+import { VecinoReservasTabComponent } from './vecino-reservas-tab.component';
+
+function crearToken(id: number, turnoId: number, fecha: string, plazas: number): string {
+  const payload = btoa(`v1:${id}:${turnoId}:${fecha}:${plazas}`)
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+  return `${payload}.firma-demo`;
+}
+
+const RESERVA_ACTIVA: ReservaResponse = {
+  id: 12,
+  turnoId: 3,
+  usuarioId: 2,
+  bonoId: 5,
+  origen: 'VECINO',
+  modalidadPago: 'BONO',
+  plazas: 2,
+  estado: 'ACTIVA',
+  tokenQr: crearToken(12, 3, '2026-07-15', 2),
+  creadoEn: '2026-07-12T09:30:00Z',
+};
+
+const RESERVA_VALIDADA: ReservaResponse = {
+  id: 10,
+  turnoId: 1,
+  usuarioId: 2,
+  bonoId: null,
+  origen: 'VECINO',
+  modalidadPago: 'PAGADO_TAQUILLA',
+  plazas: 1,
+  estado: 'VALIDADA',
+  tokenQr: crearToken(10, 1, '2026-07-10', 1),
+  creadoEn: '2026-07-09T18:00:00Z',
+};
+
+const RESERVA_CANCELADA: ReservaResponse = {
+  ...RESERVA_ACTIVA,
+  id: 12,
+  estado: 'CANCELADA',
+};
+
+describe('VecinoReservasTabComponent', () => {
+  let fixture: ComponentFixture<VecinoReservasTabComponent>;
+  let http: HttpTestingController;
+
+  beforeEach(async () => {
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      imports: [VecinoReservasTabComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(VecinoReservasTabComponent);
+    http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    http.verify();
+  });
+
+  function root(): HTMLElement {
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('deberia_listar_reservas_separando_activas_e_historial_y_filtrar_por_estado', () => {
+    http.expectOne('/api/vecino/reservas').flush([RESERVA_ACTIVA, RESERVA_VALIDADA]);
+    fixture.detectChanges();
+
+    expect(root().querySelector('[data-testid="seccion-reservas-activas"]')).not.toBeNull();
+    expect(root().querySelector('[data-testid="seccion-reservas-historial"]')).not.toBeNull();
+    expect(root().querySelectorAll('[data-testid="btn-cancelar-reserva"]').length).toBe(1);
+
+    root().querySelector<HTMLButtonElement>('[data-testid="filtro-historial"]')!.click();
+    fixture.detectChanges();
+
+    const tarjetasHistorial = root().querySelectorAll('[data-testid="tarjeta-reserva"]');
+    expect(tarjetasHistorial.length).toBe(1);
+    expect(tarjetasHistorial[0].textContent).toContain('Pago en taquilla');
+    expect(tarjetasHistorial[0].textContent).toContain('Validada');
+
+    root().querySelector<HTMLButtonElement>('[data-testid="filtro-activas"]')!.click();
+    fixture.detectChanges();
+
+    const tarjetasActivas = root().querySelectorAll('[data-testid="tarjeta-reserva"]');
+    expect(tarjetasActivas.length).toBe(1);
+    expect(tarjetasActivas[0].textContent).toContain('Bono #5');
+  });
+
+  it('deberia_abrir_el_dialogo_con_el_pase_qr_al_pulsar_ver_codigo', () => {
+    http.expectOne('/api/vecino/reservas').flush([RESERVA_ACTIVA]);
+    fixture.detectChanges();
+
+    root().querySelector<HTMLButtonElement>('[data-testid="btn-ver-qr"]')!.click();
+    fixture.detectChanges();
+
+    const dialogo = root().querySelector<HTMLElement>('[role="dialog"]')!;
+    expect(dialogo).not.toBeNull();
+    expect(dialogo.querySelector('app-qr-pass-card')).not.toBeNull();
+    expect(dialogo.textContent).toContain(RESERVA_ACTIVA.tokenQr);
+  });
+
+  it('deberia_cancelar_con_reembolsado_true_y_mostrar_alerta_success', () => {
+    http.expectOne('/api/vecino/reservas').flush([RESERVA_ACTIVA]);
+    fixture.detectChanges();
+
+    root().querySelector<HTMLButtonElement>('[data-testid="btn-cancelar-reserva"]')!.click();
+    fixture.detectChanges();
+
+    const dialogo = root().querySelector<HTMLElement>('[role="dialog"]')!;
+    expect(dialogo.textContent).toContain('2 horas');
+
+    root().querySelector<HTMLButtonElement>('[data-testid="btn-confirmar-cancelacion"]')!.click();
+    fixture.detectChanges();
+
+    const peticionCancelar = http.expectOne('/api/vecino/reservas/12/cancelar');
+    expect(peticionCancelar.request.method).toBe('POST');
+    expect(peticionCancelar.request.body).toEqual({});
+    peticionCancelar.flush({ reservaId: 12, estado: 'CANCELADA', reembolsado: true });
+
+    const recarga = http.expectOne('/api/vecino/reservas');
+    recarga.flush([RESERVA_CANCELADA]);
+    fixture.detectChanges();
+
+    const alerta = root().querySelector<HTMLElement>('[data-testid="alerta-cancelacion"] [data-alert]')!;
+    expect(alerta.dataset['tone']).toBe('success');
+    expect(alerta.textContent).toContain('Se han liberado las plazas y devuelto los usos del bono');
+  });
+
+  it('deberia_cancelar_con_reembolsado_false_y_mostrar_alerta_warning', () => {
+    http.expectOne('/api/vecino/reservas').flush([RESERVA_ACTIVA]);
+    fixture.detectChanges();
+
+    root().querySelector<HTMLButtonElement>('[data-testid="btn-cancelar-reserva"]')!.click();
+    fixture.detectChanges();
+    root().querySelector<HTMLButtonElement>('[data-testid="btn-confirmar-cancelacion"]')!.click();
+    fixture.detectChanges();
+
+    http
+      .expectOne('/api/vecino/reservas/12/cancelar')
+      .flush({ reservaId: 12, estado: 'CANCELADA', reembolsado: false });
+
+    http.expectOne('/api/vecino/reservas').flush([RESERVA_CANCELADA]);
+    fixture.detectChanges();
+
+    const alerta = root().querySelector<HTMLElement>('[data-testid="alerta-cancelacion"] [data-alert]')!;
+    expect(alerta.dataset['tone']).toBe('warning');
+    expect(alerta.textContent).toContain('fuera de la ventana de 2 horas');
+  });
+
+  it('deberia_mostrar_alerta_de_error_si_el_backend_rechaza_la_cancelacion', () => {
+    http.expectOne('/api/vecino/reservas').flush([RESERVA_ACTIVA]);
+    fixture.detectChanges();
+
+    root().querySelector<HTMLButtonElement>('[data-testid="btn-cancelar-reserva"]')!.click();
+    fixture.detectChanges();
+    root().querySelector<HTMLButtonElement>('[data-testid="btn-confirmar-cancelacion"]')!.click();
+    fixture.detectChanges();
+
+    http.expectOne('/api/vecino/reservas/12/cancelar').flush(
+      { error: 'La reserva ya fue validada en puerta' },
+      { status: 409, statusText: 'Conflict' },
+    );
+    fixture.detectChanges();
+
+    const alerta = root().querySelector<HTMLElement>('[role="alert"]')!;
+    expect(alerta.textContent).toContain('La reserva ya fue validada en puerta');
+  });
+});

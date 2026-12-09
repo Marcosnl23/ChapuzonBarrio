@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { CanActivateFn, UrlTree, provideRouter } from '@angular/router';
 import { Observable, firstValueFrom } from 'rxjs';
-import { authGuard, roleGuard } from './auth.guards';
+import { authGuard, inicioRedirectGuard, roleGuard } from './auth.guards';
 import { AuthResponse, UsuarioResponse } from './auth.models';
 import { AuthService, TOKEN_STORAGE_KEY } from './auth.service';
 
@@ -127,6 +127,55 @@ describe('guards de autenticación', () => {
     const valor = await pendiente;
     expect(valor instanceof UrlTree).toBe(true);
     expect(urlDe(valor)).toBe('/login');
+    expect(sessionStorage.getItem(TOKEN_STORAGE_KEY)).toBeNull();
+    expect(auth.token()).toBeNull();
+  });
+
+  it('deberia_redirigir_a_turnos_desde_inicioRedirectGuard_sin_sesion', () => {
+    inyectar();
+
+    const resultado = ejecutarGuard(inicioRedirectGuard);
+
+    expect(resultado instanceof UrlTree).toBe(true);
+    expect(urlDe(resultado)).toBe('/turnos');
+  });
+
+  it('deberia_redirigir_al_panel_del_rol_desde_inicioRedirectGuard_con_sesion', () => {
+    inyectar();
+    iniciarSesion(USUARIO_VECINO);
+    expect(urlDe(ejecutarGuard(inicioRedirectGuard))).toBe('/vecino');
+
+    iniciarSesion(USUARIO_TAQUILLERO);
+    expect(urlDe(ejecutarGuard(inicioRedirectGuard))).toBe('/taquillero');
+  });
+
+  it('deberia_hidratar_perfil_y_redirigir_desde_inicioRedirectGuard_con_token_persistido', async () => {
+    sessionStorage.setItem(TOKEN_STORAGE_KEY, 'token-persistido');
+    inyectar();
+
+    const resultado = ejecutarGuard(inicioRedirectGuard) as unknown as Observable<boolean | UrlTree>;
+    const pendiente = firstValueFrom(resultado);
+    http.expectOne('/api/auth/me').flush(USUARIO_TAQUILLERO);
+
+    const valor = await pendiente;
+    expect(valor instanceof UrlTree).toBe(true);
+    expect(urlDe(valor)).toBe('/taquillero');
+  });
+
+  it('deberia_limpiar_sesion_y_redirigir_a_turnos_si_falla_hidratacion_en_inicioRedirectGuard', async () => {
+    sessionStorage.setItem(TOKEN_STORAGE_KEY, 'token-caducado');
+    inyectar();
+
+    const resultado = ejecutarGuard(inicioRedirectGuard) as unknown as Observable<boolean | UrlTree>;
+    const pendiente = firstValueFrom(resultado);
+    http.expectOne('/api/auth/me').flush(
+      { error: 'No autorizado' },
+      { status: 401, statusText: 'Unauthorized' },
+    );
+
+    const valor = await pendiente;
+    expect(valor instanceof UrlTree).toBe(true);
+    expect(urlDe(valor)).toBe('/turnos');
     expect(sessionStorage.getItem(TOKEN_STORAGE_KEY)).toBeNull();
     expect(auth.token()).toBeNull();
   });
