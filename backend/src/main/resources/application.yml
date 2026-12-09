@@ -16,5 +16,7 @@ app:
   jwt:
     secret: ${JWT_SECRETO}
     expiration-seconds: 10800
+  bonos:
+    validez-dias: ${BONOS_VALIDEZ_DIAS:90}
   demo-seed:
     enabled: ${DEMO_SEED_ENABLED:false}
