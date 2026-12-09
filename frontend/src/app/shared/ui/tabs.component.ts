@@ -1,0 +1,94 @@
+import { Component, ElementRef, computed, effect, inject, input, output, signal } from '@angular/core';
+
+export interface UiTabItem {
+  id: string;
+  label: string;
+  badge?: number | string;
+}
+
+@Component({
+  selector: 'ui-tabs',
+  standalone: true,
+  template: `
+    <div
+      role="tablist"
+      class="flex items-end gap-1 overflow-x-auto border-b border-[var(--border)]"
+      (keydown)="onKeydown($event)"
+    >
+      @for (item of items(); track item.id) {
+        <button
+          type="button"
+          role="tab"
+          [id]="'ui-tab-' + item.id"
+          [attr.aria-selected]="item.id === currentId()"
+          [attr.tabindex]="item.id === currentId() ? 0 : -1"
+          [attr.data-tab-id]="item.id"
+          [class]="tabClasses(item)"
+          (click)="select(item.id)"
+        >
+          <span>{{ item.label }}</span>
+          @if (item.badge !== undefined && item.badge !== null) {
+            <span
+              class="rounded-full bg-[var(--surface-subtle)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink-muted)]"
+            >
+              {{ item.badge }}
+            </span>
+          }
+        </button>
+      }
+    </div>
+  `,
+})
+export class TabsComponent {
+  readonly items = input.required<UiTabItem[]>();
+  readonly activeId = input.required<string>();
+  readonly tabChange = output<string>();
+
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly selected = signal<string | null>(null);
+
+  readonly currentId = computed(() => this.selected() ?? this.activeId());
+
+  constructor() {
+    effect(() => this.selected.set(this.activeId()));
+  }
+
+  select(id: string): void {
+    this.selected.set(id);
+    this.tabChange.emit(id);
+  }
+
+  tabClasses(item: UiTabItem): string {
+    const base =
+      'inline-flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-1 pb-2.5 pt-2 font-sans text-[13px] font-semibold transition-colors duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2';
+
+    return item.id === this.currentId()
+      ? `${base} border-[var(--primary)] text-[var(--ink)]`
+      : `${base} border-transparent text-[var(--ink-muted)] hover:text-[var(--ink)]`;
+  }
+
+  onKeydown(event: KeyboardEvent): void {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') {
+      return;
+    }
+
+    const tablist = this.host.nativeElement.querySelector<HTMLElement>('[role="tablist"]');
+    if (!tablist) {
+      return;
+    }
+
+    const tabs = Array.from(tablist.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+    if (tabs.length === 0) {
+      return;
+    }
+
+    const focusedIndex = tabs.indexOf(document.activeElement as HTMLButtonElement);
+    const currentIndex = focusedIndex >= 0 ? focusedIndex : 0;
+    const offset = event.key === 'ArrowRight' ? 1 : -1;
+    const nextIndex = (currentIndex + offset + tabs.length) % tabs.length;
+
+    event.preventDefault();
+    tabs[nextIndex].focus();
+    this.select(tabs[nextIndex].dataset['tabId'] ?? this.items()[nextIndex].id);
+  }
+}
