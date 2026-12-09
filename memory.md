@@ -1,10 +1,10 @@
 # Memoria de trabajo — ChapuzónBarrio
 
 ## Rama actual
-- `feat/004-reservas-qr` (basada en `origin/main` `0a14111`, tras merge de PR #4 `feat/003-bonos`)
+- `feat/005-frontend-ui` (creada desde `feat/004-reservas-qr` `8e058c0` para disponer de los endpoints `001`..`004` en local; `feat/004-reservas-qr` queda limpia en `8e058c0`)
 
 ## Estado actual
-- **Fase:** `BE-004` (`specs/004-reservas-qr.md`, solo backend + BD) implementada por OpenCode y revisada (`terminada` en backend; con esto queda completo todo el bloque backend + BD del dominio `001`..`004`, pendiente de confirmar commit/PR #5 y aplicar `V4` en Supabase).
+- **Fase:** `FE-005` (`specs/005-frontend-ui.md`, frontend completo + sistema de diseño estilo shadcn en Angular 19 + Tailwind CSS v4) implementada y verificada en `feat/005-frontend-ui` (`terminada`; `140/140` tests en 24 suites, build producción `0` warnings/`0` errors, 3 pruebas de sabotaje verificadas y revertidas). Pendiente confirmación del usuario para commit/PR de `feat/005-frontend-ui` (y PR #5 / `V4` en Supabase de `BE-004`).
 - **Completado:**
   - Creados los 3 ADRs referenciados en `README.md` (`0001`, `0002`, `0003`) — commit `9bb4df6`.
   - Cerrada y fusionada en `main` la spec `specs/001-auth-roles.md` (PR #2, merge `28aa2a1`): backend JWT/Security/Flyway `V1` (`64b9657`) + frontend `FE-1` (`6af9762`) y `FE-2` (`538d0a8`).
@@ -14,7 +14,14 @@
   - Creado y verificado proyecto en Supabase vía OpenCode MCP (`chapuzonbarrio`, `project_ref`: `jgirmnfpveiqtvdhymqm`, `eu-west-1`, `ACTIVE_HEALTHY`) con `public.usuarios`, `public.turnos` y `public.bonos` + RLS habilitado sin políticas públicas (nota: al conectar backend contra Supabase habrá que sincronizar `flyway_schema_history`).
   - Cerrada `specs/004-reservas-qr.md` (solo backend + BD).
   - `BE-004` implementado por OpenCode (`task_e37ccadf67d3` y ajuste `task_9d7c4a1f919a`): migración `V4__create_reservas.sql` (constraints, índice único parcial de reserva activa, índices FK y RLS), `app.qr.secret` con fallback `QR_SECRETO -> JWT_SECRETO` en `application.yml` y `.env.example`, paquete `es.chapuzonbarrio.reservas` (`QrTokenService` HMAC-SHA256 con `MessageDigest.isEqual`, `Reserva` `@Version`, `ReservaService`, `ReservaController`, `ReservaExceptionHandler` con `409` técnico saneado) y suites `QrTokenServiceTest`, `ReservaServiceTest`, `ReservaWebSecurityTest` y `ReservaIT` (compilado para CI/Docker).
-- **Siguiente paso:** Confirmar commit atómico de `BE-004`, push + PR #5 contra `main` (para correr `ReservaIT` en CI) y aplicar `V4__create_reservas.sql` en Supabase `jgirmnfpveiqtvdhymqm`; después, recibir indicaciones del usuario para el frontend completo.
+  - Documentado el diseño completo del frontend sin tocar código: `PRODUCT.md`, `DESIGN.md` y `specs/005-frontend-ui.md` tras entrevista `/grill-me` (7 decisiones cerradas).
+  - **Ola 1 (`FE-005A`, OpenCode en paralelo):** `fe-005a-ui-kit` (`task_9d72be66594c` — Tailwind v4, tokens `DESIGN.md`, `lucide-angular`, `qrcode`, 6 fotos reales de piscina en `frontend/public/images/`, librería `src/app/shared/ui/*` + tests) y `fe-005a-api-services` (`task_c80c1ab9420c` — `turnos/`, `bonos/`, `reservas/`, `shared/api-error.util.ts` + 26 tests `HttpTestingController`).
+  - **Ola 2 (`FE-005B` / `FE-005C` / `FE-005D`, 3 subagentes Antigravity en paralelo tras agotarse el límite gratuito compartido de OpenCode):**
+    - `FE-005B`: Login/Register split-card (Img 1), `AppNavbar`, `QuickFilterStrip`, `TurnoCard` y `/turnos` público (`26/26` tests).
+    - `FE-005C`: Portal Vecino (`Turnos`, `Mis reservas`, `Mis bonos`), vista detalle `/vecino/turnos/:id` (Img 3) y `QrPassCard` (`23/23` tests).
+    - `FE-005D`: Panel Taquillero (`Turnos y aforo`, `Taquilla`, `Validar QR` con `BarcodeDetector` + fallback, `Bonos`) (`21/21` tests).
+  - **Ola 3 (Integración y verificación):** `app.routes.ts` con lazy loading (`loadComponent`) e `inicioRedirectGuard`, `app.component.ts` ocultando navbar/footer en `/login` y `/register`, limpieza de estilos legacy en `styles.css`, `allowedCommonJsDependencies: ["qrcode"]`, suite completa `24/24` (`140/140`), build producción `369.72 kB` inicial (`0` warnings) y 3 pruebas de sabotaje verificadas y revertidas.
+- **Siguiente paso:** Confirmar los commits atómicos en `feat/005-frontend-ui` (y push/PR cuando el usuario lo apruebe) + revisión visual en local (`npm start` + backend). También sigue pendiente aplicar `V4__create_reservas.sql` en Supabase `jgirmnfpveiqtvdhymqm` si aún no se aplicó.
 
 ## Decisiones tomadas
 - **ADR-0001 (`docs/adr/0001-control-concurrencia-aforo.md`):** Bloqueo optimista con `@Version` en JPA sobre `Turno` y respuesta `409 Conflict` ante colisión, reforzado con `CHECK` de aforo en PostgreSQL.
@@ -25,6 +32,7 @@
 - **Orden de construcción acordado:** Completar toda la lógica backend + BD (`002-turnos`, `003-bonos`, `004-reservas-qr`) antes de diseñar e implementar los nuevos módulos en frontend.
 - **Cierre de `specs/003-bonos.md` (solo backend + BD):** Bonos de `10` o `20` baños emitibles por `VECINO` (compra simulada) y `TAQUILLERO` (emisión presencial para un vecino); validez por defecto de `90` días desde `fechaCompra` (`BONOS_VALIDEZ_DIAS`); permitidos múltiples bonos activos simultáneos por vecino.
 - **Cierre de `specs/004-reservas-qr.md` (solo backend + BD):** Vecino reserva `1..4` plazas con bono activo o sin bono (`PAGADO_TAQUILLA` simulado); `TAQUILLERO` registra ventas presenciales sin bono y valida QR HMAC-SHA256 (`QR_SECRETO` con fallback a `JWT_SECRETO`); cierre de turno a `CERRADO` mantiene válidas las reservas existentes e impide nuevas; cancelación con `>= 2 horas` devuelve bono y libera plaza.
+- **Diseño frontend (`PRODUCT.md`, `DESIGN.md`, `specs/005-frontend-ui.md`):** Angular 19 + Tailwind CSS v4 + librería propia estandarizada estilo shadcn/ui (`src/app/shared/ui/*`) + `lucide-angular` + `qrcode`; Light Mode exclusivo optimizado para exteriores con azul piscina profundo (`#0B5D73`) sobre lienzo agua-gris (`#F5F8FA`) sin violeta/lavanda; traducción fiel de las 3 imágenes de referencia al dominio real (sin Google OAuth ni reseñas falsas, con accesos demo en Login); fotografías reales con licencia abierta en `frontend/public/images/`; QR renderizado en cliente para Vecino e input rápido + cámara opcional `BarcodeDetector` con fallback para Taquillero.
 
 ## Contratos acordados
 - **Feature `auth` (`specs/001-auth-roles.md`):**
@@ -72,9 +80,9 @@
   - Compilación (`test-compile`): OK (incluye `BonoIT` en `target/test-classes`).
   - Ejecución (`test`): `Tests run: 93, Failures: 0, Errors: 0, Skipped: 0` (`auth` 21 + `turnos` + `smoke` 35 + `BonoServiceTest` 21 + `BonoWebSecurityTest` 16).
   - Sabotajes verificados y revertidos por OpenCode (4): permitir consumir bono caducado, permitir saldo negativo, emitir/listar bono para no `VECINO` y abrir `/api/taquillero/bonos` a `VECINO`.
-- **Frontend (`npx ng test --watch=false` y `npm run build`):** `22/22` tests en verde en 6 suites (`AppComponent`, `AuthService`, `authInterceptor`, `auth.guards`, `LoginComponent`, `RegisterComponent`), build de producción completado (`main` 259.48 kB, `styles` 5.59 kB) y prueba de sabotaje verificada por OpenCode (quitar hidratación en `roleGuard` falló 2 tests; forzar login a `/vecino` falló el test de redirección de `TAQUILLERO`).
+- **Frontend `005-frontend-ui` (`npx ng test --watch=false` y `npm run build`):** `24/24` suites y `140/140` tests en verde (`AppComponent`, `AuthService`, `authInterceptor`, `auth.guards` + `inicioRedirectGuard`, `LoginComponent`, `RegisterComponent`, `ui-kit`, `TurnosService`, `BonosService`, `ReservasService`, `api-error.util`, `AppNavbar`, `TurnoCard`, `PublicTurnos`, `QrPassCard`, `VecinoHome`, `VecinoTurnoDetail`, `VecinoReservasTab`, `VecinoBonosTab`, `QrValidatorPanel`, `TaquilleroHome`, `TaquilleroTurnosTab`, `TaquilleroVentasTab`, `TaquilleroBonosTab`). Build de producción en verde (`369.72 kB` initial raw / `98.83 kB` transfer, `0` warnings, `0` errors, 6/6 fotos en `dist/chapuzonbarrio-frontend/browser/images/`). Sabotajes verificados y revertidos (5 en total entre olas: navegación con flechas en `uiTabs`, servicios HTTP, `roleGuard` en `/vecino/turnos/:id`, inversión de `reembolsado` en cancelación, y veredicto en `QrValidatorPanel`).
 
 ## Dudas abiertas pendientes de confirmación
 ### Pendiente para la siguiente fase
-- Ninguna duda de negocio abierta en el bloque backend + BD (`001`..`004`).
-- Pendiente definir el alcance y dirección visual del frontend de negocio tras completar `BE-004` cuando el usuario lo indique.
+- Confirmación del usuario para crear los commits atómicos en `feat/005-frontend-ui` (y opcionalmente push/PR).
+- Confirmación del usuario para PR #5 de `feat/004-reservas-qr` y aplicación de `V4__create_reservas.sql` en Supabase.

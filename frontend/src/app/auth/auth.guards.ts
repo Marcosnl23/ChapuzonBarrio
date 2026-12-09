@@ -32,3 +32,28 @@ export const roleGuard = (rolEsperado: Rol): CanActivateFn => () => {
     }),
   );
 };
+
+export const inicioRedirectGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+
+  if (!auth.estaAutenticado()) {
+    return router.createUrlTree(['/turnos']);
+  }
+
+  const destinoPorRol = (rol: Rol) =>
+    router.createUrlTree([rol === 'TAQUILLERO' ? '/taquillero' : '/vecino']);
+
+  const usuario = auth.usuario();
+  if (usuario) {
+    return destinoPorRol(usuario.rol);
+  }
+
+  return auth.cargarPerfil().pipe(
+    map((perfil) => destinoPorRol(perfil.rol)),
+    catchError(() => {
+      auth.logout();
+      return of(router.createUrlTree(['/turnos']));
+    }),
+  );
+};

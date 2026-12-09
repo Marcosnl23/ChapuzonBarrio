@@ -1,0 +1,141 @@
+import {
+  Component,
+  ElementRef,
+  HostListener,
+  effect,
+  inject,
+  input,
+  output,
+  viewChild,
+} from '@angular/core';
+import { LucideAngularModule, X } from 'lucide-angular';
+
+let nextDialogId = 0;
+
+@Component({
+  selector: 'ui-dialog',
+  standalone: true,
+  imports: [LucideAngularModule],
+  template: `
+    @if (open()) {
+      <div
+        class="fixed inset-0 z-50 flex items-center justify-center bg-[#0F2933]/45 p-4 backdrop-blur-[2px]"
+        data-testid="ui-dialog-backdrop"
+        (click)="onBackdrop($event)"
+      >
+        <div
+          #dialog
+          role="dialog"
+          aria-modal="true"
+          tabindex="-1"
+          [attr.aria-labelledby]="titleId"
+          [attr.aria-describedby]="description() ? descriptionId : null"
+          class="relative w-full max-w-lg rounded-[24px] border border-transparent bg-[var(--surface)] shadow-[var(--shadow-modal)] outline-none"
+          (click)="$event.stopPropagation()"
+        >
+          <button
+            #closeButton
+            type="button"
+            aria-label="Cerrar diálogo"
+            class="absolute right-3 top-3 inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--ink-muted)] transition-colors duration-150 ease-out hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+            (click)="close()"
+          >
+            <lucide-icon [img]="closeIcon" [size]="20" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
+          </button>
+
+          <div class="px-6 pb-2 pt-6 pr-16">
+            <h2 [id]="titleId" class="text-[17px] font-bold tracking-[-0.015em] text-[var(--ink)]">
+              {{ title() }}
+            </h2>
+            @if (description()) {
+              <p [id]="descriptionId" class="mt-1.5 text-[15px] text-[var(--ink-muted)]">
+                {{ description() }}
+              </p>
+            }
+          </div>
+
+          <div class="max-h-[70vh] overflow-y-auto overscroll-contain px-6 pb-6 pt-3">
+            <ng-content />
+          </div>
+        </div>
+      </div>
+    }
+  `,
+})
+export class DialogComponent {
+  readonly open = input(false);
+  readonly title = input.required<string>();
+  readonly description = input<string | null>(null);
+  readonly closed = output<void>();
+
+  readonly titleId = `ui-dialog-title-${++nextDialogId}`;
+  readonly descriptionId = `${this.titleId}-description`;
+  readonly closeIcon = X;
+
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly dialogElement = viewChild<ElementRef<HTMLElement>>('dialog');
+
+  constructor() {
+    effect(() => {
+      const dialog = this.dialogElement()?.nativeElement;
+      if (this.open() && dialog) {
+        dialog.focus();
+      }
+    });
+  }
+
+  close(): void {
+    this.closed.emit();
+  }
+
+  onBackdrop(event: MouseEvent): void {
+    if (event.target === event.currentTarget) {
+      this.close();
+    }
+  }
+
+  @HostListener('document:keydown', ['$event'])
+  onDocumentKeydown(event: KeyboardEvent): void {
+    if (!this.open()) {
+      return;
+    }
+
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.close();
+      return;
+    }
+
+    if (event.key === 'Tab') {
+      this.trapFocus(event);
+    }
+  }
+
+  private trapFocus(event: KeyboardEvent): void {
+    const dialog = this.dialogElement()?.nativeElement;
+    if (!dialog) {
+      return;
+    }
+
+    const focusable = Array.from(
+      dialog.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      ),
+    );
+    if (focusable.length === 0) {
+      return;
+    }
+
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    const active = document.activeElement;
+
+    if (event.shiftKey && active === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && active === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+}
