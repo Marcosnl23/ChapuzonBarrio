@@ -199,8 +199,8 @@ Mantén ese fichero actualizado al cerrar cada tarea.
   registran decisiones ya tomadas y discutidas.
 - No cambies la versión de Java, Spring Boot, Angular, PostgreSQL o Node sin
   confirmármelo antes.
-- No hagas `git push` nunca: el push lo hago yo después de revisar. Tampoco
-  reescribas historial compartido bajo ningún concepto.
+- No hagas `git push` sin preguntarme y recibir mi confirmación explícita antes.
+  Tampoco reescribas historial compartido bajo ningún concepto.
 - No inventes endpoints ni columnas de base de datos que no existan:
   compruébalo en el código o pregúntame antes de asumirlo.
 - No implementes funcionalidades fuera de alcance (pagos reales, SMS/WhatsApp,
