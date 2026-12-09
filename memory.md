@@ -1,11 +1,13 @@
 # Memoria de trabajo — ChapuzónBarrio
 
 ## Rama actual
-- `feat/005-frontend-ui` (creada desde `feat/004-reservas-qr` `8e058c0` para disponer de los endpoints `001`..`004` en local; `feat/004-reservas-qr` queda limpia en `8e058c0`)
+- `refactor/estructura-capas-backend` (creada desde `origin/main` `28d97be` tras los merges de PR #5 `feat/004-reservas-qr` y PR #6 `feat/005-frontend-ui`)
 
 ## Estado actual
-- **Fase:** `FE-005` (`specs/005-frontend-ui.md`, frontend completo + sistema de diseño estilo shadcn en Angular 19 + Tailwind CSS v4) implementada y verificada en `feat/005-frontend-ui` (`terminada`; `140/140` tests en 24 suites, build producción `0` warnings/`0` errors, 3 pruebas de sabotaje verificadas y revertidas). Pendiente confirmación del usuario para commit/PR de `feat/005-frontend-ui` (y PR #5 / `V4` en Supabase de `BE-004`).
+- **Fase:** Reorganización de paquetes Java del backend por capas (`controller`, `filter`, `model`, `repository`, `security`, `service`) implementada y verificada en `refactor/estructura-capas-backend` (`terminada` en código y tests unitarios/MVC; pendiente confirmación para commit/push/PR).
 - **Completado:**
+  - PR #5 (`feat/004-reservas-qr`, merge `ffd28e6`) y PR #6 (`feat/005-frontend-ui`, merge `28d97be`) fusionados en `main`.
+  - Reorganizados los 74 `.java` de `backend/src/main/java/es/chapuzonbarrio/` en `controller/`, `filter/`, `model/`, `repository/`, `security/` y `service/` (manteniendo `ChapuzonBarrioApplication.java` en la raíz) y los 16 `.java` de `backend/src/test/java/es/chapuzonbarrio/` en `controller/`, `security/`, `service/` más la raíz (`ChapuzonBarrioSmokeTest`, `DatabaseContainerIT`), actualizando únicamente `package` e `import` sin modificar lógica ni nombres de archivo.
   - Creados los 3 ADRs referenciados en `README.md` (`0001`, `0002`, `0003`) — commit `9bb4df6`.
   - Cerrada y fusionada en `main` la spec `specs/001-auth-roles.md` (PR #2, merge `28aa2a1`): backend JWT/Security/Flyway `V1` (`64b9657`) + frontend `FE-1` (`6af9762`) y `FE-2` (`538d0a8`).
   - Creado y confirmado el *scaffold* base (`backend/`, `frontend/`, `.env.example`, `.github/workflows/ci.yml`, `.github/pull_request_template.md`) — commit `b7af8f6`.
@@ -21,7 +23,7 @@
     - `FE-005C`: Portal Vecino (`Turnos`, `Mis reservas`, `Mis bonos`), vista detalle `/vecino/turnos/:id` (Img 3) y `QrPassCard` (`23/23` tests).
     - `FE-005D`: Panel Taquillero (`Turnos y aforo`, `Taquilla`, `Validar QR` con `BarcodeDetector` + fallback, `Bonos`) (`21/21` tests).
   - **Ola 3 (Integración y verificación):** `app.routes.ts` con lazy loading (`loadComponent`) e `inicioRedirectGuard`, `app.component.ts` ocultando navbar/footer en `/login` y `/register`, limpieza de estilos legacy en `styles.css`, `allowedCommonJsDependencies: ["qrcode"]`, suite completa `24/24` (`140/140`), build producción `369.72 kB` inicial (`0` warnings) y 3 pruebas de sabotaje verificadas y revertidas.
-- **Siguiente paso:** Confirmar los commits atómicos en `feat/005-frontend-ui` (y push/PR cuando el usuario lo apruebe) + revisión visual en local (`npm start` + backend). También sigue pendiente aplicar `V4__create_reservas.sql` en Supabase `jgirmnfpveiqtvdhymqm` si aún no se aplicó.
+- **Siguiente paso:** Confirmar el commit atómico (`refactor(backend): reorganiza paquetes por capas controller, filter, model, repository, security y service`) en `refactor/estructura-capas-backend` y decidir si se actualiza `AGENTS.md` para reflejar la nueva organización por capas en lugar de *feature*.
 
 ## Decisiones tomadas
 - **ADR-0001 (`docs/adr/0001-control-concurrencia-aforo.md`):** Bloqueo optimista con `@Version` en JPA sobre `Turno` y respuesta `409 Conflict` ante colisión, reforzado con `CHECK` de aforo en PostgreSQL.
@@ -33,6 +35,7 @@
 - **Cierre de `specs/003-bonos.md` (solo backend + BD):** Bonos de `10` o `20` baños emitibles por `VECINO` (compra simulada) y `TAQUILLERO` (emisión presencial para un vecino); validez por defecto de `90` días desde `fechaCompra` (`BONOS_VALIDEZ_DIAS`); permitidos múltiples bonos activos simultáneos por vecino.
 - **Cierre de `specs/004-reservas-qr.md` (solo backend + BD):** Vecino reserva `1..4` plazas con bono activo o sin bono (`PAGADO_TAQUILLA` simulado); `TAQUILLERO` registra ventas presenciales sin bono y valida QR HMAC-SHA256 (`QR_SECRETO` con fallback a `JWT_SECRETO`); cierre de turno a `CERRADO` mantiene válidas las reservas existentes e impide nuevas; cancelación con `>= 2 horas` devuelve bono y libera plaza.
 - **Diseño frontend (`PRODUCT.md`, `DESIGN.md`, `specs/005-frontend-ui.md`):** Angular 19 + Tailwind CSS v4 + librería propia estandarizada estilo shadcn/ui (`src/app/shared/ui/*`) + `lucide-angular` + `qrcode`; Light Mode exclusivo optimizado para exteriores con azul piscina profundo (`#0B5D73`) sobre lienzo agua-gris (`#F5F8FA`) sin violeta/lavanda; traducción fiel de las 3 imágenes de referencia al dominio real (sin Google OAuth ni reseñas falsas, con accesos demo en Login); fotografías reales con licencia abierta en `frontend/public/images/`; QR renderizado en cliente para Vecino e input rápido + cámara opcional `BarcodeDetector` con fallback para Taquillero.
+- **Reorganización backend por capas (decisión explícita del usuario sobre `refactor/estructura-capas-backend`):** Sustituye los paquetes por *feature* (`auth`, `turnos`, `bonos`, `reservas`) por capas técnicas (`controller`, `filter`, `model`, `repository`, `security`, `service`) conservando todos los nombres de archivo, firmas y lógica.
 
 ## Contratos acordados
 - **Feature `auth` (`specs/001-auth-roles.md`):**
@@ -81,8 +84,9 @@
   - Ejecución (`test`): `Tests run: 93, Failures: 0, Errors: 0, Skipped: 0` (`auth` 21 + `turnos` + `smoke` 35 + `BonoServiceTest` 21 + `BonoWebSecurityTest` 16).
   - Sabotajes verificados y revertidos por OpenCode (4): permitir consumir bono caducado, permitir saldo negativo, emitir/listar bono para no `VECINO` y abrir `/api/taquillero/bonos` a `VECINO`.
 - **Frontend `005-frontend-ui` (`npx ng test --watch=false` y `npm run build`):** `24/24` suites y `140/140` tests en verde (`AppComponent`, `AuthService`, `authInterceptor`, `auth.guards` + `inicioRedirectGuard`, `LoginComponent`, `RegisterComponent`, `ui-kit`, `TurnosService`, `BonosService`, `ReservasService`, `api-error.util`, `AppNavbar`, `TurnoCard`, `PublicTurnos`, `QrPassCard`, `VecinoHome`, `VecinoTurnoDetail`, `VecinoReservasTab`, `VecinoBonosTab`, `QrValidatorPanel`, `TaquilleroHome`, `TaquilleroTurnosTab`, `TaquilleroVentasTab`, `TaquilleroBonosTab`). Build de producción en verde (`369.72 kB` initial raw / `98.83 kB` transfer, `0` warnings, `0` errors, 6/6 fotos en `dist/chapuzonbarrio-frontend/browser/images/`). Sabotajes verificados y revertidos (5 en total entre olas: navegación con flechas en `uiTabs`, servicios HTTP, `roleGuard` en `/vecino/turnos/:id`, inversión de `reembolsado` en cancelación, y veredicto en `QrValidatorPanel`).
+- **Reorganización backend por capas (`.\mvnw.cmd test-compile test` en `refactor/estructura-capas-backend`):** Compilados 74 ficheros en `main` y 16 en `test` (incluidos `*IT` y `DatabaseContainerIT`); Surefire ejecutado: `Tests run: 133, Failures: 0, Errors: 0, Skipped: 0` (`ChapuzonBarrioSmokeTest` 1, `AuthWebSecurityTest` 11, `BonoWebSecurityTest` 16, `JwtServiceTest` 3, `ReservaWebSecurityTest` 14, `TurnoWebSecurityTest` 16, `AuthServiceTest` 6, `BonoServiceTest` 21, `QrTokenServiceTest` 8, `ReservaServiceTest` 18, `TurnoServiceTest` 19). Integración `*IT` pendiente de Docker/CI (`./mvnw verify`).
 
 ## Dudas abiertas pendientes de confirmación
 ### Pendiente para la siguiente fase
-- Confirmación del usuario para crear los commits atómicos en `feat/005-frontend-ui` (y opcionalmente push/PR).
-- Confirmación del usuario para PR #5 de `feat/004-reservas-qr` y aplicación de `V4__create_reservas.sql` en Supabase.
+- Confirmación del usuario para commit/push/PR de `refactor/estructura-capas-backend`.
+- Confirmar si se actualiza `AGENTS.md` para documentar la nueva estructura por capas en lugar de *feature*.
