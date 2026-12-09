@@ -1,19 +1,20 @@
 # Memoria de trabajo — ChapuzónBarrio
 
 ## Rama actual
-- `feat/003-bonos` (basada en `origin/main` `fdfb668`, tras merge de PR #3 `feat/002-turnos-aforo`)
+- `feat/004-reservas-qr` (basada en `origin/main` `0a14111`, tras merge de PR #4 `feat/003-bonos`)
 
 ## Estado actual
-- **Fase:** `BE-003` (`specs/003-bonos.md`, solo backend + BD) implementada por OpenCode y revisada (`terminada` en backend; pendiente de confirmación de commit/PR y paso a `004-reservas-qr`). Estrategia acordada con el usuario: completar primero toda la lógica backend y base de datos (`002-turnos-aforo`, `003-bonos`, `004-reservas-qr`) antes de diseñar e implementar el frontend.
+- **Fase:** `BE-004` (`specs/004-reservas-qr.md`, solo backend + BD) implementada por OpenCode y revisada (`terminada` en backend; con esto queda completo todo el bloque backend + BD del dominio `001`..`004`, pendiente de confirmar commit/PR #5 y aplicar `V4` en Supabase).
 - **Completado:**
   - Creados los 3 ADRs referenciados en `README.md` (`0001`, `0002`, `0003`) — commit `9bb4df6`.
   - Cerrada y fusionada en `main` la spec `specs/001-auth-roles.md` (PR #2, merge `28aa2a1`): backend JWT/Security/Flyway `V1` (`64b9657`) + frontend `FE-1` (`6af9762`) y `FE-2` (`538d0a8`).
   - Creado y confirmado el *scaffold* base (`backend/`, `frontend/`, `.env.example`, `.github/workflows/ci.yml`, `.github/pull_request_template.md`) — commit `b7af8f6`.
   - Cerrada y fusionada en `main` la spec `specs/002-turnos-aforo.md` (PR #3, merge `fdfb668`, CI `backend` + `frontend` en verde incluyendo Testcontainers/`TurnoIT`).
-  - Creado y verificado proyecto en Supabase vía OpenCode MCP (`chapuzonbarrio`, `project_ref`: `jgirmnfpveiqtvdhymqm`, `eu-west-1`, `ACTIVE_HEALTHY`) con `public.usuarios` y `public.turnos` + RLS habilitado sin políticas públicas (nota: al conectar backend contra Supabase habrá que sincronizar `flyway_schema_history` al baseline correspondiente).
-  - Cerrada `specs/003-bonos.md` (solo backend + BD).
-  - `BE-003` implementado por OpenCode (`task_fb8f42e2a914`): migración `V3__create_bonos.sql` (constraints nombradas, índice `bonos_usuario_caducidad_idx` y RLS), `app.bonos.validez-dias` en `application.yml`, paquete `es.chapuzonbarrio.bonos` (18 clases con `Bono` `@Version`, `BonoService`, `BonoController`, `BonoExceptionHandler` con `409` técnico saneado) y suites `BonoServiceTest` (21), `BonoWebSecurityTest` (16) y `BonoIT` (compilado para CI/Docker).
-- **Siguiente paso:** Confirmar commit atómico de `BE-003`, push + PR #4 contra `main` (para ejecutar `BonoIT` en CI) y opcionalmente aplicar `V3__create_bonos.sql` en Supabase `jgirmnfpveiqtvdhymqm` antes de definir `specs/004-reservas-qr.md`.
+  - Cerrada y fusionada en `main` la spec `specs/003-bonos.md` (PR #4, merge `0a14111`, CI `backend` + `frontend` en verde incluyendo Testcontainers/`BonoIT`).
+  - Creado y verificado proyecto en Supabase vía OpenCode MCP (`chapuzonbarrio`, `project_ref`: `jgirmnfpveiqtvdhymqm`, `eu-west-1`, `ACTIVE_HEALTHY`) con `public.usuarios`, `public.turnos` y `public.bonos` + RLS habilitado sin políticas públicas (nota: al conectar backend contra Supabase habrá que sincronizar `flyway_schema_history`).
+  - Cerrada `specs/004-reservas-qr.md` (solo backend + BD).
+  - `BE-004` implementado por OpenCode (`task_e37ccadf67d3` y ajuste `task_9d7c4a1f919a`): migración `V4__create_reservas.sql` (constraints, índice único parcial de reserva activa, índices FK y RLS), `app.qr.secret` con fallback `QR_SECRETO -> JWT_SECRETO` en `application.yml` y `.env.example`, paquete `es.chapuzonbarrio.reservas` (`QrTokenService` HMAC-SHA256 con `MessageDigest.isEqual`, `Reserva` `@Version`, `ReservaService`, `ReservaController`, `ReservaExceptionHandler` con `409` técnico saneado) y suites `QrTokenServiceTest`, `ReservaServiceTest`, `ReservaWebSecurityTest` y `ReservaIT` (compilado para CI/Docker).
+- **Siguiente paso:** Confirmar commit atómico de `BE-004`, push + PR #5 contra `main` (para correr `ReservaIT` en CI) y aplicar `V4__create_reservas.sql` en Supabase `jgirmnfpveiqtvdhymqm`; después, recibir indicaciones del usuario para el frontend completo.
 
 ## Decisiones tomadas
 - **ADR-0001 (`docs/adr/0001-control-concurrencia-aforo.md`):** Bloqueo optimista con `@Version` en JPA sobre `Turno` y respuesta `409 Conflict` ante colisión, reforzado con `CHECK` de aforo en PostgreSQL.
@@ -23,6 +24,7 @@
 - **Cierre de `specs/002-turnos-aforo.md` (solo backend + BD):** Horarios por defecto (`10:00–14:30` `MANANA`, `15:30–20:30` `TARDE`) personalizables opcionalmente al crear el turno; estado `ABIERTO`/`CERRADO` gestionable por `TAQUILLERO` (un turno `CERRADO` rechaza nuevas ocupaciones con `409 Conflict`, pero permite liberar plazas); consulta pública `GET /api/turnos?fecha=YYYY-MM-DD`.
 - **Orden de construcción acordado:** Completar toda la lógica backend + BD (`002-turnos`, `003-bonos`, `004-reservas-qr`) antes de diseñar e implementar los nuevos módulos en frontend.
 - **Cierre de `specs/003-bonos.md` (solo backend + BD):** Bonos de `10` o `20` baños emitibles por `VECINO` (compra simulada) y `TAQUILLERO` (emisión presencial para un vecino); validez por defecto de `90` días desde `fechaCompra` (`BONOS_VALIDEZ_DIAS`); permitidos múltiples bonos activos simultáneos por vecino.
+- **Cierre de `specs/004-reservas-qr.md` (solo backend + BD):** Vecino reserva `1..4` plazas con bono activo o sin bono (`PAGADO_TAQUILLA` simulado); `TAQUILLERO` registra ventas presenciales sin bono y valida QR HMAC-SHA256 (`QR_SECRETO` con fallback a `JWT_SECRETO`); cierre de turno a `CERRADO` mantiene válidas las reservas existentes e impide nuevas; cancelación con `>= 2 horas` devuelve bono y libera plaza.
 
 ## Contratos acordados
 - **Feature `auth` (`specs/001-auth-roles.md`):**
@@ -45,13 +47,23 @@
   - `POST /api/taquillero/bonos` (`TAQUILLERO`) -> `201 Created`, `400 Bad Request`, `404 Not Found` (usuario inexistente), `409 Conflict` (destino no es `VECINO`).
   - `GET /api/taquillero/bonos?emailVecino=...` (`TAQUILLERO`) -> `200 OK`, `400 Bad Request`, `404 Not Found`.
   - Dominio interno: `BonoService.consumirUsos(bonoId, usuarioId, cantidad)` y `devolverUsos(bonoId, cantidad)` con `@Version` + `CHECK` SQL (`403` si otro usuario, `409` si caducado, saldo insuficiente o colisión optimista).
+- **Feature `reservas` (`specs/004-reservas-qr.md`):**
+  - `POST /api/vecino/reservas` (`VECINO`) -> `{ turnoId, plazas, bonoId? }` -> `201 Created` `ReservaResponse` con `tokenQr`.
+  - `GET /api/vecino/reservas` (`VECINO`) -> `200 OK` historial ordenado `creadoEn DESC, id DESC`.
+  - `POST /api/vecino/reservas/{id}/cancelar` (`VECINO`) -> `200 OK` `CancelacionReservaResponse` (`reembolsado` según ventana de 2 horas).
+  - `POST /api/taquillero/ventas` (`TAQUILLERO`) -> `{ turnoId, plazas }` -> `201 Created` `ReservaResponse`.
+  - `POST /api/taquillero/accesos/validar` (`TAQUILLERO`) -> `{ tokenQr }` -> `200 OK` `ValidacionQrResponse` (`400` firma/formato inválido sin consultar BD, `404` inexistente, `409` ya validada o cancelada).
 
 ## Tests ejecutados
 - **Fase verde backend `001-auth-roles` (`.\mvnw.cmd test-compile test`):**
   - Compilación (`test-compile`): OK (incluye `AuthIT` y `DatabaseContainerIT`).
   - Ejecución (`test`): `Tests run: 21, Failures: 0, Errors: 0, Skipped: 0` (`AuthServiceTest` 6/6, `AuthWebSecurityTest` 11/11, `JwtServiceTest` 3/3, `ChapuzonBarrioSmokeTest` 1/1).
   - Prueba de sabotaje verificada (4 mutaciones temporales revertidas): mínimo de 32 bytes en `JwtService`, asignación fija de `Rol.VECINO` en `register`, verificación `passwordEncoder.matches` en `login`, y restricción `hasRole("TAQUILLERO")` en `SecurityConfig`; todas hicieron fallar los tests correspondientes.
-- **Backend integración (`./mvnw verify` / `DatabaseContainerIT`, `AuthIT`, `TurnoIT`, `BonoIT`):** `DatabaseContainerIT`, `AuthIT` y `TurnoIT` verificados en CI (PR #3); `BonoIT` compilado localmente en `target/test-classes`, pendiente de ejecución en CI (o en local con Docker Desktop arrancado).
+- **Backend integración (`./mvnw verify` / `DatabaseContainerIT`, `AuthIT`, `TurnoIT`, `BonoIT`, `ReservaIT`):** `DatabaseContainerIT`, `AuthIT`, `TurnoIT` y `BonoIT` verificados en CI (PR #3 y PR #4); `ReservaIT` compilado localmente en `target/test-classes`, pendiente de ejecución en CI (o Docker local).
+- **Fase verde backend `004-reservas-qr` (`.\mvnw.cmd test-compile test`):**
+  - Compilación (`test-compile`): OK (incluye `ReservaIT` en `target/test-classes`).
+  - Ejecución (`test`): `Tests run: 133, Failures: 0, Errors: 0, Skipped: 0` (`auth` 20 + `turnos` 35 + `bonos` 37 + `reservas` 40 + `smoke` 1).
+  - Sabotajes verificados y revertidos por OpenCode (5): HMAC desactivada, ventana de 2 h invertida, segunda reserva activa permitida, anti-replay desactivado y `plazas > 4` permitidas.
 - **Fase verde backend `002-turnos-aforo` (`.\mvnw.cmd test-compile test`):**
   - Compilación (`test-compile`): OK (incluye `TurnoIT` en `target/test-classes`).
   - Ejecución (`test`): `Tests run: 56, Failures: 0, Errors: 0, Skipped: 0` (`auth` 21 + `TurnoServiceTest` 19 + `TurnoWebSecurityTest` 16).
@@ -63,6 +75,6 @@
 - **Frontend (`npx ng test --watch=false` y `npm run build`):** `22/22` tests en verde en 6 suites (`AppComponent`, `AuthService`, `authInterceptor`, `auth.guards`, `LoginComponent`, `RegisterComponent`), build de producción completado (`main` 259.48 kB, `styles` 5.59 kB) y prueba de sabotaje verificada por OpenCode (quitar hidratación en `roleGuard` falló 2 tests; forzar login a `/vecino` falló el test de redirección de `TAQUILLERO`).
 
 ## Dudas abiertas pendientes de confirmación
-### Sobre próximas specs de dominio
-1. Si un vecino puede reservar entradas sin bono ("pagado en taquilla") además del canje con bono.
-2. Qué ocurre con las reservas activas si el taquillero cierra un turno (`CERRADO`).
+### Pendiente para la siguiente fase
+- Ninguna duda de negocio abierta en el bloque backend + BD (`001`..`004`).
+- Pendiente definir el alcance y dirección visual del frontend de negocio tras completar `BE-004` cuando el usuario lo indique.

@@ -1,0 +1,54 @@
+package es.chapuzonbarrio.reservas;
+
+import jakarta.validation.Valid;
+import java.util.List;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+public class ReservaController {
+
+    private final ReservaService reservaService;
+
+    public ReservaController(ReservaService reservaService) {
+        this.reservaService = reservaService;
+    }
+
+    @PostMapping("/api/vecino/reservas")
+    public ResponseEntity<ReservaResponse> reservar(
+            @Valid @RequestBody CrearReservaVecinoRequest request,
+            Authentication authentication) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(reservaService.reservarVecino(authentication.getName(), request));
+    }
+
+    @GetMapping("/api/vecino/reservas")
+    public List<ReservaResponse> listar(Authentication authentication) {
+        return reservaService.listarVecino(authentication.getName());
+    }
+
+    @PostMapping("/api/vecino/reservas/{id}/cancelar")
+    public CancelacionReservaResponse cancelar(
+            @PathVariable Long id,
+            Authentication authentication) {
+        return reservaService.cancelarVecino(authentication.getName(), id);
+    }
+
+    @PostMapping("/api/taquillero/ventas")
+    public ResponseEntity<ReservaResponse> vender(
+            @Valid @RequestBody CrearVentaTaquillaRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(reservaService.venderTaquilla(request));
+    }
+
+    @PostMapping("/api/taquillero/accesos/validar")
+    public ValidacionQrResponse validar(@Valid @RequestBody ValidarQrRequest request) {
+        return reservaService.validarAcceso(request);
+    }
+}
