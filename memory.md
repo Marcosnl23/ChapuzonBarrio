@@ -1,11 +1,14 @@
 # Memoria de trabajo — ChapuzónBarrio
 
 ## Rama actual
-- `refactor/estructura-capas-backend` (creada desde `origin/main` `28d97be` tras los merges de PR #5 `feat/004-reservas-qr` y PR #6 `feat/005-frontend-ui`)
+- `feat/006-mejoras-operacion-y-ux` (creada desde `origin/main` `839e17c` tras el merge de PR #7 `refactor/estructura-capas-backend`)
 
 ## Estado actual
-- **Fase:** Reorganización de paquetes Java del backend por capas (`controller`, `filter`, `model`, `repository`, `security`, `service`) implementada y verificada en `refactor/estructura-capas-backend` (`terminada` en código y tests unitarios/MVC; pendiente confirmación para commit/push/PR).
+- **Fase:** Documentación previa para `006` y `007` completada (`AGENTS.md` actualizado a estructura por capas, `docs/adr/0004-reintento-acotado-bloqueo-optimista-y-capas.md`, `specs/006-mejoras-dominio-y-operacion-backend.md` y `specs/007-mejoras-ux-resiliencia-frontend.md` creados). Pendiente de confirmación del usuario antes de delegar código en OpenCode.
 - **Completado:**
+  - PR #7 (`refactor/estructura-capas-backend`, merge `839e17c`) fusionado en `main`.
+  - Actualizado `AGENTS.md` reflejando la organización por capas (`controller`, `filter`, `model`, `repository`, `security`, `service`).
+  - Redactado `ADR-0004`, `specs/006-mejoras-dominio-y-operacion-backend.md` y `specs/007-mejoras-ux-resiliencia-frontend.md`.
   - PR #5 (`feat/004-reservas-qr`, merge `ffd28e6`) y PR #6 (`feat/005-frontend-ui`, merge `28d97be`) fusionados en `main`.
   - Reorganizados los 74 `.java` de `backend/src/main/java/es/chapuzonbarrio/` en `controller/`, `filter/`, `model/`, `repository/`, `security/` y `service/` (manteniendo `ChapuzonBarrioApplication.java` en la raíz) y los 16 `.java` de `backend/src/test/java/es/chapuzonbarrio/` en `controller/`, `security/`, `service/` más la raíz (`ChapuzonBarrioSmokeTest`, `DatabaseContainerIT`), actualizando únicamente `package` e `import` sin modificar lógica ni nombres de archivo.
   - Creados los 3 ADRs referenciados en `README.md` (`0001`, `0002`, `0003`) — commit `9bb4df6`.
@@ -23,7 +26,7 @@
     - `FE-005C`: Portal Vecino (`Turnos`, `Mis reservas`, `Mis bonos`), vista detalle `/vecino/turnos/:id` (Img 3) y `QrPassCard` (`23/23` tests).
     - `FE-005D`: Panel Taquillero (`Turnos y aforo`, `Taquilla`, `Validar QR` con `BarcodeDetector` + fallback, `Bonos`) (`21/21` tests).
   - **Ola 3 (Integración y verificación):** `app.routes.ts` con lazy loading (`loadComponent`) e `inicioRedirectGuard`, `app.component.ts` ocultando navbar/footer en `/login` y `/register`, limpieza de estilos legacy en `styles.css`, `allowedCommonJsDependencies: ["qrcode"]`, suite completa `24/24` (`140/140`), build producción `369.72 kB` inicial (`0` warnings) y 3 pruebas de sabotaje verificadas y revertidas.
-- **Siguiente paso:** Confirmar el commit atómico (`refactor(backend): reorganiza paquetes por capas controller, filter, model, repository, security y service`) en `refactor/estructura-capas-backend` y decidir si se actualiza `AGENTS.md` para reflejar la nueva organización por capas en lugar de *feature*.
+- **Siguiente paso:** Esperar confirmación explícita del usuario sobre `ADR-0004`, `specs/006` y `specs/007` (y sobre los límites actuales de proveedor OpenCode si aplica) antes de iniciar la implementación por fases.
 
 ## Decisiones tomadas
 - **ADR-0001 (`docs/adr/0001-control-concurrencia-aforo.md`):** Bloqueo optimista con `@Version` en JPA sobre `Turno` y respuesta `409 Conflict` ante colisión, reforzado con `CHECK` de aforo en PostgreSQL.
@@ -36,6 +39,7 @@
 - **Cierre de `specs/004-reservas-qr.md` (solo backend + BD):** Vecino reserva `1..4` plazas con bono activo o sin bono (`PAGADO_TAQUILLA` simulado); `TAQUILLERO` registra ventas presenciales sin bono y valida QR HMAC-SHA256 (`QR_SECRETO` con fallback a `JWT_SECRETO`); cierre de turno a `CERRADO` mantiene válidas las reservas existentes e impide nuevas; cancelación con `>= 2 horas` devuelve bono y libera plaza.
 - **Diseño frontend (`PRODUCT.md`, `DESIGN.md`, `specs/005-frontend-ui.md`):** Angular 19 + Tailwind CSS v4 + librería propia estandarizada estilo shadcn/ui (`src/app/shared/ui/*`) + `lucide-angular` + `qrcode`; Light Mode exclusivo optimizado para exteriores con azul piscina profundo (`#0B5D73`) sobre lienzo agua-gris (`#F5F8FA`) sin violeta/lavanda; traducción fiel de las 3 imágenes de referencia al dominio real (sin Google OAuth ni reseñas falsas, con accesos demo en Login); fotografías reales con licencia abierta en `frontend/public/images/`; QR renderizado en cliente para Vecino e input rápido + cámara opcional `BarcodeDetector` con fallback para Taquillero.
 - **Reorganización backend por capas (decisión explícita del usuario sobre `refactor/estructura-capas-backend`):** Sustituye los paquetes por *feature* (`auth`, `turnos`, `bonos`, `reservas`) por capas técnicas (`controller`, `filter`, `model`, `repository`, `security`, `service`) conservando todos los nombres de archivo, firmas y lógica.
+- **ADR-0004 (`docs/adr/0004-reintento-acotado-bloqueo-optimista-y-capas.md`):** Extiende `ADR-0001` con reintento acotado (máx. 3 intentos en `REQUIRES_NEW`) cuando sobran plazas libres ante colisión `@Version` y unifica los manejadores REST en `GlobalExceptionHandler`.
 
 ## Contratos acordados
 - **Feature `auth` (`specs/001-auth-roles.md`):**
@@ -88,5 +92,4 @@
 
 ## Dudas abiertas pendientes de confirmación
 ### Pendiente para la siguiente fase
-- Confirmación del usuario para commit/push/PR de `refactor/estructura-capas-backend`.
-- Confirmar si se actualiza `AGENTS.md` para documentar la nueva estructura por capas en lugar de *feature*.
+- Aprobación explícita del usuario sobre `docs/adr/0004-reintento-acotado-bloqueo-optimista-y-capas.md`, `specs/006-mejoras-dominio-y-operacion-backend.md`, `specs/007-mejoras-ux-resiliencia-frontend.md` y la actualización de `AGENTS.md` antes de implementar código con OpenCode.

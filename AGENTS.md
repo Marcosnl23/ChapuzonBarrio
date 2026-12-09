@@ -84,8 +84,10 @@ cd frontend && npx ng test --watch=false
 
 # Convenciones de código
 
-- Backend: paquetes organizados por *feature* del dominio (`turnos`,
-  `reservas`, `bonos`, `auth`), no por capa técnica (`controllers`, `services`).
+- Backend: paquetes organizados por capas técnicas bajo
+  `es.chapuzonbarrio` (`controller`, `filter`, `model`, `repository`,
+  `security`, `service`), con `ChapuzonBarrioApplication` en la raíz y los
+  tests en estructura espejo bajo `src/test/java/es/chapuzonbarrio/`.
 - Nombres de tests en backend y frontend: `deberia_<comportamiento_esperado>`
   (JUnit 5, con `@DisplayName` si el nombre del método no es suficientemente
   claro). Cada regla de negocio de `docs/ficha.md` y cada criterio de aceptación
