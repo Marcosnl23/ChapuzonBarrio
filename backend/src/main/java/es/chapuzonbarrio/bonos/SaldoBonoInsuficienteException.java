@@ -1,8 +1,0 @@
-package es.chapuzonbarrio.bonos;
-
-public class SaldoBonoInsuficienteException extends RuntimeException {
-
-    public SaldoBonoInsuficienteException(String message) {
-        super(message);
-    }
-}
