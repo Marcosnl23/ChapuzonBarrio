@@ -171,8 +171,8 @@ class ReservaIT {
 
         BonoResponse caducado = comprarBono(vecino.token(), TipoBono.DIEZ_BANOS);
         jdbcTemplate.update(
-                "UPDATE bonos SET fecha_caducidad = ? WHERE id = ?",
-                HOY.minusDays(1), caducado.id());
+                "UPDATE bonos SET fecha_compra = ?, fecha_caducidad = ? WHERE id = ?",
+                HOY.minusDays(91), HOY.minusDays(1), caducado.id());
 
         assertThatThrownBy(() -> reservaService.reservarVecino(
                 email, new CrearReservaVecinoRequest(turno.id(), 1, caducado.id())))
