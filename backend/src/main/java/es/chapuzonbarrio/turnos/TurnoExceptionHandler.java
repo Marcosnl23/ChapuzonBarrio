@@ -1,0 +1,76 @@
+package es.chapuzonbarrio.turnos;
+
+import java.util.Map;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+
+@RestControllerAdvice(assignableTypes = TurnoController.class)
+@Order(Ordered.HIGHEST_PRECEDENCE)
+public class TurnoExceptionHandler {
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<Map<String, String>> handleValidation(MethodArgumentNotValidException ex) {
+        return error(HttpStatus.BAD_REQUEST, "Datos de entrada inválidos");
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String, String>> handleUnreadableBody(HttpMessageNotReadableException ex) {
+        return error(HttpStatus.BAD_REQUEST, "Cuerpo de petición inválido");
+    }
+
+    @ExceptionHandler({
+            MissingServletRequestParameterException.class,
+            MethodArgumentTypeMismatchException.class
+    })
+    public ResponseEntity<Map<String, String>> handleParametrosInvalidos(Exception ex) {
+        return error(HttpStatus.BAD_REQUEST, "Parámetros de consulta inválidos");
+    }
+
+    @ExceptionHandler(HorarioTurnoInvalidoException.class)
+    public ResponseEntity<Map<String, String>> handleHorarioInvalido(HorarioTurnoInvalidoException ex) {
+        return error(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<Map<String, String>> handleArgumentoInvalido(IllegalArgumentException ex) {
+        return error(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
+    @ExceptionHandler(TurnoNoEncontradoException.class)
+    public ResponseEntity<Map<String, String>> handleNoEncontrado(TurnoNoEncontradoException ex) {
+        return error(HttpStatus.NOT_FOUND, ex.getMessage());
+    }
+
+    @ExceptionHandler({
+            TurnoDuplicadoException.class,
+            ConflictoAforoTurnoException.class
+    })
+    public ResponseEntity<Map<String, String>> handleConflicto(RuntimeException ex) {
+        return error(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    @ExceptionHandler({
+            ObjectOptimisticLockingFailureException.class,
+            OptimisticLockingFailureException.class,
+            DataIntegrityViolationException.class
+    })
+    public ResponseEntity<Map<String, String>> handleConflictoTecnico(RuntimeException ex) {
+        return error(HttpStatus.CONFLICT, "Conflicto de concurrencia o integridad en el turno");
+    }
+
+    private ResponseEntity<Map<String, String>> error(HttpStatus status, String mensaje) {
+        return ResponseEntity.status(status)
+                .body(Map.of("error", mensaje == null ? status.getReasonPhrase() : mensaje));
+    }
+}
