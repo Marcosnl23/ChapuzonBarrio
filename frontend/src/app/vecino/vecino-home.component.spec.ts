@@ -1,4 +1,4 @@
-import { provideHttpClient } from '@angular/common/http';
+﻿import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
@@ -118,7 +118,7 @@ describe('VecinoHomeComponent', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  it('deberia_cargar_turnos_de_hoy_y_mostrar_badges_en_las_pestanas', () => {
+  it('deberia_cargar_turnos_de_hoy_mostrar_badges_y_reutilizar_componentes_shared_sin_logout_duplicado', () => {
     montar();
 
     http.expectOne('/api/vecino/reservas').flush(RESERVAS_DEMO);
@@ -126,8 +126,11 @@ describe('VecinoHomeComponent', () => {
     http.expectOne(`/api/turnos?fecha=${HOY}`).flush([TURNO_MANANA, TURNO_TARDE]);
     fixture.detectChanges();
 
+    expect(root().querySelector('app-quick-filter-strip')).not.toBeNull();
+    expect(root().querySelectorAll('app-turno-card').length).toBe(2);
+    expect(root().querySelector('[data-testid="btn-cerrar-sesion"]')).toBeNull();
+
     const tarjetas = root().querySelectorAll('[data-testid="tarjeta-turno-vecino"]');
-    expect(tarjetas.length).toBe(2);
     expect(tarjetas[0].textContent).toContain('Turno de mañana');
     expect(tarjetas[0].textContent).toContain('Abierto');
     expect(tarjetas[1].textContent).toContain('Turno de tarde');
@@ -148,7 +151,7 @@ describe('VecinoHomeComponent', () => {
     http.expectOne(`/api/turnos?fecha=${HOY}`).flush([TURNO_MANANA, TURNO_TARDE]);
     fixture.detectChanges();
 
-    root().querySelector<HTMLButtonElement>('[data-testid="filtro-franja-tarde"]')!.click();
+    root().querySelector<HTMLButtonElement>('[data-franja="TARDE"]')!.click();
     fixture.detectChanges();
 
     const tarjetas = root().querySelectorAll('[data-testid="tarjeta-turno-vecino"]');
@@ -156,7 +159,7 @@ describe('VecinoHomeComponent', () => {
     expect(tarjetas[0].textContent).toContain('Turno de tarde');
 
     const navegar = vi.spyOn(router, 'navigate');
-    root().querySelector<HTMLButtonElement>('[data-testid="btn-abrir-turno"]')!.click();
+    root().querySelector<HTMLButtonElement>('[data-turno-cta]')!.click();
 
     expect(navegar).toHaveBeenCalledWith(['/vecino/turnos', 11], {
       queryParams: { fecha: HOY },
@@ -172,8 +175,8 @@ describe('VecinoHomeComponent', () => {
     http.expectOne(`/api/turnos?fecha=${HOY}`).flush([TURNO_MANANA]);
     fixture.detectChanges();
 
-    const chips = root().querySelectorAll<HTMLButtonElement>('[data-testid="chip-dia-rapido"]');
-    chips[1].click();
+    const chipManana = root().querySelector<HTMLButtonElement>(`[data-fecha="${MANANA}"]`)!;
+    chipManana.click();
     fixture.detectChanges();
 
     http.expectOne(`/api/turnos?fecha=${MANANA}`).flush([]);

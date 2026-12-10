@@ -3,7 +3,9 @@ package es.chapuzonbarrio.controller;
 import es.chapuzonbarrio.model.ActualizarAforoRequest;
 import es.chapuzonbarrio.model.ActualizarEstadoRequest;
 import es.chapuzonbarrio.model.CrearTurnoRequest;
+import es.chapuzonbarrio.model.CrearTurnosLoteRequest;
 import es.chapuzonbarrio.model.TurnoResponse;
+import es.chapuzonbarrio.model.TurnosLoteResponse;
 import es.chapuzonbarrio.service.TurnoService;
 import jakarta.validation.Valid;
 import java.time.LocalDate;
@@ -34,9 +36,19 @@ public class TurnoController {
         return turnoService.listarPorFecha(fecha);
     }
 
+    @GetMapping("/api/turnos/{id}")
+    public TurnoResponse obtener(@PathVariable Long id) {
+        return turnoService.obtenerPorId(id);
+    }
+
     @PostMapping("/api/taquillero/turnos")
     public ResponseEntity<TurnoResponse> crear(@Valid @RequestBody CrearTurnoRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(turnoService.crear(request));
+    }
+
+    @PostMapping("/api/taquillero/turnos/lote")
+    public TurnosLoteResponse crearLote(@Valid @RequestBody CrearTurnosLoteRequest request) {
+        return turnoService.crearLote(request);
     }
 
     @PatchMapping("/api/taquillero/turnos/{id}/aforo")

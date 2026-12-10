@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { formatearFechaIso, sumarDias, TurnoResponse } from './turnos.models';
+import { formatearFechaIso, sumarDias, TurnoResponse, TurnosLoteResponse } from './turnos.models';
 import { TurnosService } from './turnos.service';
 
 const TURNO_MANANA: TurnoResponse = {
@@ -88,5 +88,40 @@ describe('TurnosService', () => {
     expect(sumarDias('2026-01-31', 1)).toBe('2026-02-01');
     expect(sumarDias('2026-12-31', 1)).toBe('2027-01-01');
     expect(sumarDias('2026-03-01', -1)).toBe('2026-02-28');
+  });
+
+  it('deberia_obtener_un_turno_por_id', () => {
+    let resultado: TurnoResponse | undefined;
+    service.obtenerPorId(7).subscribe((turno) => (resultado = turno));
+
+    const peticion = http.expectOne('/api/turnos/7');
+    expect(peticion.request.method).toBe('GET');
+    peticion.flush({ ...TURNO_MANANA, id: 7 });
+
+    expect(resultado?.id).toBe(7);
+  });
+
+  it('deberia_crear_turnos_en_lote_en_el_endpoint_de_taquillero', () => {
+    const payload = {
+      fechaDesde: '2026-07-15',
+      fechaHasta: '2026-07-16',
+      aforoManana: 100,
+      aforoTarde: 80,
+    };
+    const respuestaEsperada: TurnosLoteResponse = {
+      creados: [TURNO_MANANA],
+      totalCreados: 1,
+      totalOmitidos: 3,
+    };
+
+    let resultado: TurnosLoteResponse | undefined;
+    service.crearLote(payload).subscribe((resp) => (resultado = resp));
+
+    const peticion = http.expectOne('/api/taquillero/turnos/lote');
+    expect(peticion.request.method).toBe('POST');
+    expect(peticion.request.body).toEqual(payload);
+    peticion.flush(respuestaEsperada);
+
+    expect(resultado).toEqual(respuestaEsperada);
   });
 });

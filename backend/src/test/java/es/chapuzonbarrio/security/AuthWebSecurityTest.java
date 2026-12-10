@@ -8,7 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import es.chapuzonbarrio.controller.AuthController;
-import es.chapuzonbarrio.controller.AuthExceptionHandler;
+import es.chapuzonbarrio.controller.GlobalExceptionHandler;
 import es.chapuzonbarrio.filter.JwtAuthenticationFilter;
 import es.chapuzonbarrio.model.AuthResponse;
 import es.chapuzonbarrio.model.LoginRequest;
@@ -40,7 +40,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Import({
         SecurityConfig.class,
         JwtAuthenticationFilter.class,
-        AuthExceptionHandler.class,
+        GlobalExceptionHandler.class,
         JwtService.class,
         AuthWebSecurityTest.RoleProbeController.class
 })

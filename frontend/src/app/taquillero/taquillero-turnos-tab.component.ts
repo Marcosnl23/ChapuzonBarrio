@@ -1,13 +1,16 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+﻿import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import {
   Calendar,
   Clock,
+  DoorOpen,
   Lock,
   LockOpen,
   LucideAngularModule,
   Plus,
   RefreshCw,
+  Search,
   SlidersHorizontal,
   Sun,
   Sunset,
@@ -26,16 +29,19 @@ import {
   SkeletonComponent,
   UiBadgeTone,
 } from '../shared/ui';
+import { AsistenteReservaItem, AsistentesTurnoResponse } from '../reservas/reservas.models';
+import { ReservasService } from '../reservas/reservas.service';
 import {
   CrearTurnoRequest,
+  CrearTurnosLoteRequest,
   EstadoTurno,
   FranjaTurno,
   TurnoResponse,
+  TurnosLoteResponse,
   formatearFechaIso,
   sumarDias,
 } from '../turnos/turnos.models';
 import { TurnosService } from '../turnos/turnos.service';
-
 @Component({
   selector: 'app-taquillero-turnos-tab',
   standalone: true,
@@ -67,17 +73,30 @@ import { TurnosService } from '../turnos/turnos.service';
           </p>
         </div>
 
-        <button
-          type="button"
-          uiButton
-          variant="primary"
-          size="md"
-          (click)="abrirDialogoCrear()"
-          data-testid="turnos-abrir-crear-btn"
-        >
-          <lucide-icon [img]="plusIcon" [size]="18" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
-          <span>Crear turno</span>
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            uiButton
+            variant="secondary"
+            size="md"
+            (click)="abrirDialogoLote()"
+            data-testid="turnos-abrir-lote-btn"
+          >
+            <lucide-icon [img]="calendarIcon" [size]="18" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
+            <span>Programar semana</span>
+          </button>
+          <button
+            type="button"
+            uiButton
+            variant="primary"
+            size="md"
+            (click)="abrirDialogoCrear()"
+            data-testid="turnos-abrir-crear-btn"
+          >
+            <lucide-icon [img]="plusIcon" [size]="18" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
+            <span>Crear turno</span>
+          </button>
+        </div>
       </div>
 
       <ui-card padding="md" radius="xl">
@@ -98,8 +117,8 @@ import { TurnosService } from '../turnos/turnos.service';
                   uiInput
                   class="pl-10 tabular-nums"
                   [value]="fecha()"
-                  (input)="cambiarFecha($any($event.target).value)"
-                  (change)="cambiarFecha($any($event.target).value)"
+                  (input)="cambiarFecha(($any($event.target)).value)"
+                  (change)="cambiarFecha(($any($event.target)).value)"
                   data-testid="turnos-fecha-input"
                 />
               </ui-field>
@@ -219,7 +238,7 @@ import { TurnosService } from '../turnos/turnos.service';
                           [strokeWidth]="1.75"
                           [absoluteStrokeWidth]="true"
                         />
-                        <span>{{ formatearHora(turno.horaInicio) }} – {{ formatearHora(turno.horaFin) }}</span>
+                        <span>{{ formatearHora(turno.horaInicio) }} - {{ formatearHora(turno.horaFin) }}</span>
                       </p>
                     </div>
                   </div>
@@ -317,13 +336,20 @@ import { TurnosService } from '../turnos/turnos.service';
                       (click)="iniciarEdicionAforo(turno)"
                       [attr.data-testid]="'editar-aforo-btn-' + turno.id"
                     >
-                      <lucide-icon
-                        [img]="slidersIcon"
-                        [size]="15"
-                        [strokeWidth]="2"
-                        [absoluteStrokeWidth]="true"
-                      />
+                      <lucide-icon [img]="slidersIcon" [size]="15" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
                       <span>Ajustar aforo</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      uiButton
+                      variant="secondary"
+                      size="sm"
+                      (click)="abrirControlPuerta(turno)"
+                      [attr.data-testid]="'control-puerta-btn-' + turno.id"
+                    >
+                      <lucide-icon [img]="doorIcon" [size]="15" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
+                      <span>Control de puerta</span>
                     </button>
 
                     <button
@@ -347,8 +373,7 @@ import { TurnosService } from '../turnos/turnos.service';
                   </div>
 
                   <p class="text-[12px] text-[var(--ink-muted)]">
-                    Cerrar un turno bloquea nuevas reservas y ventas, pero mantiene válidas las entradas ya
-                    emitidas.
+                    Cerrar un turno bloquea nuevas reservas y ventas, pero mantiene válidas las entradas ya emitidas.
                   </p>
                 </div>
               </div>
@@ -356,7 +381,6 @@ import { TurnosService } from '../turnos/turnos.service';
           }
         </div>
       }
-
       <ui-dialog
         [open]="dialogoCrearAbierto()"
         title="Crear turno"
@@ -393,8 +417,8 @@ import { TurnosService } from '../turnos/turnos.service';
               (change)="formFranja.set($any($event.target).value)"
               data-testid="crear-turno-franja"
             >
-              <option value="MANANA">Mañana (por defecto 10:00 – 14:30)</option>
-              <option value="TARDE">Tarde (por defecto 15:30 – 20:30)</option>
+              <option value="MANANA">Mañana (por defecto 10:00 - 14:30)</option>
+              <option value="TARDE">Tarde (por defecto 15:30 - 20:30)</option>
             </select>
           </ui-field>
 
@@ -474,11 +498,219 @@ import { TurnosService } from '../turnos/turnos.service';
           </div>
         </form>
       </ui-dialog>
+
+      <ui-dialog
+        [open]="dialogoLoteAbierto()"
+        title="Programar semana"
+        description="Crea los turnos de mañana y tarde en un rango de fechas. Los turnos ya existentes se omiten."
+        (closed)="cerrarDialogoLote()"
+      >
+        <form class="grid gap-4" (ngSubmit)="crearLote()" data-testid="form-crear-lote" novalidate>
+          @if (errorLote()) {
+            <ui-alert tone="error" data-testid="crear-lote-error">
+              {{ errorLote() }}
+            </ui-alert>
+          }
+
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <ui-field label="Fecha desde" forId="lote-fecha-desde">
+              <input
+                id="lote-fecha-desde"
+                name="fechaDesde"
+                type="date"
+                required
+                uiInput
+                class="tabular-nums"
+                [value]="loteFechaDesde()"
+                (input)="loteFechaDesde.set($any($event.target).value)"
+                data-testid="lote-fecha-desde"
+              />
+            </ui-field>
+            <ui-field label="Fecha hasta" forId="lote-fecha-hasta" hint="Máximo 14 días de rango.">
+              <input
+                id="lote-fecha-hasta"
+                name="fechaHasta"
+                type="date"
+                required
+                uiInput
+                class="tabular-nums"
+                [value]="loteFechaHasta()"
+                (input)="loteFechaHasta.set($any($event.target).value)"
+                data-testid="lote-fecha-hasta"
+              />
+            </ui-field>
+          </div>
+
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <ui-field label="Aforo mañana" forId="lote-aforo-manana">
+              <input
+                id="lote-aforo-manana"
+                name="aforoManana"
+                type="number"
+                min="1"
+                required
+                uiInput
+                class="tabular-nums"
+                [value]="loteAforoManana()"
+                (input)="loteAforoManana.set($any($event.target).value)"
+                data-testid="lote-aforo-manana"
+              />
+            </ui-field>
+            <ui-field label="Aforo tarde" forId="lote-aforo-tarde">
+              <input
+                id="lote-aforo-tarde"
+                name="aforoTarde"
+                type="number"
+                min="1"
+                required
+                uiInput
+                class="tabular-nums"
+                [value]="loteAforoTarde()"
+                (input)="loteAforoTarde.set($any($event.target).value)"
+                data-testid="lote-aforo-tarde"
+              />
+            </ui-field>
+          </div>
+
+          <div class="mt-2 flex flex-wrap items-center justify-end gap-3">
+            <button
+              type="button"
+              uiButton
+              variant="secondary"
+              size="md"
+              [disabled]="creandoLote()"
+              (click)="cerrarDialogoLote()"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              uiButton
+              variant="primary"
+              size="md"
+              [loading]="creandoLote()"
+              [disabled]="creandoLote()"
+              data-testid="crear-lote-submit"
+            >
+              Programar turnos
+            </button>
+          </div>
+        </form>
+      </ui-dialog>
+      <ui-dialog
+        [open]="dialogoControlAbierto()"
+        [title]="tituloControl()"
+        description="Consulta asistentes y valida entradas manualmente cuando no sea posible escanear el QR."
+        (closed)="cerrarControlPuerta()"
+      >
+        <div class="grid gap-4" data-testid="control-puerta-panel">
+          @if (errorControl()) {
+            <ui-alert tone="error" data-testid="control-puerta-error">
+              {{ errorControl() }}
+            </ui-alert>
+          }
+
+          @if (cargandoControl()) {
+            <ui-skeleton variant="card" />
+          } @else {
+            @if (asistentes(); as info) {
+            <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div class="rounded-[12px] border border-[var(--border)] bg-[var(--surface-subtle)] p-3">
+                <p class="text-[12px] font-semibold text-[var(--ink-muted)]">Dentro (validadas)</p>
+                <p class="mt-1 tabular-nums text-[22px] font-extrabold text-[var(--ink)]" data-testid="kpi-validadas">{{ info.plazasYaValidadas }}</p>
+              </div>
+              <div class="rounded-[12px] border border-[var(--border)] bg-[var(--surface-subtle)] p-3">
+                <p class="text-[12px] font-semibold text-[var(--ink-muted)]">Por llegar (activas)</p>
+                <p class="mt-1 tabular-nums text-[22px] font-extrabold text-[var(--ink)]" data-testid="kpi-activas">{{ info.plazasPendientesLlegar }}</p>
+              </div>
+              <div class="rounded-[12px] border border-[var(--border)] bg-[var(--surface-subtle)] p-3">
+                <p class="text-[12px] font-semibold text-[var(--ink-muted)]">Ventas taquilla</p>
+                <p class="mt-1 tabular-nums text-[22px] font-extrabold text-[var(--ink)]" data-testid="kpi-taquilla">{{ info.plazasVentaTaquilla }}</p>
+              </div>
+              <div class="rounded-[12px] border border-[var(--border)] bg-[var(--surface-subtle)] p-3">
+                <p class="text-[12px] font-semibold text-[var(--ink-muted)]">Libres</p>
+                <p class="mt-1 tabular-nums text-[22px] font-extrabold text-[var(--ink)]" data-testid="kpi-libres">{{ info.plazasLibres }}</p>
+              </div>
+            </div>
+
+            <ui-field label="Buscar asistente" forId="control-busqueda" hint="Filtra por nombre o email en vivo.">
+              <lucide-icon uiFieldIcon [img]="searchIcon" [size]="16" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
+              <input
+                id="control-busqueda"
+                type="search"
+                uiInput
+                class="pl-10"
+                [value]="busquedaAsistente()"
+                (input)="busquedaAsistente.set($any($event.target).value)"
+                placeholder="Nombre o email..."
+                data-testid="control-busqueda"
+              />
+            </ui-field>
+
+            @if (asistentesFiltrados().length === 0) {
+              <p class="text-[14px] text-[var(--ink-muted)]" data-testid="control-sin-resultados">
+                No hay asistentes que coincidan con la búsqueda.
+              </p>
+            } @else {
+              <div class="overflow-x-auto rounded-[12px] border border-[var(--border)]">
+                <table class="min-w-full border-collapse text-left text-[14px]">
+                  <thead class="bg-[var(--surface-subtle)] text-[12px] font-semibold text-[var(--ink-muted)]">
+                    <tr>
+                      <th class="px-3 py-2">Reserva</th>
+                      <th class="px-3 py-2">Asistente</th>
+                      <th class="px-3 py-2">Plazas</th>
+                      <th class="px-3 py-2">Estado</th>
+                      <th class="px-3 py-2">Acción</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (item of asistentesFiltrados(); track item.reservaId) {
+                      <tr class="border-t border-[var(--border)]" [attr.data-testid]="'asistente-row-' + item.reservaId">
+                        <td class="px-3 py-2 tabular-nums font-mono text-[13px]">#{{ item.reservaId }}</td>
+                        <td class="px-3 py-2">
+                          <div class="font-medium text-[var(--ink)]">{{ nombreAsistente(item) }}</div>
+                          @if (item.emailVecino) {
+                            <div class="text-[12px] text-[var(--ink-muted)]">{{ item.emailVecino }}</div>
+                          }
+                        </td>
+                        <td class="px-3 py-2 tabular-nums">{{ item.plazas }}</td>
+                        <td class="px-3 py-2">
+                          <ui-badge [tone]="tonoEstadoReserva(item.estado)" [dot]="true">{{ etiquetaEstadoReserva(item.estado) }}</ui-badge>
+                        </td>
+                        <td class="px-3 py-2">
+                          @if (item.estado === 'ACTIVA') {
+                            <button
+                              type="button"
+                              uiButton
+                              variant="secondary"
+                              size="sm"
+                              [loading]="validandoReservaId() === item.reservaId"
+                              [disabled]="validandoReservaId() === item.reservaId"
+                              (click)="validarSinQr(item)"
+                              [attr.data-testid]="'validar-sin-qr-' + item.reservaId"
+                            >
+                              Validar sin QR
+                            </button>
+                          } @else {
+                            <span class="text-[12px] text-[var(--ink-muted)]">—</span>
+                          }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          }
+          }
+        </div>
+      </ui-dialog>
     </section>
   `,
 })
 export class TaquilleroTurnosTabComponent implements OnInit {
   private readonly turnosService = inject(TurnosService);
+  private readonly reservasService = inject(ReservasService);
 
   readonly calendarIcon = Calendar;
   readonly clockIcon = Clock;
@@ -490,6 +722,8 @@ export class TaquilleroTurnosTabComponent implements OnInit {
   readonly refreshIcon = RefreshCw;
   readonly sunIcon = Sun;
   readonly sunsetIcon = Sunset;
+  readonly doorIcon = DoorOpen;
+  readonly searchIcon = Search;
 
   readonly hoy = formatearFechaIso(new Date());
   readonly manana = sumarDias(this.hoy, 1);
@@ -515,18 +749,51 @@ export class TaquilleroTurnosTabComponent implements OnInit {
   readonly guardandoAforoId = signal<number | null>(null);
   readonly cambiandoEstadoId = signal<number | null>(null);
 
+  // Lote (Programar semana)
+  readonly dialogoLoteAbierto = signal(false);
+  readonly loteFechaDesde = signal(this.hoy);
+  readonly loteFechaHasta = signal(sumarDias(this.hoy, 6));
+  readonly loteAforoManana = signal<number | string>(100);
+  readonly loteAforoTarde = signal<number | string>(100);
+  readonly creandoLote = signal(false);
+  readonly errorLote = signal<string | null>(null);
+
+  // Control de puerta
+  readonly dialogoControlAbierto = signal(false);
+  readonly turnoControl = signal<TurnoResponse | null>(null);
+  readonly asistentes = signal<AsistentesTurnoResponse | null>(null);
+  readonly cargandoControl = signal(false);
+  readonly errorControl = signal<string | null>(null);
+  readonly busquedaAsistente = signal('');
+  readonly validandoReservaId = signal<number | null>(null);
+
   readonly pistaHorarioDefecto = computed(() =>
-    this.formFranja() === 'MANANA' ? 'Por defecto: 10:00 – 14:30' : 'Por defecto: 15:30 – 20:30',
+    this.formFranja() === 'MANANA' ? 'Por defecto: 10:00 - 14:30' : 'Por defecto: 15:30 - 20:30',
   );
+
+  readonly tituloControl = computed(() => {
+    const t = this.turnoControl();
+    if (!t) return 'Control de puerta';
+    return `Control de puerta · ${this.etiquetaFranja(t.franja)} · ${t.fecha}`;
+  });
+
+  readonly asistentesFiltrados = computed(() => {
+    const lista = this.asistentes()?.reservas ?? [];
+    const q = this.busquedaAsistente().trim().toLowerCase();
+    if (!q) return lista;
+    return lista.filter((r) => {
+      const nombre = (r.nombreVecino ?? '').toLowerCase();
+      const email = (r.emailVecino ?? '').toLowerCase();
+      return nombre.includes(q) || email.includes(q);
+    });
+  });
 
   ngOnInit(): void {
     this.cargarTurnos();
   }
 
   cambiarFecha(nuevaFecha: string): void {
-    if (!nuevaFecha) {
-      return;
-    }
+    if (!nuevaFecha) return;
     this.fecha.set(nuevaFecha);
     this.mensajeExito.set(null);
     this.turnoEditandoAforoId.set(null);
@@ -537,7 +804,6 @@ export class TaquilleroTurnosTabComponent implements OnInit {
   cargarTurnos(): void {
     this.cargando.set(true);
     this.errorCarga.set(null);
-
     this.turnosService.listarPorFecha(this.fecha()).subscribe({
       next: (lista) => {
         this.turnos.set(lista);
@@ -561,9 +827,7 @@ export class TaquilleroTurnosTabComponent implements OnInit {
   }
 
   cerrarDialogoCrear(): void {
-    if (this.creando()) {
-      return;
-    }
+    if (this.creando()) return;
     this.dialogoCrearAbierto.set(false);
     this.errorCrear.set(null);
   }
@@ -575,7 +839,6 @@ export class TaquilleroTurnosTabComponent implements OnInit {
       this.errorCrear.set('Indica una fecha válida y un aforo máximo mayor que 0.');
       return;
     }
-
     const horaInicio = this.formHoraInicio().trim();
     const horaFin = this.formHoraFin().trim();
     const payload: CrearTurnoRequest = {
@@ -585,10 +848,8 @@ export class TaquilleroTurnosTabComponent implements OnInit {
       ...(horaInicio ? { horaInicio } : {}),
       ...(horaFin ? { horaFin } : {}),
     };
-
     this.creando.set(true);
     this.errorCrear.set(null);
-
     this.turnosService.crear(payload).subscribe({
       next: (creado) => {
         this.creando.set(false);
@@ -605,7 +866,137 @@ export class TaquilleroTurnosTabComponent implements OnInit {
       },
     });
   }
+  // --- Programar semana (lote) ---
+  abrirDialogoLote(): void {
+    this.loteFechaDesde.set(this.fecha());
+    this.loteFechaHasta.set(sumarDias(this.fecha(), 6));
+    this.loteAforoManana.set(100);
+    this.loteAforoTarde.set(100);
+    this.errorLote.set(null);
+    this.dialogoLoteAbierto.set(true);
+  }
 
+  cerrarDialogoLote(): void {
+    if (this.creandoLote()) return;
+    this.dialogoLoteAbierto.set(false);
+    this.errorLote.set(null);
+  }
+
+  crearLote(): void {
+    const desde = this.loteFechaDesde().trim();
+    const hasta = this.loteFechaHasta().trim();
+    const aforoManana = Number(this.loteAforoManana());
+    const aforoTarde = Number(this.loteAforoTarde());
+    if (!desde || !hasta || !Number.isInteger(aforoManana) || aforoManana <= 0 || !Number.isInteger(aforoTarde) || aforoTarde <= 0) {
+      this.errorLote.set('Indica un rango de fechas válido y aforos máximos mayores que 0.');
+      return;
+    }
+    const payload: CrearTurnosLoteRequest = {
+      fechaDesde: desde,
+      fechaHasta: hasta,
+      aforoManana,
+      aforoTarde,
+    };
+    this.creandoLote.set(true);
+    this.errorLote.set(null);
+    this.turnosService.crearLote(payload).subscribe({
+      next: (resp: TurnosLoteResponse) => {
+        this.creandoLote.set(false);
+        this.dialogoLoteAbierto.set(false);
+        this.mensajeExito.set(`${resp.totalCreados} turnos creados · ${resp.totalOmitidos} ya existentes omitidos.`);
+        this.cargarTurnos();
+      },
+      error: (err: unknown) => {
+        this.creandoLote.set(false);
+        this.errorLote.set(extraerMensajeError(err, 'No se ha podido programar la semana de turnos.'));
+      },
+    });
+  }
+
+  // --- Control de puerta ---
+  abrirControlPuerta(turno: TurnoResponse): void {
+    this.turnoControl.set(turno);
+    this.asistentes.set(null);
+    this.busquedaAsistente.set('');
+    this.errorControl.set(null);
+    this.dialogoControlAbierto.set(true);
+    this.cargarAsistentes(turno.id);
+  }
+
+  cerrarControlPuerta(): void {
+    this.dialogoControlAbierto.set(false);
+    this.turnoControl.set(null);
+    this.asistentes.set(null);
+    this.errorControl.set(null);
+    this.busquedaAsistente.set('');
+  }
+
+  private cargarAsistentes(turnoId: number): void {
+    this.cargandoControl.set(true);
+    this.errorControl.set(null);
+    this.reservasService.listarAsistentesTurno(turnoId).subscribe({
+      next: (resp) => {
+        this.asistentes.set(resp);
+        this.cargandoControl.set(false);
+      },
+      error: (err: unknown) => {
+        this.cargandoControl.set(false);
+        this.errorControl.set(extraerMensajeError(err, 'No se han podido cargar los asistentes del turno.'));
+      },
+    });
+  }
+
+  nombreAsistente(item: AsistenteReservaItem): string {
+    return item.nombreVecino?.trim() || item.emailVecino?.trim() || 'Reserva presencial';
+  }
+
+  etiquetaEstadoReserva(estado: string): string {
+    if (estado === 'ACTIVA') return 'Activa';
+    if (estado === 'VALIDADA') return 'Validada';
+    if (estado === 'CANCELADA') return 'Cancelada';
+    return estado;
+  }
+
+  tonoEstadoReserva(estado: string): UiBadgeTone {
+    if (estado === 'ACTIVA') return 'open';
+    if (estado === 'VALIDADA') return 'info';
+    return 'closed';
+  }
+
+  validarSinQr(item: AsistenteReservaItem): void {
+    if (item.estado !== 'ACTIVA' || this.validandoReservaId() !== null) return;
+    this.validandoReservaId.set(item.reservaId);
+    this.errorControl.set(null);
+    this.reservasService.validarContingencia(item.reservaId).subscribe({
+      next: () => {
+        this.validandoReservaId.set(null);
+        // Actualizar fila y KPIs localmente
+        this.asistentes.update((actual) => {
+          if (!actual) return actual;
+          const reservas = actual.reservas.map((r) =>
+            r.reservaId === item.reservaId ? { ...r, estado: 'VALIDADA' as const } : r,
+          );
+          const plazasValidadas = reservas.filter((r) => r.estado === 'VALIDADA').reduce((acc, r) => acc + r.plazas, 0);
+          const plazasActivas = reservas.filter((r) => r.estado === 'ACTIVA').reduce((acc, r) => acc + r.plazas, 0);
+          return {
+            ...actual,
+            reservas,
+            plazasYaValidadas: plazasValidadas,
+            plazasPendientesLlegar: plazasActivas,
+          };
+        });
+        // refrescar turnos para que el aforo en tarjeta siga coherente
+        this.cargarTurnos();
+      },
+      error: (err: unknown) => {
+        this.validandoReservaId.set(null);
+        const msg = err instanceof HttpErrorResponse && err.status === 409
+          ? extraerMensajeError(err, 'La reserva ya no puede validarse (conflicto).')
+          : extraerMensajeError(err, 'No se ha podido validar la reserva.');
+        this.errorControl.set(msg);
+      },
+    });
+  }
   iniciarEdicionAforo(turno: TurnoResponse): void {
     this.limpiarErrorTurno(turno.id);
     this.turnoEditandoAforoId.set(turno.id);
@@ -622,10 +1013,8 @@ export class TaquilleroTurnosTabComponent implements OnInit {
       this.establecerErrorTurno(turno.id, 'El aforo máximo debe ser un número entero mayor que 0.');
       return;
     }
-
     this.limpiarErrorTurno(turno.id);
     this.guardandoAforoId.set(turno.id);
-
     this.turnosService.actualizarAforo(turno.id, valor).subscribe({
       next: (actualizado) => {
         this.guardandoAforoId.set(null);
@@ -649,7 +1038,6 @@ export class TaquilleroTurnosTabComponent implements OnInit {
     const nuevoEstado: EstadoTurno = turno.estado === 'ABIERTO' ? 'CERRADO' : 'ABIERTO';
     this.limpiarErrorTurno(turno.id);
     this.cambiandoEstadoId.set(turno.id);
-
     this.turnosService.cambiarEstado(turno.id, nuevoEstado).subscribe({
       next: (actualizado) => {
         this.cambiandoEstadoId.set(null);
@@ -679,28 +1067,20 @@ export class TaquilleroTurnosTabComponent implements OnInit {
   }
 
   tonoBadge(turno: TurnoResponse): UiBadgeTone {
-    if (turno.estado === 'CERRADO' || turno.plazasLibres === 0) {
-      return 'closed';
-    }
+    if (turno.estado === 'CERRADO' || turno.plazasLibres === 0) return 'closed';
     const ratioLibre = turno.aforoMaximo > 0 ? turno.plazasLibres / turno.aforoMaximo : 0;
     return ratioLibre <= 0.2 ? 'warning' : 'open';
   }
 
   etiquetaBadge(turno: TurnoResponse): string {
-    if (turno.estado === 'CERRADO') {
-      return 'Cerrado';
-    }
-    if (turno.plazasLibres === 0) {
-      return 'Completo';
-    }
+    if (turno.estado === 'CERRADO') return 'Cerrado';
+    if (turno.plazasLibres === 0) return 'Completo';
     const ratioLibre = turno.aforoMaximo > 0 ? turno.plazasLibres / turno.aforoMaximo : 0;
     return ratioLibre <= 0.2 ? 'Últimas plazas' : 'Abierto';
   }
 
   private reemplazarTurno(actualizado: TurnoResponse): void {
-    this.turnos.update((lista) =>
-      lista.map((item) => (item.id === actualizado.id ? actualizado : item)),
-    );
+    this.turnos.update((lista) => lista.map((item) => (item.id === actualizado.id ? actualizado : item)));
   }
 
   private establecerErrorTurno(turnoId: number, mensaje: string): void {
@@ -709,9 +1089,7 @@ export class TaquilleroTurnosTabComponent implements OnInit {
 
   private limpiarErrorTurno(turnoId: number): void {
     this.errorPorTurno.update((actual) => {
-      if (!(turnoId in actual)) {
-        return actual;
-      }
+      if (!(turnoId in actual)) return actual;
       const copia = { ...actual };
       delete copia[turnoId];
       return copia;

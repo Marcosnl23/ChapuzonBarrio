@@ -1,10 +1,11 @@
-import { Component, DestroyRef, computed, effect, inject, input, output, signal } from '@angular/core';
+﻿import { Component, DestroyRef, computed, effect, inject, input, output, signal } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import {
   Calendar,
   Check,
   Copy,
   CreditCard,
+  Download,
   LucideAngularModule,
   QrCode,
   Ticket,
@@ -30,6 +31,23 @@ const FORMATO_FECHA = new Intl.DateTimeFormat('es-ES', {
   year: 'numeric',
 });
 
+function formatearFechaIsoLocal(fechaIso: string): string {
+  const [anio, mes, dia] = fechaIso.split('-').map(Number);
+  if (!anio || !mes || !dia) return fechaIso;
+  return FORMATO_FECHA.format(new Date(anio, mes - 1, dia));
+}
+
+function etiquetaFranja(franja: ReservaResponse['franja']): string | null {
+  if (franja === 'MANANA') return 'Turno de mañana';
+  if (franja === 'TARDE') return 'Turno de tarde';
+  return null;
+}
+
+function formatearHora(hora: string | null | undefined): string | null {
+  if (!hora) return null;
+  return hora.length >= 5 ? hora.slice(0, 5) : hora;
+}
+
 @Component({
   selector: 'app-qr-pass-card',
   standalone: true,
@@ -52,8 +70,11 @@ const FORMATO_FECHA = new Intl.DateTimeFormat('es-ES', {
               Reserva #{{ reserva().id }}
             </p>
             <h3 class="text-[17px] font-bold leading-tight tracking-[-0.015em] text-[var(--ink)]">
-              Turno #{{ reserva().turnoId }}
+              {{ tituloTurno() }}
             </h3>
+            @if (subtituloTurno(); as sub) {
+              <p class="mt-0.5 text-[13px] text-[var(--ink-muted)] tabular-nums">{{ sub }}</p>
+            }
           </div>
         </div>
 
@@ -112,7 +133,7 @@ const FORMATO_FECHA = new Intl.DateTimeFormat('es-ES', {
             <lucide-icon [img]="ticketIcon" [size]="14" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
             <span>Turno</span>
           </dt>
-          <dd class="font-semibold tabular-nums text-[var(--ink)]">Turno #{{ reserva().turnoId }}</dd>
+          <dd class="font-semibold text-[var(--ink)]">{{ tituloTurno() }}</dd>
         </div>
 
         <div class="grid gap-0.5">
@@ -145,23 +166,36 @@ const FORMATO_FECHA = new Intl.DateTimeFormat('es-ES', {
             {{ reserva().tokenQr }}
           </code>
 
-          <button
-            type="button"
-            uiButton
-            variant="secondary"
-            size="md"
-            class="shrink-0"
-            data-testid="btn-copiar-qr"
-            (click)="copiarCodigo()"
-          >
-            <lucide-icon
-              [img]="copiado() ? checkIcon : copyIcon"
-              [size]="16"
-              [strokeWidth]="2"
-              [absoluteStrokeWidth]="true"
-            />
-            <span>{{ copiado() ? 'Copiado' : 'Copiar código' }}</span>
-          </button>
+          <div class="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              uiButton
+              variant="secondary"
+              size="md"
+              data-testid="btn-descargar-qr"
+              (click)="descargarPng()"
+            >
+              <lucide-icon [img]="downloadIcon" [size]="16" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
+              <span>Descargar PNG</span>
+            </button>
+
+            <button
+              type="button"
+              uiButton
+              variant="secondary"
+              size="md"
+              data-testid="btn-copiar-qr"
+              (click)="copiarCodigo()"
+            >
+              <lucide-icon
+                [img]="copiado() ? checkIcon : copyIcon"
+                [size]="16"
+                [strokeWidth]="2"
+                [absoluteStrokeWidth]="true"
+              />
+              <span>{{ copiado() ? 'Copiado' : 'Copiar código' }}</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -197,6 +231,7 @@ export class QrPassCardComponent {
   readonly cargandoQr = signal(true);
   readonly qrDataUrl = signal<string | null>(null);
   readonly qrSvg = signal<SafeHtml | null>(null);
+  readonly qrSvgRaw = signal<string | null>(null);
   readonly copiado = signal(false);
 
   readonly qrIcon = QrCode;
@@ -206,6 +241,7 @@ export class QrPassCardComponent {
   readonly creditCardIcon = CreditCard;
   readonly copyIcon = Copy;
   readonly checkIcon = Check;
+  readonly downloadIcon = Download;
 
   private temporizadorCopiado: ReturnType<typeof setTimeout> | null = null;
 
@@ -220,12 +256,24 @@ export class QrPassCardComponent {
   });
 
   readonly fechaLegible = computed(() => {
-    const fechaIso = parsearFechaDesdeTokenQr(this.reserva().tokenQr);
+    const fechaIso = this.reserva().fecha ?? parsearFechaDesdeTokenQr(this.reserva().tokenQr);
     if (!fechaIso) {
       return null;
     }
-    const [anio, mes, dia] = fechaIso.split('-').map(Number);
-    return FORMATO_FECHA.format(new Date(anio, mes - 1, dia));
+    return formatearFechaIsoLocal(fechaIso);
+  });
+
+  readonly tituloTurno = computed(() => {
+    const franja = etiquetaFranja(this.reserva().franja);
+    return franja ?? `Turno #${this.reserva().turnoId}`;
+  });
+
+  readonly subtituloTurno = computed(() => {
+    const inicio = formatearHora(this.reserva().horaInicio);
+    const fin = formatearHora(this.reserva().horaFin);
+    if (inicio && fin) return `${inicio}–${fin}`;
+    if (inicio) return inicio;
+    return null;
   });
 
   constructor() {
@@ -266,10 +314,73 @@ export class QrPassCardComponent {
     }, 2000);
   }
 
+  async descargarPng(): Promise<void> {
+    const nombre = `chapuzonbarrio-pase-${this.reserva().id}.png`;
+    let dataUrl = this.qrDataUrl();
+
+    if (!dataUrl && this.qrSvgRaw()) {
+      dataUrl = await this.svgADataUrl(this.qrSvgRaw()!);
+    }
+    if (!dataUrl) {
+      // último intento: generar al vuelo
+      try {
+        dataUrl = await QRCode.toDataURL(this.reserva().tokenQr, {
+          width: 480,
+          margin: 2,
+          color: { dark: '#0F2933', light: '#FFFFFF' },
+        });
+      } catch {
+        return;
+      }
+    }
+
+    const enlace = document.createElement('a');
+    enlace.href = dataUrl;
+    enlace.download = nombre;
+    enlace.rel = 'noopener';
+    document.body.appendChild(enlace);
+    enlace.click();
+    document.body.removeChild(enlace);
+  }
+
+  private svgADataUrl(svg: string): Promise<string | null> {
+    return new Promise((resolve) => {
+      try {
+        const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = 480;
+          canvas.height = 480;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            URL.revokeObjectURL(url);
+            resolve(null);
+            return;
+          }
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, 480, 480);
+          ctx.drawImage(img, 0, 0, 480, 480);
+          URL.revokeObjectURL(url);
+          resolve(canvas.toDataURL('image/png'));
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          resolve(null);
+        };
+        img.src = url;
+      } catch {
+        resolve(null);
+      }
+    });
+  }
+
   private async generarQr(token: string, estaCancelado: () => boolean): Promise<void> {
     this.cargandoQr.set(true);
     this.qrDataUrl.set(null);
     this.qrSvg.set(null);
+    this.qrSvgRaw.set(null);
 
     if (!token) {
       this.cargandoQr.set(false);
@@ -296,6 +407,7 @@ export class QrPassCardComponent {
     try {
       const svg = await QRCode.toString(token, { ...opciones, type: 'svg' });
       if (!estaCancelado()) {
+        this.qrSvgRaw.set(svg);
         this.qrSvg.set(this.sanitizer.bypassSecurityTrustHtml(svg));
         this.cargandoQr.set(false);
       }

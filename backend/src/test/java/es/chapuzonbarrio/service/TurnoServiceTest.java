@@ -6,10 +6,12 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 import es.chapuzonbarrio.model.CrearTurnoRequest;
+import es.chapuzonbarrio.model.CrearTurnosLoteRequest;
 import es.chapuzonbarrio.model.EstadoTurno;
 import es.chapuzonbarrio.model.FranjaTurno;
 import es.chapuzonbarrio.model.Turno;
 import es.chapuzonbarrio.model.TurnoResponse;
+import es.chapuzonbarrio.model.TurnosLoteResponse;
 import es.chapuzonbarrio.repository.TurnoRepository;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -225,6 +227,109 @@ class TurnoServiceTest {
     void deberia_rechazar_liberacion_con_cantidad_no_positiva() {
         assertThatThrownBy(() -> turnoService.liberarPlazas(TURNO_ID, -1))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void deberia_obtener_un_turno_por_id() {
+        Turno turno = turnoExistente(100, 40, EstadoTurno.ABIERTO);
+        when(turnoRepository.findById(TURNO_ID)).thenReturn(Optional.of(turno));
+
+        TurnoResponse respuesta = turnoService.obtenerPorId(TURNO_ID);
+
+        assertThat(respuesta.id()).isEqualTo(TURNO_ID);
+        assertThat(respuesta.fecha()).isEqualTo(FECHA);
+        assertThat(respuesta.plazasLibres()).isEqualTo(60);
+    }
+
+    @Test
+    void deberia_rechazar_obtener_un_turno_inexistente() {
+        when(turnoRepository.findById(TURNO_ID)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> turnoService.obtenerPorId(TURNO_ID))
+                .isInstanceOf(TurnoNoEncontradoException.class);
+    }
+
+    @Test
+    void deberia_crear_lote_de_turnos_omitiendo_los_ya_existentes() {
+        when(turnoRepository.existsByFechaAndFranja(any(LocalDate.class), any(FranjaTurno.class)))
+                .thenReturn(false);
+        when(turnoRepository.existsByFechaAndFranja(FECHA.plusDays(1), FranjaTurno.TARDE))
+                .thenReturn(true);
+        when(turnoRepository.save(any(Turno.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        TurnosLoteResponse respuesta = turnoService.crearLote(new CrearTurnosLoteRequest(
+                FECHA, FECHA.plusDays(2), 100, 80, null, null, null, null));
+
+        assertThat(respuesta.totalCreados()).isEqualTo(5);
+        assertThat(respuesta.totalOmitidos()).isEqualTo(1);
+        assertThat(respuesta.creados()).hasSize(5);
+        assertThat(respuesta.creados().get(0).franja()).isEqualTo(FranjaTurno.MANANA);
+        assertThat(respuesta.creados().get(0).horaInicio()).isEqualTo(LocalTime.of(10, 0));
+        assertThat(respuesta.creados().get(0).horaFin()).isEqualTo(LocalTime.of(14, 30));
+        assertThat(respuesta.creados().get(1).franja()).isEqualTo(FranjaTurno.TARDE);
+        assertThat(respuesta.creados().get(1).horaInicio()).isEqualTo(LocalTime.of(15, 30));
+        assertThat(respuesta.creados().get(1).horaFin()).isEqualTo(LocalTime.of(20, 30));
+    }
+
+    @Test
+    void deberia_crear_lote_con_horarios_personalizados() {
+        when(turnoRepository.existsByFechaAndFranja(any(LocalDate.class), any(FranjaTurno.class)))
+                .thenReturn(false);
+        when(turnoRepository.save(any(Turno.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        TurnosLoteResponse respuesta = turnoService.crearLote(new CrearTurnosLoteRequest(
+                FECHA,
+                FECHA,
+                100,
+                80,
+                LocalTime.of(9, 0),
+                LocalTime.of(13, 0),
+                LocalTime.of(16, 0),
+                LocalTime.of(19, 0)));
+
+        assertThat(respuesta.totalCreados()).isEqualTo(2);
+        assertThat(respuesta.creados().get(0).horaInicio()).isEqualTo(LocalTime.of(9, 0));
+        assertThat(respuesta.creados().get(0).horaFin()).isEqualTo(LocalTime.of(13, 0));
+        assertThat(respuesta.creados().get(1).horaInicio()).isEqualTo(LocalTime.of(16, 0));
+        assertThat(respuesta.creados().get(1).horaFin()).isEqualTo(LocalTime.of(19, 0));
+    }
+
+    @Test
+    void deberia_rechazar_lote_con_rango_mayor_de_catorce_dias() {
+        assertThatThrownBy(() -> turnoService.crearLote(new CrearTurnosLoteRequest(
+                FECHA, FECHA.plusDays(14), 100, 80, null, null, null, null)))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void deberia_rechazar_lote_con_fecha_hasta_anterior_a_la_fecha_desde() {
+        assertThatThrownBy(() -> turnoService.crearLote(new CrearTurnosLoteRequest(
+                FECHA, FECHA.minusDays(1), 100, 80, null, null, null, null)))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void deberia_rechazar_lote_con_aforo_no_positivo() {
+        assertThatThrownBy(() -> turnoService.crearLote(new CrearTurnosLoteRequest(
+                FECHA, FECHA, 0, 80, null, null, null, null)))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> turnoService.crearLote(new CrearTurnosLoteRequest(
+                FECHA, FECHA, 100, -5, null, null, null, null)))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void deberia_rechazar_lote_con_horarios_inconsistentes() {
+        assertThatThrownBy(() -> turnoService.crearLote(new CrearTurnosLoteRequest(
+                FECHA, FECHA, 100, 80,
+                LocalTime.of(9, 0), null, null, null)))
+                .isInstanceOf(HorarioTurnoInvalidoException.class);
+        assertThatThrownBy(() -> turnoService.crearLote(new CrearTurnosLoteRequest(
+                FECHA, FECHA, 100, 80,
+                LocalTime.of(9, 0), LocalTime.of(8, 0), null, null)))
+                .isInstanceOf(HorarioTurnoInvalidoException.class);
     }
 
     private Turno turnoExistente(int aforoMaximo, int plazasOcupadas, EstadoTurno estado) {

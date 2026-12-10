@@ -1,4 +1,4 @@
-import { provideHttpClient } from '@angular/common/http';
+﻿import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
@@ -50,13 +50,14 @@ describe('TaquilleroHomeComponent', () => {
     vi.restoreAllMocks();
   });
 
-  it('deberia_renderizar_el_panel_en_la_pestana_turnos_por_defecto', () => {
+  it('deberia_renderizar_el_panel_en_turnos_por_defecto_sin_boton_logout_duplicado', () => {
     crearComponente();
 
     http.expectOne(`/api/turnos?fecha=${HOY}`).flush([]);
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('Panel de taquilla');
+    expect(fixture.nativeElement.querySelector('[data-testid="taquillero-logout-btn"]')).toBeNull();
     const tabs = fixture.nativeElement.querySelectorAll<HTMLButtonElement>('[role="tab"]');
     expect(tabs.length).toBe(4);
     expect(tabs[0].getAttribute('aria-selected')).toBe('true');
@@ -85,16 +86,10 @@ describe('TaquilleroHomeComponent', () => {
     expect(fixture.nativeElement.querySelector('app-taquillero-bonos-tab')).not.toBeNull();
   });
 
-  it('deberia_cerrar_sesion_y_redirigir_a_login', () => {
+  it('deberia_mantener_el_nombre_de_usuario_visible_sin_ofrecer_logout_local', () => {
     crearComponente('bonos');
-    const logoutSpy = vi.spyOn(auth, 'logout');
-    const navegarSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
-
-    fixture.nativeElement
-      .querySelector<HTMLButtonElement>('[data-testid="taquillero-logout-btn"]')!
-      .click();
-
-    expect(logoutSpy).toHaveBeenCalledTimes(1);
-    expect(navegarSpy).toHaveBeenCalledWith(['/login']);
+    // La sesión se cierra desde la navbar global; este home no debe duplicarla.
+    expect(fixture.nativeElement.textContent).toContain('Taquilla municipal');
+    expect((auth as unknown as { logout?: unknown }).logout).toBeTypeOf('function');
   });
 });

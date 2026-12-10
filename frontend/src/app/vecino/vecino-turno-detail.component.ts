@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+﻿import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   Clock,
@@ -20,6 +20,7 @@ import { TurnoDetailHeaderComponent } from '../shared/patterns/turno-detail-head
 import {
   AforoBarComponent,
   AlertComponent,
+  BadgeComponent,
   ButtonDirective,
   CardComponent,
   DialogComponent,
@@ -27,7 +28,7 @@ import {
   PlazasStepperComponent,
   SkeletonComponent,
 } from '../shared/ui';
-import { TurnoResponse, formatearFechaIso } from '../turnos/turnos.models';
+import { TurnoResponse } from '../turnos/turnos.models';
 import { TurnosService } from '../turnos/turnos.service';
 
 type ModalidadSeleccionada = 'BONO' | 'TAQUILLA';
@@ -64,6 +65,7 @@ function leerTurnoDesdeState(turnoId: number): TurnoResponse | null {
     RouterLink,
     AforoBarComponent,
     AlertComponent,
+    BadgeComponent,
     ButtonDirective,
     CardComponent,
     DialogComponent,
@@ -261,6 +263,12 @@ function leerTurnoDesdeState(turnoId: number): TurnoResponse | null {
                           <ui-skeleton variant="row" />
                         } @else if (bonosActivos().length > 0) {
                           <div class="grid gap-1.5">
+                            @if (bonoRecomendado(); as recomendado) {
+                              <div class="flex flex-wrap items-center gap-2">
+                                <ui-badge tone="info" data-testid="badge-bono-recomendado">Recomendado · caduca antes</ui-badge>
+                                <span class="text-[12px] text-[var(--ink-muted)]">FEFO: #{{ recomendado.id }}</span>
+                              </div>
+                            }
                             <select
                               uiInput
                               aria-label="Selecciona tu bono activo"
@@ -271,7 +279,7 @@ function leerTurnoDesdeState(turnoId: number): TurnoResponse | null {
                             >
                               @for (bono of bonosActivos(); track bono.id) {
                                 <option [value]="bono.id">
-                                  {{ describirBono(bono) }}
+                                  {{ describirBono(bono) }}{{ bono.id === bonoRecomendado()?.id ? ' — Recomendado' : '' }}
                                 </option>
                               }
                             </select>
@@ -404,7 +412,7 @@ export class VecinoTurnoDetailComponent implements OnInit {
   readonly reservaCreada = signal<ReservaResponse | null>(null);
 
   private modalidadTocadaPorUsuario = false;
-  private fechaConsultaActual = formatearFechaIso(new Date());
+  private bonoSeleccionadoManualmente = false;
 
   readonly clockIcon = Clock;
   readonly creditCardIcon = CreditCard;
@@ -417,6 +425,13 @@ export class VecinoTurnoDetailComponent implements OnInit {
   readonly bonosActivos = computed(() =>
     this.bonos().filter((bono) => bono.estado === 'ACTIVO'),
   );
+
+  readonly bonoRecomendado = computed(() => {
+    const plazasNecesarias = this.plazas();
+    const compatibles = this.bonosActivos().filter((b) => b.usosRestantes >= plazasNecesarias);
+    if (compatibles.length === 0) return null;
+    return [...compatibles].sort((a, b) => a.fechaCaducidad.localeCompare(b.fechaCaducidad))[0] ?? null;
+  });
 
   readonly turnoDisponible = computed(() => {
     const actual = this.turno();
@@ -447,8 +462,6 @@ export class VecinoTurnoDetailComponent implements OnInit {
 
   ngOnInit(): void {
     const idParam = Number(this.route.snapshot.paramMap.get('id'));
-    const fechaParam = this.route.snapshot.queryParamMap.get('fecha');
-    this.fechaConsultaActual = fechaParam || formatearFechaIso(new Date());
 
     if (!Number.isInteger(idParam) || idParam <= 0) {
       this.cargandoTurno.set(false);
@@ -459,10 +472,9 @@ export class VecinoTurnoDetailComponent implements OnInit {
     const desdeState = leerTurnoDesdeState(idParam);
     if (desdeState) {
       this.turno.set(desdeState);
-      this.fechaConsultaActual = desdeState.fecha;
       this.cargandoTurno.set(false);
     } else {
-      this.cargarTurnoPorFecha(this.fechaConsultaActual, idParam);
+      this.cargarTurnoPorId(idParam);
     }
 
     this.cargarBonos();
@@ -475,6 +487,7 @@ export class VecinoTurnoDetailComponent implements OnInit {
   actualizarPlazas(valor: number): void {
     this.plazas.set(valor);
     this.errorReserva.set(null);
+    this.sincronizarSeleccionBono();
   }
 
   seleccionarModalidad(nueva: ModalidadSeleccionada): void {
@@ -483,16 +496,14 @@ export class VecinoTurnoDetailComponent implements OnInit {
     this.errorReserva.set(null);
 
     if (nueva === 'BONO' && this.bonoSeleccionadoId() === null) {
-      const primero = this.bonosActivos()[0];
-      if (primero) {
-        this.bonoSeleccionadoId.set(primero.id);
-      }
+      this.sincronizarSeleccionBono();
     }
   }
 
   onCambioBono(event: Event): void {
     const valor = Number((event.target as HTMLSelectElement).value);
     this.bonoSeleccionadoId.set(Number.isFinite(valor) && valor > 0 ? valor : null);
+    this.bonoSeleccionadoManualmente = true;
     this.errorReserva.set(null);
   }
 
@@ -526,17 +537,26 @@ export class VecinoTurnoDetailComponent implements OnInit {
     this.enviando.set(true);
     this.errorReserva.set(null);
 
+    const usarBono = this.modalidad() === 'BONO';
+    const recomendado = this.bonoRecomendado();
+    const seleccionadoEsRecomendadoAuto =
+      usarBono &&
+      !this.bonoSeleccionadoManualmente &&
+      recomendado !== null &&
+      this.bonoSeleccionadoId() === recomendado.id;
+
     const payload: CrearReservaVecinoRequest = {
       turnoId: actual.id,
       plazas: this.plazas(),
-      bonoId: this.modalidad() === 'BONO' ? this.bonoSeleccionadoId() : null,
+      bonoId: usarBono ? this.bonoSeleccionadoId() : null,
+      ...(seleccionadoEsRecomendadoAuto ? { usarBonoAutomatico: true } : {}),
     };
 
     this.reservasService.reservar(payload).subscribe({
       next: (reserva) => {
         this.enviando.set(false);
         this.reservaCreada.set(reserva);
-        this.refrescarTurnoActual(actual.fecha, actual.id);
+        this.refrescarTurnoActual(actual.id);
         this.cargarBonos();
       },
       error: (err) => {
@@ -544,7 +564,7 @@ export class VecinoTurnoDetailComponent implements OnInit {
         this.errorReserva.set(
           extraerMensajeError(err, 'No se ha podido completar la reserva en este turno.'),
         );
-        this.refrescarTurnoActual(actual.fecha, actual.id);
+        this.refrescarTurnoActual(actual.id);
       },
     });
   }
@@ -553,19 +573,14 @@ export class VecinoTurnoDetailComponent implements OnInit {
     this.reservaCreada.set(null);
   }
 
-  private cargarTurnoPorFecha(fecha: string, turnoId: number): void {
+  private cargarTurnoPorId(turnoId: number): void {
     this.cargandoTurno.set(true);
     this.errorCargaTurno.set(null);
 
-    this.turnosService.listarPorFecha(fecha).subscribe({
-      next: (turnos) => {
-        const encontrado = turnos.find((item) => item.id === turnoId) ?? null;
-        if (!encontrado) {
-          this.errorCargaTurno.set('No hemos encontrado este turno para la fecha seleccionada.');
-        } else {
-          this.turno.set(encontrado);
-          this.ajustarPlazasAlLimite(encontrado);
-        }
+    this.turnosService.obtenerPorId(turnoId).subscribe({
+      next: (turno) => {
+        this.turno.set(turno);
+        this.ajustarPlazasAlLimite(turno);
         this.cargandoTurno.set(false);
       },
       error: (err) => {
@@ -575,14 +590,11 @@ export class VecinoTurnoDetailComponent implements OnInit {
     });
   }
 
-  private refrescarTurnoActual(fecha: string, turnoId: number): void {
-    this.turnosService.listarPorFecha(fecha).subscribe({
-      next: (turnos) => {
-        const actualizado = turnos.find((item) => item.id === turnoId);
-        if (actualizado) {
-          this.turno.set(actualizado);
-          this.ajustarPlazasAlLimite(actualizado);
-        }
+  private refrescarTurnoActual(turnoId: number): void {
+    this.turnosService.obtenerPorId(turnoId).subscribe({
+      next: (actualizado) => {
+        this.turno.set(actualizado);
+        this.ajustarPlazasAlLimite(actualizado);
       },
       error: () => {
         // Si falla la recarga silenciosa conservamos el estado visible sin ocultar el error principal.
@@ -608,14 +620,26 @@ export class VecinoTurnoDetailComponent implements OnInit {
     const activos = this.bonosActivos();
     if (activos.length === 0) {
       this.bonoSeleccionadoId.set(null);
-      this.modalidad.set('TAQUILLA');
+      if (!this.modalidadTocadaPorUsuario) this.modalidad.set('TAQUILLA');
       return;
     }
 
-    const seleccionadoSigueActivo = activos.some((b) => b.id === this.bonoSeleccionadoId());
-    if (!seleccionadoSigueActivo) {
-      const conSaldo = activos.find((b) => b.usosRestantes >= this.plazas()) ?? activos[0];
-      this.bonoSeleccionadoId.set(conSaldo.id);
+    const plazasNecesarias = this.plazas();
+    const compatibles = activos.filter((b) => b.usosRestantes >= plazasNecesarias);
+    const recomendado = compatibles.length > 0
+      ? [...compatibles].sort((a, b) => a.fechaCaducidad.localeCompare(b.fechaCaducidad))[0]
+      : null;
+
+    const seleccionadoActual = this.bonoSeleccionadoId();
+    const seleccionadoSigueActivo = activos.some((b) => b.id === seleccionadoActual);
+
+    if (!this.bonoSeleccionadoManualmente) {
+      const elegido = recomendado ?? activos[0];
+      this.bonoSeleccionadoId.set(elegido.id);
+    } else if (!seleccionadoSigueActivo) {
+      const elegido = recomendado ?? activos[0];
+      this.bonoSeleccionadoId.set(elegido.id);
+      this.bonoSeleccionadoManualmente = false;
     }
 
     if (!this.modalidadTocadaPorUsuario) {

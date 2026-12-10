@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { AuthService } from '../auth/auth.service';
 import { ReservaResponse } from '../reservas/reservas.models';
 import { VecinoReservasTabComponent } from './vecino-reservas-tab.component';
 
@@ -23,6 +24,10 @@ const RESERVA_ACTIVA: ReservaResponse = {
   estado: 'ACTIVA',
   tokenQr: crearToken(12, 3, '2026-07-15', 2),
   creadoEn: '2026-07-12T09:30:00Z',
+  fecha: '2026-07-15',
+  franja: 'MANANA',
+  horaInicio: '10:00',
+  horaFin: '14:30',
 };
 
 const RESERVA_VALIDADA: ReservaResponse = {
@@ -36,6 +41,10 @@ const RESERVA_VALIDADA: ReservaResponse = {
   estado: 'VALIDADA',
   tokenQr: crearToken(10, 1, '2026-07-10', 1),
   creadoEn: '2026-07-09T18:00:00Z',
+  fecha: '2026-07-10',
+  franja: 'TARDE',
+  horaInicio: '16:00',
+  horaFin: '20:00',
 };
 
 const RESERVA_CANCELADA: ReservaResponse = {
@@ -47,8 +56,11 @@ const RESERVA_CANCELADA: ReservaResponse = {
 describe('VecinoReservasTabComponent', () => {
   let fixture: ComponentFixture<VecinoReservasTabComponent>;
   let http: HttpTestingController;
+  let auth: AuthService;
 
   beforeEach(async () => {
+    localStorage.clear();
+    sessionStorage.clear();
     TestBed.resetTestingModule();
     await TestBed.configureTestingModule({
       imports: [VecinoReservasTabComponent],
@@ -57,16 +69,103 @@ describe('VecinoReservasTabComponent', () => {
 
     fixture = TestBed.createComponent(VecinoReservasTabComponent);
     http = TestBed.inject(HttpTestingController);
+    auth = TestBed.inject(AuthService);
+    (auth as any)['usuarioSignal'].set({ id: 2, email: 'v@demo.es', nombre: 'Vecino', rol: 'VECINO' });
     fixture.detectChanges();
   });
 
   afterEach(() => {
     http.verify();
+    localStorage.clear();
   });
 
   function root(): HTMLElement {
     return fixture.nativeElement as HTMLElement;
   }
+
+  it('deberia_mostrar_franja_y_horario_en_lugar_de_solo_turno_id', () => {
+    http.expectOne('/api/vecino/reservas').flush([RESERVA_ACTIVA, RESERVA_VALIDADA]);
+    fixture.detectChanges();
+
+    const texto = root().textContent ?? '';
+    expect(texto).toContain('Turno de ma');
+    expect(texto).toContain('10:00');
+    expect(texto).not.toContain('Turno #3');
+  });
+
+  it('deberia_mostrar_aviso_orientativo_dentro_de_ventana_2h_en_cancelacion', () => {
+    const ahora = new Date();
+    const inicio = new Date(ahora.getTime() + 60 * 60 * 1000);
+    const fecha = `${inicio.getFullYear()}-${String(inicio.getMonth() + 1).padStart(2, '0')}-${String(inicio.getDate()).padStart(2, '0')}`;
+    const horaInicio = `${String(inicio.getHours()).padStart(2, '0')}:${String(inicio.getMinutes()).padStart(2, '0')}`;
+    const reserva: ReservaResponse = { ...RESERVA_ACTIVA, fecha, horaInicio, horaFin: '23:59' };
+
+    http.expectOne('/api/vecino/reservas').flush([reserva]);
+    fixture.detectChanges();
+
+    root().querySelector<HTMLButtonElement>('[data-testid="btn-cancelar-reserva"]')!.click();
+    fixture.detectChanges();
+
+    const aviso = root().querySelector<HTMLElement>('[data-testid="alerta-aviso-2h"]');
+    expect(aviso?.textContent).toContain('menos de 2 horas');
+    expect(aviso?.textContent).toContain('servidor');
+  });
+
+  it('deberia_mostrar_aviso_orientativo_con_mas_de_2h_y_resultado_real_del_backend', () => {
+    const ahora = new Date();
+    const inicio = new Date(ahora.getTime() + 3 * 60 * 60 * 1000);
+    const fecha = `${inicio.getFullYear()}-${String(inicio.getMonth() + 1).padStart(2, '0')}-${String(inicio.getDate()).padStart(2, '0')}`;
+    const horaInicio = `${String(inicio.getHours()).padStart(2, '0')}:${String(inicio.getMinutes()).padStart(2, '0')}`;
+    const reserva: ReservaResponse = { ...RESERVA_ACTIVA, fecha, horaInicio, horaFin: '23:59' };
+
+    http.expectOne('/api/vecino/reservas').flush([reserva]);
+    fixture.detectChanges();
+
+    root().querySelector<HTMLButtonElement>('[data-testid="btn-cancelar-reserva"]')!.click();
+    fixture.detectChanges();
+
+    const aviso = root().querySelector<HTMLElement>('[data-testid="alerta-aviso-2h"]');
+    expect(aviso?.textContent).toContain('s de 2 horas');
+
+    root().querySelector<HTMLButtonElement>('[data-testid="btn-confirmar-cancelacion"]')!.click();
+    fixture.detectChanges();
+    http.expectOne('/api/vecino/reservas/12/cancelar').flush({ reservaId: 12, estado: 'CANCELADA', reembolsado: true });
+    http.expectOne('/api/vecino/reservas').flush([{ ...reserva, estado: 'CANCELADA' }]);
+    fixture.detectChanges();
+
+    const alerta = root().querySelector<HTMLElement>('[data-testid="alerta-cancelacion"] [data-alert]')!;
+    expect(alerta.dataset['tone']).toBe('success');
+    expect(alerta.textContent).toContain('devuelto los usos del bono');
+  });
+
+  it('deberia_mostrar_cache_offline_cuando_falla_la_carga_por_red', () => {
+    http.expectOne('/api/vecino/reservas').flush([]);
+
+    localStorage.setItem('chapuzonbarrio.pases_activos.2', JSON.stringify([RESERVA_ACTIVA]));
+    (auth as any)['usuarioSignal'].set({ id: 2, email: 'v@demo.es', nombre: 'Vecino', rol: 'VECINO' });
+
+    fixture = TestBed.createComponent(VecinoReservasTabComponent);
+    fixture.detectChanges();
+
+    const req = http.expectOne('/api/vecino/reservas');
+    req.error(new ProgressEvent('error'), { status: 0, statusText: 'Unknown Error' });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Sin conexi');
+    expect(fixture.nativeElement.textContent).toContain('Turno de ma');
+    expect(fixture.nativeElement.querySelectorAll('[data-testid="tarjeta-reserva"]').length).toBe(1);
+  });
+
+  it('deberia_guardar_pases_activos_en_cache_al_cargar_correctamente', () => {
+    http.expectOne('/api/vecino/reservas').flush([RESERVA_ACTIVA, RESERVA_VALIDADA]);
+    fixture.detectChanges();
+
+    const raw = localStorage.getItem('chapuzonbarrio.pases_activos.2');
+    expect(raw).not.toBeNull();
+    const cache = JSON.parse(raw!) as ReservaResponse[];
+    expect(cache).toHaveLength(1);
+    expect(cache[0].id).toBe(12);
+  });
 
   it('deberia_listar_reservas_separando_activas_e_historial_y_filtrar_por_estado', () => {
     http.expectOne('/api/vecino/reservas').flush([RESERVA_ACTIVA, RESERVA_VALIDADA]);
