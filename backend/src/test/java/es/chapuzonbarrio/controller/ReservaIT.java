@@ -399,11 +399,12 @@ class ReservaIT {
                 new CrearReservaVecinoRequest(turno.id(), 2, null));
         ReservaResponse reservaValidada = reservar(validado.token(),
                 new CrearReservaVecinoRequest(turno.id(), 1, null));
-        restTemplate.exchange(
+        ReservaResponse ventaTaquilla = restTemplate.exchange(
                 "/api/taquillero/ventas", HttpMethod.POST,
                 new HttpEntity<>(new CrearVentaTaquillaRequest(turno.id(), 3),
                         cabeceras(tokenTaquillero)),
-                ReservaResponse.class);
+                ReservaResponse.class).getBody();
+        assertThat(ventaTaquilla).isNotNull();
 
         ResponseEntity<ValidacionQrResponse> validacion = restTemplate.exchange(
                 "/api/taquillero/reservas/" + reservaValidada.id() + "/validar-contingencia",
@@ -431,16 +432,29 @@ class ReservaIT {
         assertThat(asistentes.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(asistentes.getBody()).isNotNull();
         assertThat(asistentes.getBody().plazasYaValidadas()).isEqualTo(1);
-        assertThat(asistentes.getBody().plazasPendientesLlegar()).isEqualTo(2);
+        assertThat(asistentes.getBody().plazasPendientesLlegar()).isEqualTo(5);
         assertThat(asistentes.getBody().plazasVentaTaquilla()).isEqualTo(3);
         assertThat(asistentes.getBody().reservas()).hasSize(3);
-        assertThat(asistentes.getBody().reservas().get(0).estado())
-                .isEqualTo(EstadoReserva.ACTIVA);
-        assertThat(asistentes.getBody().reservas().get(0).reservaId())
-                .isEqualTo(reservaActiva.id());
-        assertThat(asistentes.getBody().reservas().get(0).emailVecino())
-                .isEqualTo(activo.usuario().email());
-        assertThat(asistentes.getBody().reservas().get(0).nombreVecino()).isNotBlank();
+
+        var filaTaquilla = asistentes.getBody().reservas().get(0);
+        assertThat(filaTaquilla.reservaId()).isEqualTo(ventaTaquilla.id());
+        assertThat(filaTaquilla.estado()).isEqualTo(EstadoReserva.ACTIVA);
+        assertThat(filaTaquilla.origen()).isEqualTo(OrigenReserva.TAQUILLA);
+        assertThat(filaTaquilla.emailVecino()).isNull();
+        assertThat(filaTaquilla.nombreVecino()).isNull();
+
+        var filaVecinoActivo = asistentes.getBody().reservas().get(1);
+        assertThat(filaVecinoActivo.reservaId()).isEqualTo(reservaActiva.id());
+        assertThat(filaVecinoActivo.estado()).isEqualTo(EstadoReserva.ACTIVA);
+        assertThat(filaVecinoActivo.origen()).isEqualTo(OrigenReserva.VECINO);
+        assertThat(filaVecinoActivo.emailVecino()).isEqualTo(activo.usuario().email());
+        assertThat(filaVecinoActivo.nombreVecino()).isNotBlank();
+
+        var filaVecinoValidado = asistentes.getBody().reservas().get(2);
+        assertThat(filaVecinoValidado.reservaId()).isEqualTo(reservaValidada.id());
+        assertThat(filaVecinoValidado.estado()).isEqualTo(EstadoReserva.VALIDADA);
+        assertThat(filaVecinoValidado.origen()).isEqualTo(OrigenReserva.VECINO);
+        assertThat(filaVecinoValidado.emailVecino()).isEqualTo(validado.usuario().email());
     }
 
     @Test
