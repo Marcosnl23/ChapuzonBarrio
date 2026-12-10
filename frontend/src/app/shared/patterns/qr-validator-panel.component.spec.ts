@@ -48,11 +48,45 @@ describe('QrValidatorPanelComponent', () => {
     input.value = token;
     input.dispatchEvent(new Event('input'));
     fixture.detectChanges();
-
     const form = fixture.nativeElement.querySelector<HTMLFormElement>('form')!;
     form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     fixture.detectChanges();
   }
+
+  it('deberia_mostrar_acceso_permitido_con_contexto_de_turno_y_email_vecino', () => {
+    escribirTokenYValidar('v1-token-valido.firma');
+
+    const req = http.expectOne('/api/taquillero/accesos/validar');
+    expect(req.request.method).toBe('POST');
+    const respuesta: ValidacionQrResponse = {
+      reservaId: 42,
+      turnoId: 7,
+      plazas: 3,
+      estado: 'VALIDADA',
+      validadaEn: '2026-07-15T10:15:30Z',
+      fecha: '2026-07-15',
+      franja: 'MANANA',
+      horaInicio: '10:00',
+      horaFin: '14:30',
+      emailVecino: 'vecino@demo.es',
+    };
+    req.flush(respuesta);
+    fixture.detectChanges();
+
+    const tarjeta = fixture.nativeElement.querySelector<HTMLElement>('[data-testid="qr-veredicto-permitido"]');
+    expect(tarjeta).not.toBeNull();
+    expect(tarjeta?.textContent).toContain('Acceso permitido');
+    expect(tarjeta?.textContent).toContain('#42');
+    expect(tarjeta?.textContent).toContain('3');
+
+    const contexto = fixture.nativeElement.querySelector<HTMLElement>('[data-testid="qr-veredicto-contexto"]');
+    expect(contexto?.textContent).toContain('Turno de ma');
+    expect(contexto?.textContent).toContain('10:00');
+    expect(contexto?.textContent).toContain('2026-07-15');
+
+    const email = fixture.nativeElement.querySelector<HTMLElement>('[data-testid="qr-veredicto-email"]');
+    expect(email?.textContent).toContain('vecino@demo.es');
+  });
 
   it('deberia_mostrar_acceso_permitido_con_plazas_y_datos_tras_validacion_200', () => {
     escribirTokenYValidar('v1-token-valido.firma');
@@ -84,17 +118,13 @@ describe('QrValidatorPanelComponent', () => {
 
   it('deberia_mostrar_acceso_denegado_cuando_la_firma_es_invalida_400', () => {
     escribirTokenYValidar('token-manipulado');
-
-    const req = http.expectOne('/api/taquillero/accesos/validar');
-    req.flush(
+    http.expectOne('/api/taquillero/accesos/validar').flush(
       { error: 'La firma del código QR no es válida' },
       { status: 400, statusText: 'Bad Request' },
     );
     fixture.detectChanges();
 
-    const tarjeta = fixture.nativeElement.querySelector<HTMLElement>(
-      '[data-testid="qr-veredicto-denegado"]',
-    );
+    const tarjeta = fixture.nativeElement.querySelector<HTMLElement>('[data-testid="qr-veredicto-denegado"]');
     expect(tarjeta).not.toBeNull();
     expect(tarjeta?.textContent).toContain('Acceso denegado');
     expect(tarjeta?.textContent).toContain('La firma del código QR no es válida');
@@ -182,10 +212,7 @@ describe('QrValidatorPanelComponent', () => {
     });
     fixture.detectChanges();
 
-    const botonLimpiar = fixture.nativeElement.querySelector<HTMLButtonElement>(
-      '[data-testid="qr-limpiar-btn"]',
-    )!;
-    botonLimpiar.click();
+    fixture.nativeElement.querySelector<HTMLButtonElement>('[data-testid="qr-limpiar-btn"]')!.click();
     fixture.detectChanges();
 
     const input = fixture.nativeElement.querySelector<HTMLInputElement>('#qr-token-input')!;

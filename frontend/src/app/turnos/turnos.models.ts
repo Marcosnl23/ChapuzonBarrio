@@ -30,6 +30,23 @@ export interface ActualizarEstadoRequest {
   estado: EstadoTurno;
 }
 
+export interface CrearTurnosLoteRequest {
+  fechaDesde: string;
+  fechaHasta: string;
+  aforoManana: number;
+  aforoTarde: number;
+  horaInicioManana?: string | null;
+  horaFinManana?: string | null;
+  horaInicioTarde?: string | null;
+  horaFinTarde?: string | null;
+}
+
+export interface TurnosLoteResponse {
+  creados: TurnoResponse[];
+  totalCreados: number;
+  totalOmitidos: number;
+}
+
 /**
  * Formatea una fecha como YYYY-MM-DD usando los componentes locales.
  * No usa `toISOString()` para evitar el desplazamiento de día en zonas UTC positivas.

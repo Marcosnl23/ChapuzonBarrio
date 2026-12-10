@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
+  AsistentesTurnoResponse,
   CancelacionReservaResponse,
   CrearReservaVecinoRequest,
   CrearVentaTaquillaRequest,
@@ -36,5 +37,16 @@ export class ReservasService {
   validarQr(tokenQr: string): Observable<ValidacionQrResponse> {
     const payload: ValidarQrRequest = { tokenQr };
     return this.http.post<ValidacionQrResponse>('/api/taquillero/accesos/validar', payload);
+  }
+
+  listarAsistentesTurno(turnoId: number): Observable<AsistentesTurnoResponse> {
+    return this.http.get<AsistentesTurnoResponse>(`/api/taquillero/turnos/${turnoId}/asistentes`);
+  }
+
+  validarContingencia(reservaId: number): Observable<ValidacionQrResponse> {
+    return this.http.post<ValidacionQrResponse>(
+      `/api/taquillero/reservas/${reservaId}/validar-contingencia`,
+      {},
+    );
   }
 }

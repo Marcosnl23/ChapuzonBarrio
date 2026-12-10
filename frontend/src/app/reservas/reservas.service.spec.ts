@@ -1,7 +1,15 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { parsearFechaDesdeTokenQr, ReservaResponse } from './reservas.models';
+import {
+  AsistentesTurnoResponse,
+  claveCachePasesActivos,
+  guardarPasesActivosCache,
+  leerPasesActivosCache,
+  limpiarPasesActivosCache,
+  parsearFechaDesdeTokenQr,
+  ReservaResponse,
+} from './reservas.models';
 import { ReservasService } from './reservas.service';
 
 const RESERVA: ReservaResponse = {
@@ -22,6 +30,7 @@ describe('ReservasService', () => {
   let service: ReservasService;
 
   beforeEach(() => {
+    localStorage.clear();
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
@@ -32,6 +41,7 @@ describe('ReservasService', () => {
 
   afterEach(() => {
     http.verify();
+    localStorage.clear();
   });
 
   it('deberia_listar_las_reservas_propias_del_vecino', () => {
@@ -117,5 +127,72 @@ describe('ReservasService', () => {
 
     const payloadInvalido = btoa('v2:12:3:2026-07-15:2').replace(/=+$/, '');
     expect(parsearFechaDesdeTokenQr(`${payloadInvalido}.firma`)).toBeNull();
+  });
+
+  it('deberia_listar_asistentes_de_un_turno_en_taquillero', () => {
+    const esperado: AsistentesTurnoResponse = {
+      turnoId: 3,
+      aforoMaximo: 100,
+      plazasOcupadas: 5,
+      plazasLibres: 95,
+      plazasYaValidadas: 3,
+      plazasPendientesLlegar: 2,
+      plazasVentaTaquilla: 1,
+      reservas: [
+        {
+          reservaId: 12,
+          plazas: 2,
+          estado: 'ACTIVA',
+          origen: 'VECINO',
+          modalidadPago: 'BONO',
+          nombreVecino: 'Vecino Demo',
+          emailVecino: 'vecino@demo.es',
+        },
+      ],
+    };
+
+    let resultado: AsistentesTurnoResponse | undefined;
+    service.listarAsistentesTurno(3).subscribe((resp) => (resultado = resp));
+
+    const peticion = http.expectOne('/api/taquillero/turnos/3/asistentes');
+    expect(peticion.request.method).toBe('GET');
+    peticion.flush(esperado);
+
+    expect(resultado).toEqual(esperado);
+  });
+
+  it('deberia_validar_en_contingencia_una_reserva_sin_qr', () => {
+    let resultadoEstado: string | undefined;
+    service.validarContingencia(12).subscribe((resp) => (resultadoEstado = resp.estado));
+
+    const peticion = http.expectOne('/api/taquillero/reservas/12/validar-contingencia');
+    expect(peticion.request.method).toBe('POST');
+    expect(peticion.request.body).toEqual({});
+    peticion.flush({
+      reservaId: 12,
+      turnoId: 3,
+      plazas: 2,
+      estado: 'VALIDADA',
+      validadaEn: '2026-07-15T10:15:00Z',
+    });
+
+    expect(resultadoEstado).toBe('VALIDADA');
+  });
+
+  it('deberia_guardar_leer_y_limpiar_cache_de_pases_activos_por_usuario', () => {
+    localStorage.setItem('otra.clave', 'conservar');
+
+    const cancelada: ReservaResponse = { ...RESERVA, id: 13, estado: 'CANCELADA' };
+    guardarPasesActivosCache(2, [RESERVA, cancelada]);
+
+    expect(leerPasesActivosCache(2)).toEqual([RESERVA]);
+    expect(leerPasesActivosCache(9)).toEqual([]);
+
+    localStorage.setItem(claveCachePasesActivos(9), '{json-corrupto');
+    expect(leerPasesActivosCache(9)).toEqual([]);
+
+    limpiarPasesActivosCache();
+    expect(leerPasesActivosCache(2)).toEqual([]);
+    expect(localStorage.getItem('otra.clave')).toBe('conservar');
   });
 });

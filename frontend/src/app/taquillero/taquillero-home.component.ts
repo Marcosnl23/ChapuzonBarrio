@@ -1,10 +1,10 @@
-import { Component, computed, inject, signal } from '@angular/core';
+﻿import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Calendar, LogOut, LucideAngularModule, ShieldCheck } from 'lucide-angular';
+import { Calendar, LucideAngularModule, ShieldCheck } from 'lucide-angular';
 import { AuthService } from '../auth/auth.service';
 import { QrValidatorPanelComponent } from '../shared/patterns/qr-validator-panel.component';
-import { BadgeComponent, ButtonDirective, TabsComponent, UiTabItem } from '../shared/ui';
+import { BadgeComponent, TabsComponent, UiTabItem } from '../shared/ui';
 import { TaquilleroBonosTabComponent } from './taquillero-bonos-tab.component';
 import { TaquilleroTurnosTabComponent } from './taquillero-turnos-tab.component';
 import { TaquilleroVentasTabComponent } from './taquillero-ventas-tab.component';
@@ -36,7 +36,6 @@ function formatearFechaHoy(): string {
   imports: [
     LucideAngularModule,
     BadgeComponent,
-    ButtonDirective,
     TabsComponent,
     TaquilleroTurnosTabComponent,
     TaquilleroVentasTabComponent,
@@ -94,18 +93,6 @@ function formatearFechaHoy(): string {
                 <span>{{ actual.nombre }}</span>
               </div>
             }
-
-            <button
-              type="button"
-              uiButton
-              variant="secondary"
-              size="sm"
-              (click)="cerrarSesion()"
-              data-testid="taquillero-logout-btn"
-            >
-              <lucide-icon [img]="logoutIcon" [size]="15" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
-              <span>Cerrar sesión</span>
-            </button>
           </div>
         </div>
 
@@ -146,7 +133,6 @@ export class TaquilleroHomeComponent {
 
   readonly calendarIcon = Calendar;
   readonly shieldIcon = ShieldCheck;
-  readonly logoutIcon = LogOut;
 
   readonly fechaHoy = formatearFechaHoy();
   readonly usuario = this.auth.usuario;
@@ -177,10 +163,5 @@ export class TaquilleroHomeComponent {
       queryParams: { tab },
       queryParamsHandling: 'merge',
     });
-  }
-
-  cerrarSesion(): void {
-    this.auth.logout();
-    void this.router.navigate(['/login']);
   }
 }

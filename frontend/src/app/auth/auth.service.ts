@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { AuthResponse, LoginRequest, RegisterRequest, UsuarioResponse } from './auth.models';
+import { limpiarPasesActivosCache } from '../reservas/reservas.models';
 
 export const TOKEN_STORAGE_KEY = 'chapuzonbarrio.token';
 
@@ -38,6 +39,7 @@ export class AuthService {
     this.tokenSignal.set(null);
     this.usuarioSignal.set(null);
     sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+    limpiarPasesActivosCache();
   }
 
   private guardarSesion(respuesta: AuthResponse): void {

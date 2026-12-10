@@ -89,6 +89,8 @@ describe('AuthService', () => {
 
   it('deberia_limpiar_sessionStorage_y_las_senales_al_cerrar_sesion', () => {
     const service = inyectarServicio();
+    localStorage.setItem('chapuzonbarrio.pases_activos.1', '[{"id":1}]');
+    localStorage.setItem('chapuzonbarrio.pases_activos.2', '[{"id":2}]');
     service.login({ email: 'vecino@demo.es', password: 'Demo1234!' }).subscribe();
     http.expectOne('/api/auth/login').flush(RESPUESTA_AUTH);
     expect(service.estaAutenticado()).toBe(true);
@@ -99,6 +101,8 @@ describe('AuthService', () => {
     expect(service.token()).toBeNull();
     expect(service.usuario()).toBeNull();
     expect(service.estaAutenticado()).toBe(false);
+    expect(localStorage.getItem('chapuzonbarrio.pases_activos.1')).toBeNull();
+    expect(localStorage.getItem('chapuzonbarrio.pases_activos.2')).toBeNull();
   });
 
   it('deberia_restaurar_el_token_desde_sessionStorage_al_inicializar', () => {

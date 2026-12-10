@@ -1,4 +1,6 @@
+﻿import { NgTemplateOutlet } from '@angular/common';
 import { Component, OnInit, computed, inject, output, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import {
   Calendar,
   CreditCard,
@@ -8,9 +10,12 @@ import {
   Ticket,
   Users,
 } from 'lucide-angular';
+import { AuthService } from '../auth/auth.service';
 import {
   EstadoReserva,
   ReservaResponse,
+  guardarPasesActivosCache,
+  leerPasesActivosCache,
   parsearFechaDesdeTokenQr,
 } from '../reservas/reservas.models';
 import { ReservasService } from '../reservas/reservas.service';
@@ -45,10 +50,32 @@ function capitalizarPrimera(texto: string): string {
   return texto.length > 0 ? texto.charAt(0).toUpperCase() + texto.slice(1) : texto;
 }
 
+function etiquetaFranja(franja: ReservaResponse['franja']): string | null {
+  if (franja === 'MANANA') return 'Turno de mañana';
+  if (franja === 'TARDE') return 'Turno de tarde';
+  return null;
+}
+
+function formatearHora(hora: string | null | undefined): string | null {
+  if (!hora) return null;
+  return hora.length >= 5 ? hora.slice(0, 5) : hora;
+}
+
+function inicioTurnoTimestamp(reserva: ReservaResponse): number | null {
+  const fecha = reserva.fecha ?? parsearFechaDesdeTokenQr(reserva.tokenQr);
+  const hora = formatearHora(reserva.horaInicio);
+  if (!fecha || !hora) return null;
+  const [anio, mes, dia] = fecha.split('-').map(Number);
+  const [horas, minutos] = hora.split(':').map(Number);
+  if (!anio || !mes || !dia || Number.isNaN(horas) || Number.isNaN(minutos)) return null;
+  return new Date(anio, mes - 1, dia, horas, minutos, 0, 0).getTime();
+}
+
 @Component({
   selector: 'app-vecino-reservas-tab',
   standalone: true,
   imports: [
+    NgTemplateOutlet,
     AlertComponent,
     BadgeComponent,
     ButtonDirective,
@@ -124,6 +151,12 @@ function capitalizarPrimera(texto: string): string {
         </div>
       </div>
 
+      @if (avisoOffline()) {
+        <ui-alert tone="warning" data-testid="alerta-offline">
+          {{ avisoOffline() }}
+        </ui-alert>
+      }
+
       @if (resultadoCancelacion(); as feedback) {
         <ui-alert [tone]="feedback.tone" data-testid="alerta-cancelacion">
           {{ feedback.mensaje }}
@@ -184,69 +217,7 @@ function capitalizarPrimera(texto: string): string {
               </h3>
               <div class="grid gap-4 sm:grid-cols-2">
                 @for (reserva of reservasActivas(); track reserva.id) {
-                  <ui-card padding="md" radius="xl" data-testid="tarjeta-reserva">
-                    <div class="grid gap-4">
-                      <div class="flex items-start justify-between gap-2">
-                        <div>
-                          <p class="font-mono text-[13px] font-medium tabular-nums text-[var(--ink-muted)]">
-                            Reserva #{{ reserva.id }}
-                          </p>
-                          <h4 class="text-[17px] font-bold leading-snug tracking-[-0.015em] text-[var(--ink)]">
-                            Turno #{{ reserva.turnoId }}
-                          </h4>
-                        </div>
-                        <ui-badge [tone]="badgeEstado(reserva.estado).tone" [dot]="true">
-                          {{ badgeEstado(reserva.estado).label }}
-                        </ui-badge>
-                      </div>
-
-                      <dl class="grid gap-2 text-[14px] text-[var(--ink-muted)]">
-                        @if (fechaReserva(reserva); as fecha) {
-                          <div class="flex items-center gap-2">
-                            <lucide-icon [img]="calendarIcon" [size]="15" [strokeWidth]="1.5" [absoluteStrokeWidth]="true" aria-hidden="true" />
-                            <dt class="sr-only">Fecha</dt>
-                            <dd class="font-medium tabular-nums text-[var(--ink)]">{{ fecha }}</dd>
-                          </div>
-                        }
-                        <div class="flex items-center gap-2">
-                          <lucide-icon [img]="usersIcon" [size]="15" [strokeWidth]="1.5" [absoluteStrokeWidth]="true" aria-hidden="true" />
-                          <dt class="sr-only">Plazas</dt>
-                          <dd class="tabular-nums">
-                            {{ reserva.plazas }} {{ reserva.plazas === 1 ? 'plaza' : 'plazas' }}
-                          </dd>
-                        </div>
-                        <div class="flex items-center gap-2">
-                          <lucide-icon [img]="creditCardIcon" [size]="15" [strokeWidth]="1.5" [absoluteStrokeWidth]="true" aria-hidden="true" />
-                          <dt class="sr-only">Modalidad</dt>
-                          <dd>{{ modalidadReserva(reserva) }}</dd>
-                        </div>
-                      </dl>
-
-                      <div class="flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-3">
-                        <button
-                          type="button"
-                          uiButton
-                          variant="primary"
-                          size="md"
-                          data-testid="btn-ver-qr"
-                          (click)="abrirQr(reserva)"
-                        >
-                          <lucide-icon [img]="qrIcon" [size]="16" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
-                          <span>Ver código QR</span>
-                        </button>
-                        <button
-                          type="button"
-                          uiButton
-                          variant="destructive"
-                          size="md"
-                          data-testid="btn-cancelar-reserva"
-                          (click)="solicitarCancelacion(reserva)"
-                        >
-                          Cancelar reserva
-                        </button>
-                      </div>
-                    </div>
-                  </ui-card>
+                  <ng-container [ngTemplateOutlet]="tarjetaReserva" [ngTemplateOutletContext]="{ $implicit: reserva }" />
                 }
               </div>
             </div>
@@ -259,59 +230,7 @@ function capitalizarPrimera(texto: string): string {
               </h3>
               <div class="grid gap-4 sm:grid-cols-2">
                 @for (reserva of reservasHistorial(); track reserva.id) {
-                  <ui-card padding="md" radius="xl" data-testid="tarjeta-reserva">
-                    <div class="grid gap-4">
-                      <div class="flex items-start justify-between gap-2">
-                        <div>
-                          <p class="font-mono text-[13px] font-medium tabular-nums text-[var(--ink-muted)]">
-                            Reserva #{{ reserva.id }}
-                          </p>
-                          <h4 class="text-[17px] font-bold leading-snug tracking-[-0.015em] text-[var(--ink)]">
-                            Turno #{{ reserva.turnoId }}
-                          </h4>
-                        </div>
-                        <ui-badge [tone]="badgeEstado(reserva.estado).tone" [dot]="true">
-                          {{ badgeEstado(reserva.estado).label }}
-                        </ui-badge>
-                      </div>
-
-                      <dl class="grid gap-2 text-[14px] text-[var(--ink-muted)]">
-                        @if (fechaReserva(reserva); as fecha) {
-                          <div class="flex items-center gap-2">
-                            <lucide-icon [img]="calendarIcon" [size]="15" [strokeWidth]="1.5" [absoluteStrokeWidth]="true" aria-hidden="true" />
-                            <dt class="sr-only">Fecha</dt>
-                            <dd class="font-medium tabular-nums text-[var(--ink)]">{{ fecha }}</dd>
-                          </div>
-                        }
-                        <div class="flex items-center gap-2">
-                          <lucide-icon [img]="usersIcon" [size]="15" [strokeWidth]="1.5" [absoluteStrokeWidth]="true" aria-hidden="true" />
-                          <dt class="sr-only">Plazas</dt>
-                          <dd class="tabular-nums">
-                            {{ reserva.plazas }} {{ reserva.plazas === 1 ? 'plaza' : 'plazas' }}
-                          </dd>
-                        </div>
-                        <div class="flex items-center gap-2">
-                          <lucide-icon [img]="creditCardIcon" [size]="15" [strokeWidth]="1.5" [absoluteStrokeWidth]="true" aria-hidden="true" />
-                          <dt class="sr-only">Modalidad</dt>
-                          <dd>{{ modalidadReserva(reserva) }}</dd>
-                        </div>
-                      </dl>
-
-                      <div class="flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-3">
-                        <button
-                          type="button"
-                          uiButton
-                          variant="secondary"
-                          size="md"
-                          data-testid="btn-ver-qr"
-                          (click)="abrirQr(reserva)"
-                        >
-                          <lucide-icon [img]="qrIcon" [size]="16" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
-                          <span>Ver código QR</span>
-                        </button>
-                      </div>
-                    </div>
-                  </ui-card>
+                  <ng-container [ngTemplateOutlet]="tarjetaReserva" [ngTemplateOutletContext]="{ $implicit: reserva }" />
                 }
               </div>
             </div>
@@ -330,77 +249,81 @@ function capitalizarPrimera(texto: string): string {
           } @else {
             <div class="grid gap-4 sm:grid-cols-2">
               @for (reserva of reservasFiltradas(); track reserva.id) {
-                <ui-card padding="md" radius="xl" data-testid="tarjeta-reserva">
-                  <div class="grid gap-4">
-                    <div class="flex items-start justify-between gap-2">
-                      <div>
-                        <p class="font-mono text-[13px] font-medium tabular-nums text-[var(--ink-muted)]">
-                          Reserva #{{ reserva.id }}
-                        </p>
-                        <h4 class="text-[17px] font-bold leading-snug tracking-[-0.015em] text-[var(--ink)]">
-                          Turno #{{ reserva.turnoId }}
-                        </h4>
-                      </div>
-                      <ui-badge [tone]="badgeEstado(reserva.estado).tone" [dot]="true">
-                        {{ badgeEstado(reserva.estado).label }}
-                      </ui-badge>
-                    </div>
-
-                    <dl class="grid gap-2 text-[14px] text-[var(--ink-muted)]">
-                      @if (fechaReserva(reserva); as fecha) {
-                        <div class="flex items-center gap-2">
-                          <lucide-icon [img]="calendarIcon" [size]="15" [strokeWidth]="1.5" [absoluteStrokeWidth]="true" aria-hidden="true" />
-                          <dt class="sr-only">Fecha</dt>
-                          <dd class="font-medium tabular-nums text-[var(--ink)]">{{ fecha }}</dd>
-                        </div>
-                      }
-                      <div class="flex items-center gap-2">
-                        <lucide-icon [img]="usersIcon" [size]="15" [strokeWidth]="1.5" [absoluteStrokeWidth]="true" aria-hidden="true" />
-                        <dt class="sr-only">Plazas</dt>
-                        <dd class="tabular-nums">
-                          {{ reserva.plazas }} {{ reserva.plazas === 1 ? 'plaza' : 'plazas' }}
-                        </dd>
-                      </div>
-                      <div class="flex items-center gap-2">
-                        <lucide-icon [img]="creditCardIcon" [size]="15" [strokeWidth]="1.5" [absoluteStrokeWidth]="true" aria-hidden="true" />
-                        <dt class="sr-only">Modalidad</dt>
-                        <dd>{{ modalidadReserva(reserva) }}</dd>
-                      </div>
-                    </dl>
-
-                    <div class="flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-3">
-                      <button
-                        type="button"
-                        uiButton
-                        [variant]="reserva.estado === 'ACTIVA' ? 'primary' : 'secondary'"
-                        size="md"
-                        data-testid="btn-ver-qr"
-                        (click)="abrirQr(reserva)"
-                      >
-                        <lucide-icon [img]="qrIcon" [size]="16" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
-                        <span>Ver código QR</span>
-                      </button>
-
-                      @if (reserva.estado === 'ACTIVA') {
-                        <button
-                          type="button"
-                          uiButton
-                          variant="destructive"
-                          size="md"
-                          data-testid="btn-cancelar-reserva"
-                          (click)="solicitarCancelacion(reserva)"
-                        >
-                          Cancelar reserva
-                        </button>
-                      }
-                    </div>
-                  </div>
-                </ui-card>
+                <ng-container [ngTemplateOutlet]="tarjetaReserva" [ngTemplateOutletContext]="{ $implicit: reserva }" />
               }
             </div>
           }
         }
       }
+
+      <ng-template #tarjetaReserva let-reserva>
+        <ui-card padding="md" radius="xl" data-testid="tarjeta-reserva">
+          <div class="grid gap-4">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <p class="font-mono text-[13px] font-medium tabular-nums text-[var(--ink-muted)]">
+                  Reserva #{{ reserva.id }}
+                </p>
+                <h4 class="text-[17px] font-bold leading-snug tracking-[-0.015em] text-[var(--ink)]">
+                  {{ tituloTurno(reserva) }}
+                </h4>
+              </div>
+              <ui-badge [tone]="badgeEstado(reserva.estado).tone" [dot]="true">
+                {{ badgeEstado(reserva.estado).label }}
+              </ui-badge>
+            </div>
+
+            <dl class="grid gap-2 text-[14px] text-[var(--ink-muted)]">
+              @if (fechaReserva(reserva); as fecha) {
+                <div class="flex items-center gap-2">
+                  <lucide-icon [img]="calendarIcon" [size]="15" [strokeWidth]="1.5" [absoluteStrokeWidth]="true" aria-hidden="true" />
+                  <dt class="sr-only">Fecha</dt>
+                  <dd class="font-medium tabular-nums text-[var(--ink)]">{{ fecha }}</dd>
+                </div>
+              }
+              <div class="flex items-center gap-2">
+                <lucide-icon [img]="usersIcon" [size]="15" [strokeWidth]="1.5" [absoluteStrokeWidth]="true" aria-hidden="true" />
+                <dt class="sr-only">Plazas</dt>
+                <dd class="tabular-nums">
+                  {{ reserva.plazas }} {{ reserva.plazas === 1 ? 'plaza' : 'plazas' }}
+                </dd>
+              </div>
+              <div class="flex items-center gap-2">
+                <lucide-icon [img]="creditCardIcon" [size]="15" [strokeWidth]="1.5" [absoluteStrokeWidth]="true" aria-hidden="true" />
+                <dt class="sr-only">Modalidad</dt>
+                <dd>{{ modalidadReserva(reserva) }}</dd>
+              </div>
+            </dl>
+
+            <div class="flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-3">
+              <button
+                type="button"
+                uiButton
+                [variant]="reserva.estado === 'ACTIVA' ? 'primary' : 'secondary'"
+                size="md"
+                data-testid="btn-ver-qr"
+                (click)="abrirQr(reserva)"
+              >
+                <lucide-icon [img]="qrIcon" [size]="16" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
+                <span>Ver código QR</span>
+              </button>
+
+              @if (reserva.estado === 'ACTIVA') {
+                <button
+                  type="button"
+                  uiButton
+                  variant="destructive"
+                  size="md"
+                  data-testid="btn-cancelar-reserva"
+                  (click)="solicitarCancelacion(reserva)"
+                >
+                  Cancelar reserva
+                </button>
+              }
+            </div>
+          </div>
+        </ui-card>
+      </ng-template>
     </section>
 
     <ui-dialog
@@ -428,14 +351,14 @@ function capitalizarPrimera(texto: string): string {
         <div class="grid gap-4">
           <div class="rounded-[12px] bg-[var(--surface-subtle)] p-3.5 text-[14px] text-[var(--ink)]">
             <p class="font-semibold">
-              Reserva #{{ pendiente.id }} · Turno #{{ pendiente.turnoId }} ·
+              Reserva #{{ pendiente.id }} · {{ tituloTurno(pendiente) }} ·
               <span class="tabular-nums">{{ pendiente.plazas }} {{ pendiente.plazas === 1 ? 'plaza' : 'plazas' }}</span>
             </p>
             <p class="mt-1 text-[var(--ink-muted)]">{{ modalidadReserva(pendiente) }}</p>
           </div>
 
-          <ui-alert tone="warning" title="Regla de las 2 horas">
-            Si cancelas con al menos 2 horas de antelación al inicio del turno recuperarás los usos del bono y las plazas volverán al aforo. Con menos de 2 horas, se cancela sin devolución ni liberación de plazas.
+          <ui-alert [tone]="tonoAvisoCancelacion(pendiente)" [title]="tituloAvisoCancelacion(pendiente)" data-testid="alerta-aviso-2h">
+            {{ mensajeAvisoCancelacion(pendiente) }}
           </ui-alert>
 
           <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
@@ -469,6 +392,7 @@ function capitalizarPrimera(texto: string): string {
 })
 export class VecinoReservasTabComponent implements OnInit {
   private readonly reservasService = inject(ReservasService);
+  private readonly auth = inject(AuthService);
 
   readonly reservasActualizadas = output<ReservaResponse[]>();
   readonly explorarTurnos = output<void>();
@@ -477,6 +401,7 @@ export class VecinoReservasTabComponent implements OnInit {
   readonly cargando = signal(true);
   readonly errorCarga = signal<string | null>(null);
   readonly errorAccion = signal<string | null>(null);
+  readonly avisoOffline = signal<string | null>(null);
   readonly filtro = signal<FiltroReservas>('TODAS');
   readonly reservaQr = signal<ReservaResponse | null>(null);
   readonly reservaACancelar = signal<ReservaResponse | null>(null);
@@ -516,16 +441,32 @@ export class VecinoReservasTabComponent implements OnInit {
   cargarReservas(): void {
     this.cargando.set(true);
     this.errorCarga.set(null);
+    this.avisoOffline.set(null);
 
     this.reservasService.listarPropias().subscribe({
       next: (lista) => {
         this.reservas.set(lista);
         this.cargando.set(false);
         this.reservasActualizadas.emit(lista);
+        const usuarioId = this.auth.usuario()?.id;
+        if (typeof usuarioId === 'number') {
+          guardarPasesActivosCache(usuarioId, lista);
+        }
       },
       error: (err) => {
-        this.errorCarga.set(extraerMensajeError(err, 'No se pudieron cargar tus reservas.'));
         this.cargando.set(false);
+        const esOffline = err instanceof HttpErrorResponse && err.status === 0;
+        const usuarioId = this.auth.usuario()?.id;
+        if (esOffline && typeof usuarioId === 'number') {
+          const cache = leerPasesActivosCache(usuarioId);
+          if (cache.length > 0) {
+            this.reservas.set(cache);
+            this.avisoOffline.set('Sin conexión: mostrando tus últimos pases sincronizados.');
+            this.reservasActualizadas.emit(cache);
+            return;
+          }
+        }
+        this.errorCarga.set(extraerMensajeError(err, 'No se pudieron cargar tus reservas.'));
       },
     });
   }
@@ -541,13 +482,55 @@ export class VecinoReservasTabComponent implements OnInit {
     return 'Pago en taquilla';
   }
 
+  tituloTurno(reserva: ReservaResponse): string {
+    const franja = etiquetaFranja(reserva.franja);
+    const inicio = formatearHora(reserva.horaInicio);
+    const fin = formatearHora(reserva.horaFin);
+    if (franja && inicio && fin) {
+      return `${franja} · ${inicio}–${fin}`;
+    }
+    if (franja) {
+      return franja;
+    }
+    return `Turno #${reserva.turnoId}`;
+  }
+
   fechaReserva(reserva: ReservaResponse): string | null {
-    const fechaIso = parsearFechaDesdeTokenQr(reserva.tokenQr);
+    const fechaIso = reserva.fecha ?? parsearFechaDesdeTokenQr(reserva.tokenQr);
     if (!fechaIso) {
       return null;
     }
     const [anio, mes, dia] = fechaIso.split('-').map(Number);
     return capitalizarPrimera(FORMATO_FECHA.format(new Date(anio, mes - 1, dia)));
+  }
+
+  private horasHastaInicio(reserva: ReservaResponse): number | null {
+    const inicio = inicioTurnoTimestamp(reserva);
+    if (inicio === null) return null;
+    return (inicio - Date.now()) / (1000 * 60 * 60);
+  }
+
+  tonoAvisoCancelacion(reserva: ReservaResponse): 'info' | 'warning' {
+    const horas = this.horasHastaInicio(reserva);
+    if (horas === null) return 'warning';
+    return horas >= 2 ? 'info' : 'warning';
+  }
+
+  tituloAvisoCancelacion(reserva: ReservaResponse): string {
+    const horas = this.horasHastaInicio(reserva);
+    if (horas === null) return 'Aviso sobre la cancelación';
+    return horas >= 2 ? 'Dentro de la ventana de cancelación' : 'Fuera de la ventana de 2 horas';
+  }
+
+  mensajeAvisoCancelacion(reserva: ReservaResponse): string {
+    const horas = this.horasHastaInicio(reserva);
+    if (horas === null) {
+      return 'Si cancelas con al menos 2 horas de antelación al inicio del turno recuperarás los usos del bono y las plazas volverán al aforo. Con menos de 2 horas, se cancela sin devolución ni liberación de plazas. El servidor confirmará el resultado definitivo.';
+    }
+    if (horas >= 2) {
+      return 'Indicador orientativo: faltan más de 2 horas para el inicio; al confirmar recuperarás tus usos y plazas. El servidor confirmará el resultado definitivo.';
+    }
+    return 'Indicador orientativo: quedan menos de 2 horas para el inicio; el servidor confirmará si corresponde reembolso. Es probable que no se devuelvan usos ni se liberen plazas.';
   }
 
   abrirQr(reserva: ReservaResponse): void {
@@ -611,3 +594,5 @@ export class VecinoReservasTabComponent implements OnInit {
     });
   }
 }
+
+

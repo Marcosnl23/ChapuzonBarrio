@@ -18,6 +18,10 @@ const RESERVA_BONO: ReservaResponse = {
   estado: 'ACTIVA',
   tokenQr: TOKEN_VALIDO,
   creadoEn: '2026-07-14T11:00:00Z',
+  fecha: '2026-07-15',
+  franja: 'MANANA',
+  horaInicio: '10:00:00',
+  horaFin: '14:30:00',
 };
 
 const RESERVA_TAQUILLA: ReservaResponse = {
@@ -57,13 +61,54 @@ describe('QrPassCardComponent', () => {
     vi.restoreAllMocks();
   });
 
+  it('deberia_mostrar_franja_horario_y_fecha_del_turno_en_el_pase', async () => {
+    fixture.componentRef.setInput('reserva', RESERVA_BONO);
+    await esperarQr(fixture);
+
+    const texto = fixture.nativeElement.textContent as string;
+    expect(texto).toContain('Turno de ma');
+    expect(texto).toContain('10:00');
+    expect(texto).toContain('2026');
+    expect(texto).toContain('Reserva #42');
+    expect(texto).toContain('2 plazas');
+    expect(texto).toContain('Bono #9');
+  });
+
+  it('deberia_mostrar_fallback_de_fecha_desde_token_cuando_no_hay_fecha_en_reserva', async () => {
+    fixture.componentRef.setInput('reserva', { ...RESERVA_BONO, fecha: null, franja: null, horaInicio: null, horaFin: null });
+    await esperarQr(fixture);
+
+    const texto = fixture.nativeElement.textContent as string;
+    expect(texto).toContain('2026');
+    expect(texto).toContain('Turno #7'); // fallback cuando no hay franja
+  });
+
+  it('deberia_descargar_el_pase_como_png_con_nombre_esperado', async () => {
+    fixture.componentRef.setInput('reserva', RESERVA_BONO);
+    await esperarQr(fixture);
+    (fixture.componentInstance as any).qrDataUrl.set('data:image/png;base64,AAA');
+    fixture.detectChanges();
+
+    const click = vi.fn();
+    const anchor = { click, href: '', download: '', rel: '' } as unknown as HTMLAnchorElement;
+    vi.spyOn(document, 'createElement').mockReturnValue(anchor);
+    vi.spyOn(document.body, 'appendChild').mockImplementation((n) => n);
+    vi.spyOn(document.body, 'removeChild').mockImplementation((n) => n);
+
+    await fixture.componentInstance.descargarPng();
+
+    expect(anchor.download).toBe('chapuzonbarrio-pase-42.png');
+    expect(anchor.href).toContain('data:image/png');
+    expect(click).toHaveBeenCalled();
+  });
+
   it('deberia_mostrar_los_datos_del_pase_y_renderizar_el_codigo_qr', async () => {
     fixture.componentRef.setInput('reserva', RESERVA_BONO);
     await esperarQr(fixture);
 
     const texto = fixture.nativeElement.textContent as string;
     expect(texto).toContain('Reserva #42');
-    expect(texto).toContain('Turno #7');
+    expect(texto).toContain('Turno de mañana');
     expect(texto).toContain('2 plazas');
     expect(texto).toContain('Bono #9');
     expect(texto).toContain('Activa');

@@ -4,6 +4,8 @@ export type ModalidadPago = 'BONO' | 'PAGADO_TAQUILLA';
 
 export type EstadoReserva = 'ACTIVA' | 'VALIDADA' | 'CANCELADA';
 
+import type { FranjaTurno } from '../turnos/turnos.models';
+
 export interface ReservaResponse {
   id: number;
   turnoId: number;
@@ -15,12 +17,18 @@ export interface ReservaResponse {
   estado: EstadoReserva;
   tokenQr: string;
   creadoEn: string;
+  fecha?: string | null;
+  franja?: FranjaTurno | null;
+  horaInicio?: string | null;
+  horaFin?: string | null;
+  emailVecino?: string | null;
 }
 
 export interface CrearReservaVecinoRequest {
   turnoId: number;
   plazas: number;
   bonoId?: number | null;
+  usarBonoAutomatico?: boolean;
 }
 
 export interface CancelacionReservaResponse {
@@ -44,6 +52,87 @@ export interface ValidacionQrResponse {
   plazas: number;
   estado: EstadoReserva;
   validadaEn: string;
+  fecha?: string | null;
+  franja?: FranjaTurno | null;
+  horaInicio?: string | null;
+  horaFin?: string | null;
+  emailVecino?: string | null;
+}
+
+export interface AsistenteReservaItem {
+  reservaId: number;
+  plazas: number;
+  estado: EstadoReserva;
+  origen: OrigenReserva;
+  modalidadPago: ModalidadPago;
+  nombreVecino?: string | null;
+  emailVecino?: string | null;
+}
+
+export interface AsistentesTurnoResponse {
+  turnoId: number;
+  aforoMaximo: number;
+  plazasOcupadas: number;
+  plazasLibres: number;
+  plazasYaValidadas: number;
+  plazasPendientesLlegar: number;
+  plazasVentaTaquilla: number;
+  reservas: AsistenteReservaItem[];
+}
+
+export const PREFIJO_CACHE_PASES_ACTIVOS = 'chapuzonbarrio.pases_activos.';
+
+export function claveCachePasesActivos(usuarioId: number): string {
+  return `${PREFIJO_CACHE_PASES_ACTIVOS}${usuarioId}`;
+}
+
+export function guardarPasesActivosCache(usuarioId: number, reservas: ReservaResponse[]): void {
+  if (typeof localStorage === 'undefined') {
+    return;
+  }
+  const activas = reservas.filter((r) => r.estado === 'ACTIVA');
+  localStorage.setItem(claveCachePasesActivos(usuarioId), JSON.stringify(activas));
+}
+
+export function leerPasesActivosCache(usuarioId: number): ReservaResponse[] {
+  if (typeof localStorage === 'undefined') {
+    return [];
+  }
+  const raw = localStorage.getItem(claveCachePasesActivos(usuarioId));
+  if (!raw) {
+    return [];
+  }
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) {
+      return [];
+    }
+    return parsed.filter(
+      (item): item is ReservaResponse =>
+        typeof item === 'object' &&
+        item !== null &&
+        (item as ReservaResponse).estado === 'ACTIVA' &&
+        typeof (item as ReservaResponse).id === 'number',
+    );
+  } catch {
+    return [];
+  }
+}
+
+export function limpiarPasesActivosCache(): void {
+  if (typeof localStorage === 'undefined') {
+    return;
+  }
+  const claves: string[] = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const clave = localStorage.key(i);
+    if (clave?.startsWith(PREFIJO_CACHE_PASES_ACTIVOS)) {
+      claves.push(clave);
+    }
+  }
+  for (const clave of claves) {
+    localStorage.removeItem(clave);
+  }
 }
 
 const PATRON_FECHA_ISO = /^\d{4}-\d{2}-\d{2}$/;

@@ -5,8 +5,10 @@ import {
   ActualizarAforoRequest,
   ActualizarEstadoRequest,
   CrearTurnoRequest,
+  CrearTurnosLoteRequest,
   EstadoTurno,
   TurnoResponse,
+  TurnosLoteResponse,
 } from './turnos.models';
 
 @Injectable({ providedIn: 'root' })
@@ -17,8 +19,16 @@ export class TurnosService {
     return this.http.get<TurnoResponse[]>('/api/turnos', { params: { fecha } });
   }
 
+  obtenerPorId(id: number): Observable<TurnoResponse> {
+    return this.http.get<TurnoResponse>(`/api/turnos/${id}`);
+  }
+
   crear(payload: CrearTurnoRequest): Observable<TurnoResponse> {
     return this.http.post<TurnoResponse>('/api/taquillero/turnos', payload);
+  }
+
+  crearLote(payload: CrearTurnosLoteRequest): Observable<TurnosLoteResponse> {
+    return this.http.post<TurnosLoteResponse>('/api/taquillero/turnos/lote', payload);
   }
 
   actualizarAforo(turnoId: number, aforoMaximo: number): Observable<TurnoResponse> {

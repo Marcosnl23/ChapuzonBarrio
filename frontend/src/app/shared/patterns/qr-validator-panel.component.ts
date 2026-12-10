@@ -1,4 +1,4 @@
-import {
+﻿import {
   AfterViewInit,
   Component,
   ElementRef,
@@ -51,6 +51,17 @@ type WindowConBarcodeDetector = Window & {
 type VeredictoValidacion =
   | { tipo: 'permitido'; datos: ValidacionQrResponse }
   | { tipo: 'denegado'; mensaje: string; codigoHttp: number | null };
+
+function etiquetaFranja(franja: ValidacionQrResponse['franja']): string | null {
+  if (franja === 'MANANA') return 'Turno de mañana';
+  if (franja === 'TARDE') return 'Turno de tarde';
+  return null;
+}
+
+function formatearHora(hora: string | null | undefined): string | null {
+  if (!hora) return null;
+  return hora.length >= 5 ? hora.slice(0, 5) : hora;
+}
 
 @Component({
   selector: 'app-qr-validator-panel',
@@ -236,6 +247,14 @@ type VeredictoValidacion =
                     <h3 class="mt-0.5 text-[24px] font-extrabold tracking-[-0.025em] text-[var(--ink)]">
                       Acceso permitido
                     </h3>
+                    <p class="mt-1 text-[15px] text-[var(--ink-muted)]" data-testid="qr-veredicto-contexto">
+                      {{ contextoTurno(resultado.datos) }}
+                    </p>
+                    @if (resultado.datos.emailVecino) {
+                      <p class="mt-0.5 text-[14px] text-[var(--ink-muted)]" data-testid="qr-veredicto-email">
+                        {{ resultado.datos.emailVecino }}
+                      </p>
+                    }
                   </div>
                 </div>
 
@@ -262,7 +281,7 @@ type VeredictoValidacion =
                 <div class="rounded-[12px] bg-white/90 px-4 py-3">
                   <dt class="text-[12px] font-semibold text-[var(--ink-muted)]">Turno</dt>
                   <dd class="mt-0.5 tabular-nums text-[15px] font-semibold text-[var(--ink)]">
-                    Turno #{{ resultado.datos.turnoId }}
+                    {{ etiquetaTurnoCorta(resultado.datos) }}
                   </dd>
                 </div>
                 <div class="rounded-[12px] bg-white/90 px-4 py-3">
@@ -513,6 +532,27 @@ export class QrValidatorPanelComponent implements AfterViewInit, OnDestroy {
       minute: '2-digit',
       second: '2-digit',
     }).format(fecha);
+  }
+
+  contextoTurno(datos: ValidacionQrResponse): string {
+    const franja = etiquetaFranja(datos.franja);
+    const inicio = formatearHora(datos.horaInicio);
+    const fin = formatearHora(datos.horaFin);
+    const partes: string[] = [];
+    if (franja) partes.push(franja);
+    if (inicio && fin) partes.push(`${inicio}–${fin}`);
+    if (datos.fecha) partes.push(datos.fecha);
+    if (partes.length === 0) return `Turno #${datos.turnoId}`;
+    return partes.join(' · ');
+  }
+
+  etiquetaTurnoCorta(datos: ValidacionQrResponse): string {
+    const franja = etiquetaFranja(datos.franja);
+    const inicio = formatearHora(datos.horaInicio);
+    const fin = formatearHora(datos.horaFin);
+    if (franja && inicio && fin) return `${franja} ${inicio}–${fin}`;
+    if (franja) return franja;
+    return `Turno #${datos.turnoId}`;
   }
 
   private soportaCamaraNativa(): boolean {
