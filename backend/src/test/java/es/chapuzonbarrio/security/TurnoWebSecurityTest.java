@@ -13,13 +13,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import es.chapuzonbarrio.controller.TurnoController;
-import es.chapuzonbarrio.controller.TurnoExceptionHandler;
+import es.chapuzonbarrio.controller.GlobalExceptionHandler;
 import es.chapuzonbarrio.filter.JwtAuthenticationFilter;
 import es.chapuzonbarrio.model.CrearTurnoRequest;
+import es.chapuzonbarrio.model.CrearTurnosLoteRequest;
 import es.chapuzonbarrio.model.EstadoTurno;
 import es.chapuzonbarrio.model.FranjaTurno;
 import es.chapuzonbarrio.model.Rol;
 import es.chapuzonbarrio.model.TurnoResponse;
+import es.chapuzonbarrio.model.TurnosLoteResponse;
 import es.chapuzonbarrio.model.Usuario;
 import es.chapuzonbarrio.service.ConflictoAforoTurnoException;
 import es.chapuzonbarrio.service.HorarioTurnoInvalidoException;
@@ -45,7 +47,7 @@ import org.springframework.test.web.servlet.MockMvc;
         SecurityConfig.class,
         JwtAuthenticationFilter.class,
         JwtService.class,
-        TurnoExceptionHandler.class
+        GlobalExceptionHandler.class
 })
 @TestPropertySource(properties = {
         "app.jwt.secret=secreto-jwt-chapuzon-barrio-de-al-menos-32-bytes",
@@ -298,9 +300,95 @@ class TurnoWebSecurityTest {
                 .andExpect(status().isNotFound());
     }
 
+    @Test
+    void deberia_permitir_get_publico_de_un_turno_por_id() throws Exception {
+        when(turnoService.obtenerPorId(1L)).thenReturn(new TurnoResponse(
+                1L, FECHA, FranjaTurno.MANANA, LocalTime.of(10, 0), LocalTime.of(14, 30),
+                100, 40, 60, EstadoTurno.ABIERTO));
+
+        mockMvc.perform(get("/api/turnos/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.fecha").value("2026-07-15"))
+                .andExpect(jsonPath("$.franja").value("MANANA"))
+                .andExpect(jsonPath("$.horaInicio").value("10:00:00"))
+                .andExpect(jsonPath("$.horaFin").value("14:30:00"))
+                .andExpect(jsonPath("$.plazasLibres").value(60));
+    }
+
+    @Test
+    void deberia_responder_404_al_consultar_un_turno_inexistente() throws Exception {
+        when(turnoService.obtenerPorId(99L))
+                .thenThrow(new TurnoNoEncontradoException("El turno 99 no existe"));
+
+        mockMvc.perform(get("/api/turnos/99"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").value("El turno 99 no existe"));
+    }
+
+    @Test
+    void deberia_crear_un_lote_de_turnos_como_taquillero() throws Exception {
+        when(turnoService.crearLote(any(CrearTurnosLoteRequest.class))).thenReturn(
+                new TurnosLoteResponse(List.of(
+                        new TurnoResponse(
+                                1L, FECHA, FranjaTurno.MANANA,
+                                LocalTime.of(10, 0), LocalTime.of(14, 30),
+                                100, 0, 100, EstadoTurno.ABIERTO),
+                        new TurnoResponse(
+                                2L, FECHA, FranjaTurno.TARDE,
+                                LocalTime.of(15, 30), LocalTime.of(20, 30),
+                                80, 0, 80, EstadoTurno.ABIERTO)),
+                        2, 0));
+
+        mockMvc.perform(post("/api/taquillero/turnos/lote")
+                        .header("Authorization", "Bearer " + token(Rol.TAQUILLERO))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(cuerpoLote()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalCreados").value(2))
+                .andExpect(jsonPath("$.totalOmitidos").value(0))
+                .andExpect(jsonPath("$.creados[0].franja").value("MANANA"));
+    }
+
+    @Test
+    void deberia_responder_400_al_crear_lote_con_rango_invalido() throws Exception {
+        when(turnoService.crearLote(any(CrearTurnosLoteRequest.class)))
+                .thenThrow(new IllegalArgumentException(
+                        "El rango de fechas no puede superar los 14 días"));
+
+        mockMvc.perform(post("/api/taquillero/turnos/lote")
+                        .header("Authorization", "Bearer " + token(Rol.TAQUILLERO))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(cuerpoLote()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error")
+                        .value("El rango de fechas no puede superar los 14 días"));
+    }
+
+    @Test
+    void deberia_responder_401_y_403_en_el_lote_de_turnos() throws Exception {
+        mockMvc.perform(post("/api/taquillero/turnos/lote")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(cuerpoLote()))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(post("/api/taquillero/turnos/lote")
+                        .header("Authorization", "Bearer " + token(Rol.VECINO))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(cuerpoLote()))
+                .andExpect(status().isForbidden());
+    }
+
     private String cuerpoCreacion() {
         return """
                 {"fecha":"2026-07-15","franja":"MANANA","aforoMaximo":100}
+                """;
+    }
+
+    private String cuerpoLote() {
+        return """
+                {"fechaDesde":"2026-07-15","fechaHasta":"2026-07-17",
+                 "aforoManana":100,"aforoTarde":80}
                 """;
     }
 

@@ -11,10 +11,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import es.chapuzonbarrio.controller.ReservaController;
-import es.chapuzonbarrio.controller.ReservaExceptionHandler;
+import es.chapuzonbarrio.controller.GlobalExceptionHandler;
 import es.chapuzonbarrio.filter.JwtAuthenticationFilter;
+import es.chapuzonbarrio.model.AsistentesTurnoResponse;
 import es.chapuzonbarrio.model.CancelacionReservaResponse;
 import es.chapuzonbarrio.model.EstadoReserva;
+import es.chapuzonbarrio.model.FranjaTurno;
 import es.chapuzonbarrio.model.ModalidadPago;
 import es.chapuzonbarrio.model.OrigenReserva;
 import es.chapuzonbarrio.model.ReservaResponse;
@@ -27,7 +29,10 @@ import es.chapuzonbarrio.service.QrInvalidoException;
 import es.chapuzonbarrio.service.ReservaNoEncontradaException;
 import es.chapuzonbarrio.service.ReservaNoPerteneceAlUsuarioException;
 import es.chapuzonbarrio.service.ReservaService;
+import es.chapuzonbarrio.service.TurnoNoEncontradoException;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -45,7 +50,7 @@ import org.springframework.test.web.servlet.MockMvc;
         SecurityConfig.class,
         JwtAuthenticationFilter.class,
         JwtService.class,
-        ReservaExceptionHandler.class
+        GlobalExceptionHandler.class
 })
 @TestPropertySource(properties = {
         "app.jwt.secret=secreto-jwt-chapuzon-barrio-de-al-menos-32-bytes",
@@ -308,6 +313,94 @@ class ReservaWebSecurityTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error").isNotEmpty())
                 .andExpect(jsonPath("$.error").value(not(containsString("constraint"))));
+    }
+
+    @Test
+    void deberia_listar_asistentes_del_turno_como_taquillero() throws Exception {
+        when(reservaService.listarAsistentesTurno(1L)).thenReturn(
+                new AsistentesTurnoResponse(1L, 10, 3, 7, 1, 2, 0, List.of()));
+
+        mockMvc.perform(get("/api/taquillero/turnos/1/asistentes")
+                        .header("Authorization", "Bearer " + token(Rol.TAQUILLERO)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.turnoId").value(1))
+                .andExpect(jsonPath("$.aforoMaximo").value(10))
+                .andExpect(jsonPath("$.plazasLibres").value(7))
+                .andExpect(jsonPath("$.plazasYaValidadas").value(1))
+                .andExpect(jsonPath("$.plazasPendientesLlegar").value(2))
+                .andExpect(jsonPath("$.plazasVentaTaquilla").value(0));
+    }
+
+    @Test
+    void deberia_responder_404_si_no_existe_el_turno_de_asistentes() throws Exception {
+        when(reservaService.listarAsistentesTurno(99L))
+                .thenThrow(new TurnoNoEncontradoException("El turno 99 no existe"));
+
+        mockMvc.perform(get("/api/taquillero/turnos/99/asistentes")
+                        .header("Authorization", "Bearer " + token(Rol.TAQUILLERO)))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void deberia_proteger_el_listado_de_asistentes_por_rol() throws Exception {
+        mockMvc.perform(get("/api/taquillero/turnos/1/asistentes"))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(get("/api/taquillero/turnos/1/asistentes")
+                        .header("Authorization", "Bearer " + token(Rol.VECINO)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void deberia_validar_una_reserva_por_contingencia_como_taquillero() throws Exception {
+        when(reservaService.validarContingencia(1L)).thenReturn(new ValidacionQrResponse(
+                1L,
+                1L,
+                2,
+                EstadoReserva.VALIDADA,
+                Instant.parse("2026-07-15T09:00:00Z"),
+                LocalDate.of(2026, 7, 15),
+                FranjaTurno.MANANA,
+                LocalTime.of(10, 0),
+                LocalTime.of(14, 30),
+                "vecino@demo.es"));
+
+        mockMvc.perform(post("/api/taquillero/reservas/1/validar-contingencia")
+                        .header("Authorization", "Bearer " + token(Rol.TAQUILLERO)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value("VALIDADA"))
+                .andExpect(jsonPath("$.fecha").value("2026-07-15"))
+                .andExpect(jsonPath("$.franja").value("MANANA"))
+                .andExpect(jsonPath("$.emailVecino").value("vecino@demo.es"));
+    }
+
+    @Test
+    void deberia_responder_409_al_validar_por_contingencia_una_reserva_no_activa() throws Exception {
+        when(reservaService.validarContingencia(1L))
+                .thenThrow(new ConflictoReservaException(
+                        "La reserva ya fue validada o cancelada"));
+
+        mockMvc.perform(post("/api/taquillero/reservas/1/validar-contingencia")
+                        .header("Authorization", "Bearer " + token(Rol.TAQUILLERO)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error").value("La reserva ya fue validada o cancelada"));
+    }
+
+    @Test
+    void deberia_responder_404_y_proteger_las_reservas_de_contingencia() throws Exception {
+        when(reservaService.validarContingencia(99L))
+                .thenThrow(new ReservaNoEncontradaException("La reserva 99 no existe"));
+
+        mockMvc.perform(post("/api/taquillero/reservas/99/validar-contingencia")
+                        .header("Authorization", "Bearer " + token(Rol.TAQUILLERO)))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(post("/api/taquillero/reservas/1/validar-contingencia"))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(post("/api/taquillero/reservas/1/validar-contingencia")
+                        .header("Authorization", "Bearer " + token(Rol.VECINO)))
+                .andExpect(status().isForbidden());
     }
 
     private ReservaResponse respuestaReserva(Long id) {

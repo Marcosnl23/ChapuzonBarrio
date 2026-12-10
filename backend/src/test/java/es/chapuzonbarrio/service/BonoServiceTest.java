@@ -297,6 +297,71 @@ class BonoServiceTest {
         verifyNoInteractions(bonoRepository);
     }
 
+    @Test
+    void deberia_consumir_del_bono_que_caduca_antes_con_saldo_suficiente() {
+        Bono caducaPronto = bono(1L, 4, HOY.plusDays(5));
+        Bono caducaTarde = bono(2L, 10, HOY.plusDays(80));
+        when(bonoRepository.findByUsuarioIdOrderByFechaCaducidadAscIdAsc(VECINO_ID))
+                .thenReturn(List.of(caducaPronto, caducaTarde));
+
+        Bono elegido = bonoService.consumirUsosAutomaticoFefo(VECINO_ID, 2);
+
+        assertThat(elegido.getId()).isEqualTo(1L);
+        assertThat(caducaPronto.getUsosRestantes()).isEqualTo(2);
+        assertThat(caducaTarde.getUsosRestantes()).isEqualTo(10);
+    }
+
+    @Test
+    void deberia_aceptar_bono_con_usos_exactamente_iguales_a_las_plazas() {
+        Bono justo = bono(1L, 2, HOY.plusDays(5));
+        Bono amplio = bono(2L, 10, HOY.plusDays(80));
+        when(bonoRepository.findByUsuarioIdOrderByFechaCaducidadAscIdAsc(VECINO_ID))
+                .thenReturn(List.of(justo, amplio));
+
+        Bono elegido = bonoService.consumirUsosAutomaticoFefo(VECINO_ID, 2);
+
+        assertThat(elegido.getId()).isEqualTo(1L);
+        assertThat(justo.getUsosRestantes()).isZero();
+        assertThat(amplio.getUsosRestantes()).isEqualTo(10);
+    }
+
+    @Test
+    void deberia_omitir_bonos_caducados_o_sin_saldo_al_elegir_fefo() {
+        Bono caducado = bono(1L, 10, HOY.minusDays(1));
+        Bono sinSaldo = bono(2L, 1, HOY.plusDays(5));
+        Bono valido = bono(3L, 5, HOY.plusDays(10));
+        when(bonoRepository.findByUsuarioIdOrderByFechaCaducidadAscIdAsc(VECINO_ID))
+                .thenReturn(List.of(caducado, sinSaldo, valido));
+
+        Bono elegido = bonoService.consumirUsosAutomaticoFefo(VECINO_ID, 2);
+
+        assertThat(elegido.getId()).isEqualTo(3L);
+        assertThat(valido.getUsosRestantes()).isEqualTo(3);
+        assertThat(caducado.getUsosRestantes()).isEqualTo(10);
+        assertThat(sinSaldo.getUsosRestantes()).isEqualTo(1);
+    }
+
+    @Test
+    void deberia_rechazar_consumo_automatico_sin_bono_elegible() {
+        when(bonoRepository.findByUsuarioIdOrderByFechaCaducidadAscIdAsc(VECINO_ID))
+                .thenReturn(List.of(
+                        bono(1L, 10, HOY.minusDays(1)),
+                        bono(2L, 1, HOY.plusDays(10))));
+
+        assertThatThrownBy(() -> bonoService.consumirUsosAutomaticoFefo(VECINO_ID, 2))
+                .isInstanceOf(SaldoBonoInsuficienteException.class)
+                .hasMessageContaining("No dispones de ningún bono activo");
+    }
+
+    @Test
+    void deberia_rechazar_consumo_automatico_con_cantidad_no_positiva() {
+        assertThatThrownBy(() -> bonoService.consumirUsosAutomaticoFefo(VECINO_ID, 0))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> bonoService.consumirUsosAutomaticoFefo(VECINO_ID, -1))
+                .isInstanceOf(IllegalArgumentException.class);
+        verifyNoInteractions(bonoRepository);
+    }
+
     private Usuario usuario(Long id, String email, Rol rol) {
         Usuario usuario = new Usuario("Usuario Prueba", email, "$2a$10$hash", rol);
         ReflectionTestUtils.setField(usuario, "id", id);

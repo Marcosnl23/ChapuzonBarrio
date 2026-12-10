@@ -5,10 +5,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import es.chapuzonbarrio.model.AuthResponse;
 import es.chapuzonbarrio.model.CrearTurnoRequest;
+import es.chapuzonbarrio.model.CrearTurnosLoteRequest;
 import es.chapuzonbarrio.model.EstadoTurno;
 import es.chapuzonbarrio.model.FranjaTurno;
 import es.chapuzonbarrio.model.LoginRequest;
 import es.chapuzonbarrio.model.TurnoResponse;
+import es.chapuzonbarrio.model.TurnosLoteResponse;
 import es.chapuzonbarrio.service.ConflictoAforoTurnoException;
 import es.chapuzonbarrio.service.TurnoService;
 import java.time.LocalDate;
@@ -331,6 +333,47 @@ class TurnoIT {
                 "SELECT count(*) FROM turnos WHERE plazas_ocupadas > aforo_maximo", Integer.class);
         assertThat(ocupadas).isEqualTo(10);
         assertThat(fueraDeRango).isZero();
+    }
+
+    @Test
+    void deberia_crear_turnos_en_lote_omitiendo_los_existentes_y_consultar_por_id() {
+        String token = tokenTaquillero();
+        LocalDate desde = LocalDate.of(2026, 8, 1);
+        LocalDate hasta = desde.plusDays(2);
+        TurnoResponse existente = crearTurno(token,
+                new CrearTurnoRequest(desde, FranjaTurno.MANANA, 100, null, null)).getBody();
+        assertThat(existente).isNotNull();
+
+        ResponseEntity<TurnosLoteResponse> lote = restTemplate.exchange(
+                "/api/taquillero/turnos/lote", HttpMethod.POST,
+                new HttpEntity<>(new CrearTurnosLoteRequest(
+                        desde, hasta, 100, 80, null, null, null, null), cabeceras(token)),
+                TurnosLoteResponse.class);
+        assertThat(lote.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(lote.getBody()).isNotNull();
+        assertThat(lote.getBody().totalCreados()).isEqualTo(5);
+        assertThat(lote.getBody().totalOmitidos()).isEqualTo(1);
+        assertThat(lote.getBody().creados()).hasSize(5);
+
+        ResponseEntity<String> fueraDeRango = restTemplate.exchange(
+                "/api/taquillero/turnos/lote", HttpMethod.POST,
+                new HttpEntity<>(new CrearTurnosLoteRequest(
+                        desde, desde.plusDays(14), 100, 80, null, null, null, null),
+                        cabeceras(token)),
+                String.class);
+        assertThat(fueraDeRango.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+
+        ResponseEntity<TurnoResponse> detalle = restTemplate.exchange(
+                "/api/turnos/" + existente.id(), HttpMethod.GET,
+                HttpEntity.EMPTY, TurnoResponse.class);
+        assertThat(detalle.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(detalle.getBody()).isNotNull();
+        assertThat(detalle.getBody().fecha()).isEqualTo(desde);
+        assertThat(detalle.getBody().franja()).isEqualTo(FranjaTurno.MANANA);
+
+        ResponseEntity<String> inexistente = restTemplate.exchange(
+                "/api/turnos/999999", HttpMethod.GET, HttpEntity.EMPTY, String.class);
+        assertThat(inexistente.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
     }
 
     private ResponseEntity<TurnoResponse> crearTurno(String token, CrearTurnoRequest peticion) {

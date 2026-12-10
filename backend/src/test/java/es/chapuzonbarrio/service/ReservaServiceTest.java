@@ -13,6 +13,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import es.chapuzonbarrio.model.Bono;
+import es.chapuzonbarrio.model.AsistentesTurnoResponse;
 import es.chapuzonbarrio.model.CancelacionReservaResponse;
 import es.chapuzonbarrio.model.CrearReservaVecinoRequest;
 import es.chapuzonbarrio.model.CrearVentaTaquillaRequest;
@@ -100,7 +101,7 @@ class ReservaServiceTest {
 
         when(usuarioRepository.findByEmailIgnoreCase(EMAIL_VECINO))
                 .thenReturn(Optional.of(vecino));
-        when(reservaRepository.saveAndFlush(any(Reserva.class)))
+        when(reservaRepository.save(any(Reserva.class)))
                 .thenAnswer(invocation -> {
                     Reserva reserva = invocation.getArgument(0);
                     if (reserva.getId() == null) {
@@ -132,6 +133,11 @@ class ReservaServiceTest {
         assertThat(respuesta.plazas()).isEqualTo(3);
         assertThat(respuesta.estado()).isEqualTo(EstadoReserva.ACTIVA);
         assertThat(respuesta.tokenQr()).isEqualTo("token-qr");
+        assertThat(respuesta.fecha()).isEqualTo(FECHA);
+        assertThat(respuesta.franja()).isEqualTo(FranjaTurno.MANANA);
+        assertThat(respuesta.horaInicio()).isEqualTo(LocalTime.of(10, 0));
+        assertThat(respuesta.horaFin()).isEqualTo(LocalTime.of(14, 0));
+        assertThat(respuesta.emailVecino()).isEqualTo(EMAIL_VECINO);
         verify(turnoService).ocuparPlazas(TURNO_ID, 3);
         verify(bonoService).consumirUsos(BONO_ID, VECINO_ID, 3);
         verify(qrTokenService).generar(RESERVA_ID, TURNO_ID, FECHA, 3);
@@ -163,7 +169,7 @@ class ReservaServiceTest {
                 .isInstanceOf(ConflictoReservaException.class)
                 .hasMessageContaining("Ya tienes una reserva activa para este turno");
         verifyNoInteractions(turnoService, bonoService);
-        verify(reservaRepository, never()).saveAndFlush(any(Reserva.class));
+        verify(reservaRepository, never()).save(any(Reserva.class));
     }
 
     @Test
@@ -177,33 +183,39 @@ class ReservaServiceTest {
         assertThatThrownBy(() -> servicio(CLOCK).reservarVecino(
                 EMAIL_VECINO, new CrearReservaVecinoRequest(TURNO_ID, 3, BONO_ID)))
                 .isInstanceOf(BonoCaducadoException.class);
-        verify(reservaRepository, never()).saveAndFlush(any(Reserva.class));
+        verify(reservaRepository, never()).save(any(Reserva.class));
     }
 
     @Test
     void deberia_rechazar_reserva_si_el_turno_no_admite_ocupaciones() {
         when(reservaRepository.existsByUsuarioIdAndTurnoIdAndEstado(
                 VECINO_ID, TURNO_ID, EstadoReserva.ACTIVA)).thenReturn(false);
+        when(turnoRepository.findById(TURNO_ID)).thenReturn(Optional.of(turno));
         when(turnoService.ocuparPlazas(TURNO_ID, 2))
                 .thenThrow(new ConflictoAforoTurnoException("El turno está cerrado"));
 
         assertThatThrownBy(() -> servicio(CLOCK).reservarVecino(
                 EMAIL_VECINO, new CrearReservaVecinoRequest(TURNO_ID, 2, null)))
                 .isInstanceOf(ConflictoAforoTurnoException.class);
-        verify(reservaRepository, never()).saveAndFlush(any(Reserva.class));
+        verify(reservaRepository, never()).save(any(Reserva.class));
     }
 
     @Test
     void deberia_listar_reservas_del_vecino_ordenadas() {
         Reserva reserva = reserva(RESERVA_ID, turno, vecino, null,
                 ModalidadPago.PAGADO_TAQUILLA, 2);
-        when(reservaRepository.findByUsuarioIdOrderByCreadoEnDescIdDesc(VECINO_ID))
+        when(reservaRepository.findConDetalleByUsuarioId(VECINO_ID))
                 .thenReturn(List.of(reserva));
 
         List<ReservaResponse> respuesta = servicio(CLOCK).listarVecino(EMAIL_VECINO);
 
         assertThat(respuesta).hasSize(1);
         assertThat(respuesta.get(0).id()).isEqualTo(RESERVA_ID);
+        assertThat(respuesta.get(0).fecha()).isEqualTo(FECHA);
+        assertThat(respuesta.get(0).franja()).isEqualTo(FranjaTurno.MANANA);
+        assertThat(respuesta.get(0).horaInicio()).isEqualTo(LocalTime.of(10, 0));
+        assertThat(respuesta.get(0).horaFin()).isEqualTo(LocalTime.of(14, 0));
+        assertThat(respuesta.get(0).emailVecino()).isEqualTo(EMAIL_VECINO);
     }
 
     @Test
@@ -284,19 +296,25 @@ class ReservaServiceTest {
         assertThat(respuesta.usuarioId()).isNull();
         assertThat(respuesta.bonoId()).isNull();
         assertThat(respuesta.tokenQr()).isEqualTo("token-qr");
+        assertThat(respuesta.fecha()).isEqualTo(FECHA);
+        assertThat(respuesta.franja()).isEqualTo(FranjaTurno.MANANA);
+        assertThat(respuesta.horaInicio()).isEqualTo(LocalTime.of(10, 0));
+        assertThat(respuesta.horaFin()).isEqualTo(LocalTime.of(14, 0));
+        assertThat(respuesta.emailVecino()).isNull();
         verify(turnoService).ocuparPlazas(TURNO_ID, 2);
         verifyNoInteractions(bonoService, bonoRepository);
     }
 
     @Test
     void deberia_rechazar_venta_en_taquilla_si_el_turno_no_admite_ocupaciones() {
+        when(turnoRepository.findById(TURNO_ID)).thenReturn(Optional.of(turno));
         when(turnoService.ocuparPlazas(TURNO_ID, 2))
                 .thenThrow(new ConflictoAforoTurnoException("No hay plazas libres"));
 
         assertThatThrownBy(() -> servicio(CLOCK).venderTaquilla(
                 new CrearVentaTaquillaRequest(TURNO_ID, 2)))
                 .isInstanceOf(ConflictoAforoTurnoException.class);
-        verify(reservaRepository, never()).saveAndFlush(any(Reserva.class));
+        verify(reservaRepository, never()).save(any(Reserva.class));
     }
 
     @Test
@@ -312,6 +330,11 @@ class ReservaServiceTest {
 
         assertThat(respuesta.estado()).isEqualTo(EstadoReserva.VALIDADA);
         assertThat(respuesta.validadaEn()).isEqualTo(Instant.now(CLOCK));
+        assertThat(respuesta.fecha()).isEqualTo(FECHA);
+        assertThat(respuesta.franja()).isEqualTo(FranjaTurno.MANANA);
+        assertThat(respuesta.horaInicio()).isEqualTo(LocalTime.of(10, 0));
+        assertThat(respuesta.horaFin()).isEqualTo(LocalTime.of(14, 0));
+        assertThat(respuesta.emailVecino()).isEqualTo(EMAIL_VECINO);
         assertThat(reserva.getEstado()).isEqualTo(EstadoReserva.VALIDADA);
         verify(reservaRepository).saveAndFlush(reserva);
     }
@@ -354,7 +377,7 @@ class ReservaServiceTest {
         assertThatThrownBy(() -> servicio(CLOCK)
                 .validarAcceso(new ValidarQrRequest("token-qr")))
                 .isInstanceOf(ConflictoReservaException.class);
-        verify(reservaRepository, never()).saveAndFlush(any(Reserva.class));
+        verify(reservaRepository, never()).save(any(Reserva.class));
     }
 
     @Test
@@ -380,6 +403,142 @@ class ReservaServiceTest {
         assertThat(cancelacion.estado()).isEqualTo(EstadoReserva.CANCELADA);
         assertThat(cancelacion.reembolsado()).isTrue();
         verify(turnoService).liberarPlazas(TURNO_ID, 2);
+    }
+
+    @Test
+    void deberia_rechazar_reserva_en_un_turno_ya_finalizado() {
+        when(reservaRepository.existsByUsuarioIdAndTurnoIdAndEstado(
+                VECINO_ID, TURNO_ID, EstadoReserva.ACTIVA)).thenReturn(false);
+        Turno finalizado = turno(TURNO_ID, FECHA, LocalTime.of(3, 0));
+        when(turnoRepository.findById(TURNO_ID)).thenReturn(Optional.of(finalizado));
+
+        assertThatThrownBy(() -> servicio(CLOCK).reservarVecino(
+                EMAIL_VECINO, new CrearReservaVecinoRequest(TURNO_ID, 2, null)))
+                .isInstanceOf(ConflictoAforoTurnoException.class)
+                .hasMessageContaining("El turno ya ha finalizado");
+        verifyNoInteractions(turnoService, bonoService);
+        verify(reservaRepository, never()).save(any(Reserva.class));
+    }
+
+    @Test
+    void deberia_rechazar_venta_en_un_turno_ya_finalizado() {
+        Turno finalizado = turno(TURNO_ID, FECHA, LocalTime.of(3, 0));
+        when(turnoRepository.findById(TURNO_ID)).thenReturn(Optional.of(finalizado));
+
+        assertThatThrownBy(() -> servicio(CLOCK).venderTaquilla(
+                new CrearVentaTaquillaRequest(TURNO_ID, 2)))
+                .isInstanceOf(ConflictoAforoTurnoException.class)
+                .hasMessageContaining("El turno ya ha finalizado");
+        verifyNoInteractions(turnoService);
+        verify(reservaRepository, never()).save(any(Reserva.class));
+    }
+
+    @Test
+    void deberia_reservar_con_bono_automatico_fefo_cuando_no_se_indica_bono() {
+        when(reservaRepository.existsByUsuarioIdAndTurnoIdAndEstado(
+                VECINO_ID, TURNO_ID, EstadoReserva.ACTIVA)).thenReturn(false);
+        when(turnoRepository.findById(TURNO_ID)).thenReturn(Optional.of(turno));
+        Bono bonoFefo = bono(BONO_ID, 10);
+        when(bonoService.consumirUsosAutomaticoFefo(VECINO_ID, 2)).thenReturn(bonoFefo);
+
+        ReservaResponse respuesta = servicio(CLOCK).reservarVecino(
+                EMAIL_VECINO, new CrearReservaVecinoRequest(TURNO_ID, 2, null, true));
+
+        assertThat(respuesta.modalidadPago()).isEqualTo(ModalidadPago.BONO);
+        assertThat(respuesta.bonoId()).isEqualTo(BONO_ID);
+        verify(bonoService).consumirUsosAutomaticoFefo(VECINO_ID, 2);
+        verify(bonoService, never()).consumirUsos(anyLong(), anyLong(), anyInt());
+    }
+
+    @Test
+    void deberia_listar_asistentes_del_turno_calculando_totales() {
+        Reserva activa = reserva(1L, turno, vecino, null,
+                ModalidadPago.PAGADO_TAQUILLA, 2);
+        Bono bono = bono(BONO_ID, 5);
+        Reserva validada = reserva(2L, turno, vecino, bono, ModalidadPago.BONO, 1);
+        validada.marcarValidada(Instant.now(CLOCK));
+        Reserva taquilla = new Reserva(
+                turno, null, null, OrigenReserva.TAQUILLA,
+                ModalidadPago.PAGADO_TAQUILLA, 3);
+        ReflectionTestUtils.setField(taquilla, "id", 3L);
+        ReflectionTestUtils.setField(turno, "plazasOcupadas", 6);
+        when(turnoRepository.findById(TURNO_ID)).thenReturn(Optional.of(turno));
+        when(reservaRepository.findAsistentesPorTurnoId(TURNO_ID))
+                .thenReturn(List.of(activa, validada, taquilla));
+
+        AsistentesTurnoResponse respuesta = servicio(CLOCK).listarAsistentesTurno(TURNO_ID);
+
+        assertThat(respuesta.turnoId()).isEqualTo(TURNO_ID);
+        assertThat(respuesta.aforoMaximo()).isEqualTo(100);
+        assertThat(respuesta.plazasOcupadas()).isEqualTo(6);
+        assertThat(respuesta.plazasLibres()).isEqualTo(94);
+        assertThat(respuesta.plazasYaValidadas()).isEqualTo(1);
+        assertThat(respuesta.plazasPendientesLlegar()).isEqualTo(5);
+        assertThat(respuesta.plazasVentaTaquilla()).isEqualTo(3);
+        assertThat(respuesta.reservas()).hasSize(3);
+        assertThat(respuesta.reservas().get(0).emailVecino()).isEqualTo(EMAIL_VECINO);
+        assertThat(respuesta.reservas().get(0).nombreVecino()).isEqualTo("Usuario Prueba");
+        assertThat(respuesta.reservas().get(2).origen()).isEqualTo(OrigenReserva.TAQUILLA);
+        assertThat(respuesta.reservas().get(2).emailVecino()).isNull();
+        assertThat(respuesta.reservas().get(2).nombreVecino()).isNull();
+    }
+
+    @Test
+    void deberia_rechazar_listado_de_asistentes_de_turno_inexistente() {
+        when(turnoRepository.findById(TURNO_ID)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> servicio(CLOCK).listarAsistentesTurno(TURNO_ID))
+                .isInstanceOf(TurnoNoEncontradoException.class);
+    }
+
+    @Test
+    void deberia_validar_una_reserva_por_contingencia_sin_qr() {
+        Reserva reserva = reserva(RESERVA_ID, turno, vecino, null,
+                ModalidadPago.PAGADO_TAQUILLA, 2);
+        when(reservaRepository.findById(RESERVA_ID)).thenReturn(Optional.of(reserva));
+
+        ValidacionQrResponse respuesta = servicio(CLOCK).validarContingencia(RESERVA_ID);
+
+        assertThat(respuesta.reservaId()).isEqualTo(RESERVA_ID);
+        assertThat(respuesta.estado()).isEqualTo(EstadoReserva.VALIDADA);
+        assertThat(respuesta.validadaEn()).isEqualTo(Instant.now(CLOCK));
+        assertThat(respuesta.fecha()).isEqualTo(FECHA);
+        assertThat(respuesta.emailVecino()).isEqualTo(EMAIL_VECINO);
+        assertThat(reserva.getEstado()).isEqualTo(EstadoReserva.VALIDADA);
+        verify(reservaRepository).saveAndFlush(reserva);
+    }
+
+    @Test
+    void deberia_rechazar_contingencia_de_una_reserva_ya_validada() {
+        Reserva reserva = reserva(RESERVA_ID, turno, vecino, null,
+                ModalidadPago.PAGADO_TAQUILLA, 2);
+        reserva.marcarValidada(Instant.now(CLOCK));
+        when(reservaRepository.findById(RESERVA_ID)).thenReturn(Optional.of(reserva));
+
+        assertThatThrownBy(() -> servicio(CLOCK).validarContingencia(RESERVA_ID))
+                .isInstanceOf(ConflictoReservaException.class)
+                .hasMessageContaining("ya fue validada o cancelada");
+        verify(reservaRepository, never()).saveAndFlush(any(Reserva.class));
+    }
+
+    @Test
+    void deberia_rechazar_contingencia_de_una_reserva_cancelada() {
+        Reserva reserva = reserva(RESERVA_ID, turno, vecino, null,
+                ModalidadPago.PAGADO_TAQUILLA, 2);
+        reserva.marcarCancelada(Instant.now(CLOCK));
+        when(reservaRepository.findById(RESERVA_ID)).thenReturn(Optional.of(reserva));
+
+        assertThatThrownBy(() -> servicio(CLOCK).validarContingencia(RESERVA_ID))
+                .isInstanceOf(ConflictoReservaException.class);
+        verify(reservaRepository, never()).saveAndFlush(any(Reserva.class));
+    }
+
+    @Test
+    void deberia_rechazar_contingencia_de_una_reserva_inexistente() {
+        when(reservaRepository.findById(RESERVA_ID)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> servicio(CLOCK).validarContingencia(RESERVA_ID))
+                .isInstanceOf(ReservaNoEncontradaException.class);
     }
 
     private ReservaService servicio(Clock clock) {

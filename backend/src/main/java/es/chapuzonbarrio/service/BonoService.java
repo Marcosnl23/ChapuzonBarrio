@@ -77,6 +77,21 @@ public class BonoService {
     }
 
     @Transactional
+    public Bono consumirUsosAutomaticoFefo(Long usuarioId, int cantidad) {
+        validarCantidad(cantidad);
+        LocalDate hoy = LocalDate.now(clock);
+        Bono elegido = bonoRepository.findByUsuarioIdOrderByFechaCaducidadAscIdAsc(usuarioId)
+                .stream()
+                .filter(bono -> !hoy.isAfter(bono.getFechaCaducidad()))
+                .filter(bono -> bono.getUsosRestantes() >= cantidad)
+                .findFirst()
+                .orElseThrow(() -> new SaldoBonoInsuficienteException(
+                        "No dispones de ningún bono activo con usos suficientes"));
+        elegido.consumir(cantidad);
+        return elegido;
+    }
+
+    @Transactional
     public BonoResponse devolverUsos(Long bonoId, int cantidad) {
         validarCantidad(cantidad);
         Bono bono = buscar(bonoId);

@@ -12,7 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import es.chapuzonbarrio.controller.BonoController;
-import es.chapuzonbarrio.controller.BonoExceptionHandler;
+import es.chapuzonbarrio.controller.GlobalExceptionHandler;
 import es.chapuzonbarrio.filter.JwtAuthenticationFilter;
 import es.chapuzonbarrio.model.Bono;
 import es.chapuzonbarrio.model.BonoResponse;
@@ -41,7 +41,7 @@ import org.springframework.test.web.servlet.MockMvc;
         SecurityConfig.class,
         JwtAuthenticationFilter.class,
         JwtService.class,
-        BonoExceptionHandler.class
+        GlobalExceptionHandler.class
 })
 @TestPropertySource(properties = {
         "app.jwt.secret=secreto-jwt-chapuzon-barrio-de-al-menos-32-bytes",
