@@ -1,11 +1,14 @@
 # Memoria de trabajo — ChapuzónBarrio
 
 ## Rama actual
-- `feat/006-mejoras-operacion-y-ux` (creada desde `origin/main` `839e17c` tras el merge de PR #7 `refactor/estructura-capas-backend`)
+- `feat/006-007-mejoras` (creada desde `origin/main` `328c374` tras el merge de PR #8)
 
 ## Estado actual
-- **Fase:** Documentación previa para `006` y `007` completada (`AGENTS.md` actualizado a estructura por capas, `docs/adr/0004-reintento-acotado-bloqueo-optimista-y-capas.md`, `specs/006-mejoras-dominio-y-operacion-backend.md` y `specs/007-mejoras-ux-resiliencia-frontend.md` creados). Pendiente de confirmación del usuario antes de delegar código en OpenCode.
+- **Fase:** Implementación y verificación completadas para `ADR-0004`, `specs/006-mejoras-dominio-y-operacion-backend.md` y `specs/007-mejoras-ux-resiliencia-frontend.md` sin commits todavía.
 - **Completado:**
+  - PR #8 (`specs/006`, `specs/007`, `ADR-0004`, `AGENTS.md`) fusionado en `main` (`328c374`).
+  - **Backend (`006` + `ADR-0004`, worker OpenCode `task_cbf622bc44fc`):** DTOs enriquecidos (`ReservaResponse`, `ValidacionQrResponse`, `CrearReservaVecinoRequest` con `usarBonoAutomatico`), nuevos DTOs de lote y control de puerta (`CrearTurnosLoteRequest`, `TurnosLoteResponse`, `AsistenteReservaItem`, `AsistentesTurnoResponse`), `ReservaRepository` con `JOIN FETCH`, `GlobalExceptionHandler` unificado (eliminados los 4 handlers por controlador), `ReintentoOptimistaExecutor` (`REQUIRES_NEW`, máximo 3 intentos), `GET /api/turnos/{id}`, `POST /api/taquillero/turnos/lote`, `GET /api/taquillero/turnos/{id}/asistentes`, `POST /api/taquillero/reservas/{id}/validar-contingencia`, rechazo `409` en turnos finalizados y selección automática FEFO en `BonoService`.
+  - **Frontend (`007`, worker OpenCode `task_0221ca146505` + cierre y restauración de tests):** consumo de `GET /api/turnos/{id}` en detalle, alta por lote y vista de asistentes + validación de contingencia en taquillero, FEFO + `usarBonoAutomatico`, contexto enriquecido y descarga PNG en pase QR, contexto de turno y `emailVecino` en validador QR, caché local *offline* de pases activos en `localStorage` con limpieza en `logout()`, eliminación de botones duplicados de cierre de sesión y restauración íntegra de los tests de componente/servicios.
   - PR #7 (`refactor/estructura-capas-backend`, merge `839e17c`) fusionado en `main`.
   - Actualizado `AGENTS.md` reflejando la organización por capas (`controller`, `filter`, `model`, `repository`, `security`, `service`).
   - Redactado `ADR-0004`, `specs/006-mejoras-dominio-y-operacion-backend.md` y `specs/007-mejoras-ux-resiliencia-frontend.md`.
@@ -26,7 +29,7 @@
     - `FE-005C`: Portal Vecino (`Turnos`, `Mis reservas`, `Mis bonos`), vista detalle `/vecino/turnos/:id` (Img 3) y `QrPassCard` (`23/23` tests).
     - `FE-005D`: Panel Taquillero (`Turnos y aforo`, `Taquilla`, `Validar QR` con `BarcodeDetector` + fallback, `Bonos`) (`21/21` tests).
   - **Ola 3 (Integración y verificación):** `app.routes.ts` con lazy loading (`loadComponent`) e `inicioRedirectGuard`, `app.component.ts` ocultando navbar/footer en `/login` y `/register`, limpieza de estilos legacy en `styles.css`, `allowedCommonJsDependencies: ["qrcode"]`, suite completa `24/24` (`140/140`), build producción `369.72 kB` inicial (`0` warnings) y 3 pruebas de sabotaje verificadas y revertidas.
-- **Siguiente paso:** Esperar confirmación explícita del usuario sobre `ADR-0004`, `specs/006` y `specs/007` (y sobre los límites actuales de proveedor OpenCode si aplica) antes de iniciar la implementación por fases.
+- **Siguiente paso:** Confirmación explícita del usuario para crear los commits atómicos en `feat/006-007-mejoras`, hacer `git push` y abrir el PR hacia `main`.
 
 ## Decisiones tomadas
 - **ADR-0001 (`docs/adr/0001-control-concurrencia-aforo.md`):** Bloqueo optimista con `@Version` en JPA sobre `Turno` y respuesta `409 Conflict` ante colisión, reforzado con `CHECK` de aforo en PostgreSQL.
@@ -50,24 +53,28 @@
   - Almacenamiento en frontend Angular: `sessionStorage`.
   - Usuarios demo: `vecino@demo.es` (`VECINO`) y `taquillero@demo.es` (`TAQUILLERO`) con contraseña `Demo1234!`.
   - Variables de entorno: `DATABASE_URL` y `JWT_SECRETO` (>= 32 bytes).
-- **Feature `turnos` (`specs/002-turnos-aforo.md`):**
+- **Feature `turnos` (`specs/002-turnos-aforo.md` + `specs/006`):**
   - `GET /api/turnos?fecha=YYYY-MM-DD` (público) -> `200 OK` lista ordenada por franja (`MANANA`, `TARDE`) con `{ id, fecha, franja, horaInicio, horaFin, aforoMaximo, plazasOcupadas, plazasLibres, estado }`; `400 Bad Request` si falta o es inválida `fecha`.
+  - `GET /api/turnos/{id}` (público) -> `200 OK` `TurnoResponse` o `404 Not Found`.
   - `POST /api/taquillero/turnos` (`TAQUILLERO`) -> `201 Created`, `400 Bad Request`, `409 Conflict` (duplicado `(fecha, franja)`).
+  - `POST /api/taquillero/turnos/lote` (`TAQUILLERO`) -> `{ fechaDesde, fechaHasta, aforoManana, aforoTarde, ... }` -> `200 OK` `TurnosLoteResponse` (`creados`, `totalCreados`, `totalOmitidos`).
   - `PATCH /api/taquillero/turnos/{id}/aforo` (`TAQUILLERO`) -> `200 OK`, `400 Bad Request`, `404 Not Found`, `409 Conflict` (nuevo aforo `< plazasOcupadas` o colisión optimista).
   - `PATCH /api/taquillero/turnos/{id}/estado` (`TAQUILLERO`) -> `200 OK`, `400 Bad Request`, `404 Not Found`.
   - Dominio interno: `TurnoService.ocuparPlazas(turnoId, cantidad)` y `liberarPlazas(turnoId, cantidad)` con `@Version` + `CHECK` SQL (`409 Conflict` si turno `CERRADO`, sin plazas suficientes o colisión optimista).
-- **Feature `bonos` (`specs/003-bonos.md`):**
+- **Feature `bonos` (`specs/003-bonos.md` + `specs/006`):**
   - `POST /api/vecino/bonos` (`VECINO`) -> `201 Created` `{ id, usuarioId, tipo, usosTotales, usosRestantes, fechaCompra, fechaCaducidad, estado }`.
   - `GET /api/vecino/bonos` (`VECINO`) -> `200 OK` lista ordenada por `fechaCaducidad ASC, id ASC`.
   - `POST /api/taquillero/bonos` (`TAQUILLERO`) -> `201 Created`, `400 Bad Request`, `404 Not Found` (usuario inexistente), `409 Conflict` (destino no es `VECINO`).
   - `GET /api/taquillero/bonos?emailVecino=...` (`TAQUILLERO`) -> `200 OK`, `400 Bad Request`, `404 Not Found`.
-  - Dominio interno: `BonoService.consumirUsos(bonoId, usuarioId, cantidad)` y `devolverUsos(bonoId, cantidad)` con `@Version` + `CHECK` SQL (`403` si otro usuario, `409` si caducado, saldo insuficiente o colisión optimista).
-- **Feature `reservas` (`specs/004-reservas-qr.md`):**
-  - `POST /api/vecino/reservas` (`VECINO`) -> `{ turnoId, plazas, bonoId? }` -> `201 Created` `ReservaResponse` con `tokenQr`.
-  - `GET /api/vecino/reservas` (`VECINO`) -> `200 OK` historial ordenado `creadoEn DESC, id DESC`.
+  - Dominio interno: `BonoService.consumirUsos(bonoId, usuarioId, cantidad)` y `devolverUsos(bonoId, cantidad)` con `@Version` + `CHECK` SQL (`403` si otro usuario, `409` si caducado, saldo insuficiente o colisión optimista) y selección FEFO automática cuando aplica.
+- **Feature `reservas` (`specs/004-reservas-qr.md` + `specs/006` + `ADR-0004`):**
+  - `POST /api/vecino/reservas` (`VECINO`) -> `{ turnoId, plazas, bonoId?, usarBonoAutomatico? }` -> `201 Created` `ReservaResponse` con `tokenQr` y detalle de turno (`fecha`, `franja`, `horaInicio`, `horaFin`, `emailVecino`); rechazo `409` en turnos finalizados y reintento optimista acotado (máx. 3 intentos en `REQUIRES_NEW`).
+  - `GET /api/vecino/reservas` (`VECINO`) -> `200 OK` historial con detalle de turno vía `JOIN FETCH` ordenado `creadoEn DESC, id DESC`.
   - `POST /api/vecino/reservas/{id}/cancelar` (`VECINO`) -> `200 OK` `CancelacionReservaResponse` (`reembolsado` según ventana de 2 horas).
   - `POST /api/taquillero/ventas` (`TAQUILLERO`) -> `{ turnoId, plazas }` -> `201 Created` `ReservaResponse`.
-  - `POST /api/taquillero/accesos/validar` (`TAQUILLERO`) -> `{ tokenQr }` -> `200 OK` `ValidacionQrResponse` (`400` firma/formato inválido sin consultar BD, `404` inexistente, `409` ya validada o cancelada).
+  - `POST /api/taquillero/accesos/validar` (`TAQUILLERO`) -> `{ tokenQr }` -> `200 OK` `ValidacionQrResponse` enriquecido (`fecha`, `franja`, `horaInicio`, `horaFin`, `emailVecino`); `400` firma/formato inválido sin consultar BD, `404` inexistente, `409` ya validada o cancelada.
+  - `GET /api/taquillero/turnos/{id}/asistentes` (`TAQUILLERO`) -> `200 OK` `AsistentesTurnoResponse`.
+  - `POST /api/taquillero/reservas/{id}/validar-contingencia` (`TAQUILLERO`) -> `200 OK` `ValidacionQrResponse`.
 
 ## Tests ejecutados
 - **Fase verde backend `001-auth-roles` (`.\mvnw.cmd test-compile test`):**
@@ -89,7 +96,10 @@
   - Sabotajes verificados y revertidos por OpenCode (4): permitir consumir bono caducado, permitir saldo negativo, emitir/listar bono para no `VECINO` y abrir `/api/taquillero/bonos` a `VECINO`.
 - **Frontend `005-frontend-ui` (`npx ng test --watch=false` y `npm run build`):** `24/24` suites y `140/140` tests en verde (`AppComponent`, `AuthService`, `authInterceptor`, `auth.guards` + `inicioRedirectGuard`, `LoginComponent`, `RegisterComponent`, `ui-kit`, `TurnosService`, `BonosService`, `ReservasService`, `api-error.util`, `AppNavbar`, `TurnoCard`, `PublicTurnos`, `QrPassCard`, `VecinoHome`, `VecinoTurnoDetail`, `VecinoReservasTab`, `VecinoBonosTab`, `QrValidatorPanel`, `TaquilleroHome`, `TaquilleroTurnosTab`, `TaquilleroVentasTab`, `TaquilleroBonosTab`). Build de producción en verde (`369.72 kB` initial raw / `98.83 kB` transfer, `0` warnings, `0` errors, 6/6 fotos en `dist/chapuzonbarrio-frontend/browser/images/`). Sabotajes verificados y revertidos (5 en total entre olas: navegación con flechas en `uiTabs`, servicios HTTP, `roleGuard` en `/vecino/turnos/:id`, inversión de `reembolsado` en cancelación, y veredicto en `QrValidatorPanel`).
 - **Reorganización backend por capas (`.\mvnw.cmd test-compile test` en `refactor/estructura-capas-backend`):** Compilados 74 ficheros en `main` y 16 en `test` (incluidos `*IT` y `DatabaseContainerIT`); Surefire ejecutado: `Tests run: 133, Failures: 0, Errors: 0, Skipped: 0` (`ChapuzonBarrioSmokeTest` 1, `AuthWebSecurityTest` 11, `BonoWebSecurityTest` 16, `JwtServiceTest` 3, `ReservaWebSecurityTest` 14, `TurnoWebSecurityTest` 16, `AuthServiceTest` 6, `BonoServiceTest` 21, `QrTokenServiceTest` 8, `ReservaServiceTest` 18, `TurnoServiceTest` 19). Integración `*IT` pendiente de Docker/CI (`./mvnw verify`).
+- **Backend `006` + `ADR-0004` (`cd backend; .\mvnw.cmd test-compile test` en `feat/006-007-mejoras`):** `BUILD SUCCESS`, `Tests run: 171, Failures: 0, Errors: 0, Skipped: 0` tras añadir `@Autowired` en los constructores principales de `ReservaService` y `ReintentoOptimistaExecutor` (detectado al arrancar Spring Boot por coexistir constructores de compatibilidad sin anotar) y 2 tests de instanciación Spring en `ReintentoOptimistaExecutorTest` (`5` tests en esa suite, `ReservaServiceTest` `27`, `TurnoServiceTest` `27`, `TurnoWebSecurityTest` `21`, `ReservaWebSecurityTest` `20`, `BonoServiceTest` `26`, `QrTokenServiceTest` `8`, `AuthServiceTest` `6`, `ChapuzonBarrioSmokeTest` `1`); `*IT` compilados en `target/test-classes` sin ejecutar localmente por falta de Docker Desktop. Sabotajes reportados por worker (`task_cbf622bc44fc`, revertidos): rechazo de turno finalizado, comparación `>=` vs `>` FEFO, límite de 14 días en lote y `MAX_INTENTOS` 3 a 1 en `ReintentoOptimistaExecutor`.
+- **Verificación en vivo local (`feat/006-007-mejoras`):** Backend levantado en `http://localhost:8080` (`Started ChapuzonBarrioApplication in 7.728 seconds` contra PostgreSQL/Supabase con 5 migraciones Flyway validadas) y frontend Angular en `http://localhost:4200` con respuestas HTTP `200` en `/`, `/api/turnos` directo y proxy `/api`.
+- **Frontend `007` (`cd frontend; npx ng test --watch=false` y `npm run build` en `feat/006-007-mejoras`):** `Test Files 24 passed (24)`, `Tests 159 passed (159)` tras restaurar los tests previos de componente y añadir tests para `TurnosService` (`obtenerPorId`, `crearLote`) y `ReservasService`/caché (`listarAsistentesTurno`, `validarContingencia`, `localStorage`); build de producción en verde (`Initial total 373.29 kB`, `0` warnings, `0` errors). Sabotajes verificados y revertidos: limpieza de caché en `logout()`, fallback *offline* `err.status === 0` en `VecinoReservasTabComponent`, y omisión de `usarBonoAutomatico` en `VecinoTurnoDetailComponent` (2 fallos en `vecino-turno-detail.component.spec.ts`).
 
 ## Dudas abiertas pendientes de confirmación
-### Pendiente para la siguiente fase
-- Aprobación explícita del usuario sobre `docs/adr/0004-reintento-acotado-bloqueo-optimista-y-capas.md`, `specs/006-mejoras-dominio-y-operacion-backend.md`, `specs/007-mejoras-ux-resiliencia-frontend.md` y la actualización de `AGENTS.md` antes de implementar código con OpenCode.
+### Pendiente para cierre de rama
+- Confirmación explícita del usuario para ejecutar los commits atómicos, `git push` de `feat/006-007-mejoras` y apertura del PR hacia `main` (la ejecución de `*IT` con Testcontainers en `./mvnw verify` queda delegada al workflow de CI al no estar disponible Docker Desktop en local).
