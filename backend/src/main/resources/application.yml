@@ -8,6 +8,10 @@ spring:
     url: ${DATABASE_URL}
     username: ${DATABASE_USERNAME:}
     password: ${DATABASE_PASSWORD:}
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX_SIZE:3}
+      minimum-idle: 1
+      idle-timeout: 30000
   jpa:
     open-in-view: false
     hibernate:
