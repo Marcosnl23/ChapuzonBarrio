@@ -6,7 +6,7 @@ import java.time.LocalTime;
 
 public record ReservaResponse(
         Long id,
-        Long turnoId,
+        Long jornadaId,
         Long usuarioId,
         Long bonoId,
         OrigenReserva origen,
@@ -16,14 +16,13 @@ public record ReservaResponse(
         String tokenQr,
         Instant creadoEn,
         LocalDate fecha,
-        FranjaTurno franja,
         LocalTime horaInicio,
         LocalTime horaFin,
         String emailVecino) {
 
     public ReservaResponse(
             Long id,
-            Long turnoId,
+            Long jornadaId,
             Long usuarioId,
             Long bonoId,
             OrigenReserva origen,
@@ -32,15 +31,15 @@ public record ReservaResponse(
             EstadoReserva estado,
             String tokenQr,
             Instant creadoEn) {
-        this(id, turnoId, usuarioId, bonoId, origen, modalidadPago, plazas, estado,
-                tokenQr, creadoEn, null, null, null, null, null);
+        this(id, jornadaId, usuarioId, bonoId, origen, modalidadPago, plazas, estado,
+                tokenQr, creadoEn, null, null, null, null);
     }
 
     public static ReservaResponse desde(Reserva reserva) {
-        Turno turno = reserva.getTurno();
+        Jornada jornada = reserva.getJornada();
         return new ReservaResponse(
                 reserva.getId(),
-                turno.getId(),
+                jornada.getId(),
                 reserva.getUsuario() == null ? null : reserva.getUsuario().getId(),
                 reserva.getBono() == null ? null : reserva.getBono().getId(),
                 reserva.getOrigen(),
@@ -49,10 +48,9 @@ public record ReservaResponse(
                 reserva.getEstado(),
                 reserva.getTokenQr(),
                 reserva.getCreadoEn(),
-                turno.getFecha(),
-                turno.getFranja(),
-                turno.getHoraInicio(),
-                turno.getHoraFin(),
+                jornada.getFecha(),
+                jornada.getHoraInicio(),
+                jornada.getHoraFin(),
                 reserva.getUsuario() == null ? null : reserva.getUsuario().getEmail());
     }
 }

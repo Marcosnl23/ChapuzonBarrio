@@ -35,13 +35,13 @@ public class QrTokenService {
         this.clave = new SecretKeySpec(secretBytes, ALGORITMO);
     }
 
-    public String generar(Long reservaId, Long turnoId, LocalDate fecha, int plazas) {
-        if (reservaId == null || turnoId == null || fecha == null) {
+    public String generar(Long reservaId, Long jornadaId, LocalDate fecha, int plazas) {
+        if (reservaId == null || jornadaId == null || fecha == null) {
             throw new IllegalArgumentException("Los datos del token QR son obligatorios");
         }
         String canonico = VERSION + SEPARADOR_PAYLOAD
                 + reservaId + SEPARADOR_PAYLOAD
-                + turnoId + SEPARADOR_PAYLOAD
+                + jornadaId + SEPARADOR_PAYLOAD
                 + fecha + SEPARADOR_PAYLOAD
                 + plazas;
         String payloadB64 = CODIFICADOR.encodeToString(canonico.getBytes(StandardCharsets.UTF_8));
@@ -81,13 +81,13 @@ public class QrTokenService {
 
         try {
             long reservaId = Long.parseLong(campos[1]);
-            long turnoId = Long.parseLong(campos[2]);
+            long jornadaId = Long.parseLong(campos[2]);
             LocalDate fecha = LocalDate.parse(campos[3]);
             int plazas = Integer.parseInt(campos[4]);
-            if (reservaId <= 0 || turnoId <= 0 || plazas < 1 || plazas > 4) {
+            if (reservaId <= 0 || jornadaId <= 0 || plazas < 1 || plazas > 4) {
                 throw new QrInvalidoException("El payload del token QR es inválido");
             }
-            return new QrPayload(reservaId, turnoId, fecha, plazas);
+            return new QrPayload(reservaId, jornadaId, fecha, plazas);
         } catch (NumberFormatException | DateTimeParseException ex) {
             throw new QrInvalidoException("El payload del token QR es inválido");
         }

@@ -2,8 +2,8 @@ package es.chapuzonbarrio.model;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -23,8 +23,8 @@ public class Reserva {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "turno_id", nullable = false)
-    private Turno turno;
+    @JoinColumn(name = "jornada_id", nullable = false)
+    private Jornada jornada;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "usuario_id")
@@ -69,13 +69,13 @@ public class Reserva {
     }
 
     public Reserva(
-            Turno turno,
+            Jornada jornada,
             Usuario usuario,
             Bono bono,
             OrigenReserva origen,
             ModalidadPago modalidadPago,
             int plazas) {
-        this.turno = turno;
+        this.jornada = jornada;
         this.usuario = usuario;
         this.bono = bono;
         this.origen = origen;
@@ -103,8 +103,8 @@ public class Reserva {
         return id;
     }
 
-    public Turno getTurno() {
-        return turno;
+    public Jornada getJornada() {
+        return jornada;
     }
 
     public Usuario getUsuario() {

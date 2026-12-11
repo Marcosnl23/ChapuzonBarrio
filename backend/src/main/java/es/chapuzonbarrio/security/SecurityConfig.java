@@ -50,8 +50,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/me").authenticated()
-                        .requestMatchers(HttpMethod.GET, "/api/turnos").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/turnos/*").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/jornadas").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/jornadas/*").permitAll()
                         .requestMatchers("/api/vecino/**").hasRole("VECINO")
                         .requestMatchers("/api/taquillero/**").hasRole("TAQUILLERO")
                         .anyRequest().authenticated())

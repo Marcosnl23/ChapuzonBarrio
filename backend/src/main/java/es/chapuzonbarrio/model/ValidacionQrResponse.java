@@ -6,37 +6,35 @@ import java.time.LocalTime;
 
 public record ValidacionQrResponse(
         Long reservaId,
-        Long turnoId,
+        Long jornadaId,
         int plazas,
         EstadoReserva estado,
         Instant validadaEn,
         LocalDate fecha,
-        FranjaTurno franja,
         LocalTime horaInicio,
         LocalTime horaFin,
         String emailVecino) {
 
     public ValidacionQrResponse(
             Long reservaId,
-            Long turnoId,
+            Long jornadaId,
             int plazas,
             EstadoReserva estado,
             Instant validadaEn) {
-        this(reservaId, turnoId, plazas, estado, validadaEn, null, null, null, null, null);
+        this(reservaId, jornadaId, plazas, estado, validadaEn, null, null, null, null);
     }
 
     public static ValidacionQrResponse desde(Reserva reserva) {
-        Turno turno = reserva.getTurno();
+        Jornada jornada = reserva.getJornada();
         return new ValidacionQrResponse(
                 reserva.getId(),
-                turno.getId(),
+                jornada.getId(),
                 reserva.getPlazas(),
                 reserva.getEstado(),
                 reserva.getValidadaEn(),
-                turno.getFecha(),
-                turno.getFranja(),
-                turno.getHoraInicio(),
-                turno.getHoraFin(),
+                jornada.getFecha(),
+                jornada.getHoraInicio(),
+                jornada.getHoraFin(),
                 reserva.getUsuario() == null ? null : reserva.getUsuario().getEmail());
     }
 }

@@ -2,8 +2,8 @@ package es.chapuzonbarrio.model;
 
 import java.util.List;
 
-public record AsistentesTurnoResponse(
-        Long turnoId,
+public record AsistentesJornadaResponse(
+        Long jornadaId,
         int aforoMaximo,
         int plazasOcupadas,
         int plazasLibres,

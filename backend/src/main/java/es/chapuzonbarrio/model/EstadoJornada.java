@@ -1,6 +1,6 @@
 package es.chapuzonbarrio.model;
 
-public enum EstadoTurno {
+public enum EstadoJornada {
     ABIERTO,
     CERRADO
 }

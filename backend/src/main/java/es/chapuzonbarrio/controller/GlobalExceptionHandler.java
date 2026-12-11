@@ -3,18 +3,18 @@ package es.chapuzonbarrio.controller;
 import es.chapuzonbarrio.service.BonoCaducadoException;
 import es.chapuzonbarrio.service.BonoNoEncontradoException;
 import es.chapuzonbarrio.service.BonoNoPerteneceAlUsuarioException;
-import es.chapuzonbarrio.service.ConflictoAforoTurnoException;
+import es.chapuzonbarrio.service.ConflictoAforoJornadaException;
 import es.chapuzonbarrio.service.ConflictoBonoException;
 import es.chapuzonbarrio.service.ConflictoReservaException;
 import es.chapuzonbarrio.service.CredencialesInvalidasException;
 import es.chapuzonbarrio.service.EmailYaRegistradoException;
-import es.chapuzonbarrio.service.HorarioTurnoInvalidoException;
+import es.chapuzonbarrio.service.HorarioJornadaInvalidoException;
+import es.chapuzonbarrio.service.JornadaDuplicadaException;
+import es.chapuzonbarrio.service.JornadaNoEncontradaException;
 import es.chapuzonbarrio.service.QrInvalidoException;
 import es.chapuzonbarrio.service.ReservaNoEncontradaException;
 import es.chapuzonbarrio.service.ReservaNoPerteneceAlUsuarioException;
 import es.chapuzonbarrio.service.SaldoBonoInsuficienteException;
-import es.chapuzonbarrio.service.TurnoDuplicadoException;
-import es.chapuzonbarrio.service.TurnoNoEncontradoException;
 import es.chapuzonbarrio.service.UsuarioBonoNoEncontradoException;
 import jakarta.validation.ConstraintViolationException;
 import java.util.Map;
@@ -79,7 +79,7 @@ public class GlobalExceptionHandler {
         return error(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 
-    @ExceptionHandler({HorarioTurnoInvalidoException.class, QrInvalidoException.class})
+    @ExceptionHandler({HorarioJornadaInvalidoException.class, QrInvalidoException.class})
     public ResponseEntity<Map<String, String>> handleSolicitudInvalida(RuntimeException ex) {
         return error(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
@@ -94,7 +94,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler({
             ReservaNoEncontradaException.class,
-            TurnoNoEncontradoException.class,
+            JornadaNoEncontradaException.class,
             BonoNoEncontradoException.class,
             UsuarioBonoNoEncontradoException.class
     })
@@ -104,11 +104,11 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler({
             ConflictoReservaException.class,
-            ConflictoAforoTurnoException.class,
+            ConflictoAforoJornadaException.class,
             BonoCaducadoException.class,
             SaldoBonoInsuficienteException.class,
             ConflictoBonoException.class,
-            TurnoDuplicadoException.class
+            JornadaDuplicadaException.class
     })
     public ResponseEntity<Map<String, String>> handleConflicto(RuntimeException ex) {
         return error(HttpStatus.CONFLICT, ex.getMessage());
@@ -131,9 +131,9 @@ public class GlobalExceptionHandler {
                 || ruta.startsWith("/api/taquillero/bonos")) {
             return "Conflicto de concurrencia o integridad en el bono";
         }
-        if (ruta.startsWith("/api/turnos")
-                || ruta.startsWith("/api/taquillero/turnos")) {
-            return "Conflicto de concurrencia o integridad en el turno";
+        if (ruta.startsWith("/api/jornadas")
+                || ruta.startsWith("/api/taquillero/jornadas")) {
+            return "Conflicto de concurrencia o integridad en la jornada";
         }
         if (ruta.startsWith("/api/reservas")
                 || ruta.startsWith("/api/taquillero/reservas")

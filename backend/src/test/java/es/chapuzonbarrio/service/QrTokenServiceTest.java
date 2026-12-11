@@ -43,7 +43,7 @@ class QrTokenServiceTest {
         QrPayload payload = qrTokenService.validar(token);
 
         assertThat(payload.reservaId()).isEqualTo(5L);
-        assertThat(payload.turnoId()).isEqualTo(7L);
+        assertThat(payload.jornadaId()).isEqualTo(7L);
         assertThat(payload.fecha()).isEqualTo(FECHA);
         assertThat(payload.plazas()).isEqualTo(3);
     }

@@ -10,7 +10,7 @@ import static org.mockito.Mockito.when;
 
 import es.chapuzonbarrio.repository.BonoRepository;
 import es.chapuzonbarrio.repository.ReservaRepository;
-import es.chapuzonbarrio.repository.TurnoRepository;
+import es.chapuzonbarrio.repository.JornadaRepository;
 import es.chapuzonbarrio.repository.UsuarioRepository;
 import java.time.Clock;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -94,9 +94,9 @@ class ReintentoOptimistaExecutorTest {
         try (var ctx = new AnnotationConfigApplicationContext()) {
             ctx.registerBean(ReservaRepository.class, () -> mock(ReservaRepository.class));
             ctx.registerBean(UsuarioRepository.class, () -> mock(UsuarioRepository.class));
-            ctx.registerBean(TurnoRepository.class, () -> mock(TurnoRepository.class));
+            ctx.registerBean(JornadaRepository.class, () -> mock(JornadaRepository.class));
             ctx.registerBean(BonoRepository.class, () -> mock(BonoRepository.class));
-            ctx.registerBean(TurnoService.class, () -> mock(TurnoService.class));
+            ctx.registerBean(JornadaService.class, () -> mock(JornadaService.class));
             ctx.registerBean(BonoService.class, () -> mock(BonoService.class));
             ctx.registerBean(QrTokenService.class, () -> mock(QrTokenService.class));
             ctx.registerBean(

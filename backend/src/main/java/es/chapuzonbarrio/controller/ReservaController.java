@@ -1,6 +1,6 @@
 package es.chapuzonbarrio.controller;
 
-import es.chapuzonbarrio.model.AsistentesTurnoResponse;
+import es.chapuzonbarrio.model.AsistentesJornadaResponse;
 import es.chapuzonbarrio.model.CancelacionReservaResponse;
 import es.chapuzonbarrio.model.CrearReservaVecinoRequest;
 import es.chapuzonbarrio.model.CrearVentaTaquillaRequest;
@@ -60,9 +60,9 @@ public class ReservaController {
         return reservaService.validarAcceso(request);
     }
 
-    @GetMapping("/api/taquillero/turnos/{id}/asistentes")
-    public AsistentesTurnoResponse asistentes(@PathVariable Long id) {
-        return reservaService.listarAsistentesTurno(id);
+    @GetMapping("/api/taquillero/jornadas/{id}/asistentes")
+    public AsistentesJornadaResponse asistentes(@PathVariable Long id) {
+        return reservaService.listarAsistentesJornada(id);
     }
 
     @PostMapping("/api/taquillero/reservas/{id}/validar-contingencia")

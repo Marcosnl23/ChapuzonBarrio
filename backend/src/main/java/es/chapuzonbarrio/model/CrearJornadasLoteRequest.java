@@ -5,9 +5,9 @@ import jakarta.validation.constraints.Positive;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
-public record CrearTurnoRequest(
-        @NotNull LocalDate fecha,
-        @NotNull FranjaTurno franja,
+public record CrearJornadasLoteRequest(
+        @NotNull LocalDate fechaDesde,
+        @NotNull LocalDate fechaHasta,
         @NotNull @Positive Integer aforoMaximo,
         LocalTime horaInicio,
         LocalTime horaFin) {

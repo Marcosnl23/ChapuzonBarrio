@@ -2,8 +2,8 @@ package es.chapuzonbarrio.model;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -14,8 +14,8 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 
 @Entity
-@Table(name = "turnos")
-public class Turno {
+@Table(name = "jornadas")
+public class Jornada {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -23,10 +23,6 @@ public class Turno {
 
     @Column(nullable = false)
     private LocalDate fecha;
-
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 16)
-    private FranjaTurno franja;
 
     @Column(name = "hora_inicio", nullable = false)
     private LocalTime horaInicio;
@@ -42,7 +38,7 @@ public class Turno {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 16)
-    private EstadoTurno estado = EstadoTurno.ABIERTO;
+    private EstadoJornada estado = EstadoJornada.ABIERTO;
 
     @Version
     @Column(nullable = false)
@@ -51,22 +47,20 @@ public class Turno {
     @Column(name = "creado_en", nullable = false, updatable = false)
     private Instant creadoEn;
 
-    protected Turno() {
+    protected Jornada() {
     }
 
-    public Turno(
+    public Jornada(
             LocalDate fecha,
-            FranjaTurno franja,
             LocalTime horaInicio,
             LocalTime horaFin,
             int aforoMaximo) {
         this.fecha = fecha;
-        this.franja = franja;
         this.horaInicio = horaInicio;
         this.horaFin = horaFin;
         this.aforoMaximo = aforoMaximo;
         this.plazasOcupadas = 0;
-        this.estado = EstadoTurno.ABIERTO;
+        this.estado = EstadoJornada.ABIERTO;
         this.creadoEn = Instant.now();
     }
 
@@ -74,7 +68,7 @@ public class Turno {
         this.aforoMaximo = aforoMaximo;
     }
 
-    public void cambiarEstado(EstadoTurno estado) {
+    public void cambiarEstado(EstadoJornada estado) {
         this.estado = estado;
     }
 
@@ -98,10 +92,6 @@ public class Turno {
         return fecha;
     }
 
-    public FranjaTurno getFranja() {
-        return franja;
-    }
-
     public LocalTime getHoraInicio() {
         return horaInicio;
     }
@@ -118,7 +108,7 @@ public class Turno {
         return plazasOcupadas;
     }
 
-    public EstadoTurno getEstado() {
+    public EstadoJornada getEstado() {
         return estado;
     }
 
