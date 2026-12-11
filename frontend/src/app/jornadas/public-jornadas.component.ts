@@ -89,7 +89,7 @@ function formatearDiaMes(fechaIso: string): string {
           <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div class="flex flex-wrap items-center gap-2.5">
               <ui-badge
-                [tone]="hoyItem.estado === 'ABIERTO' && hoyItem.plazasLibres > 0 ? 'success' : 'neutral'"
+                [tone]="hoyItem.estado === 'ABIERTO' && hoyItem.plazasLibres > 0 ? 'open' : 'neutral'"
                 [dot]="true"
               >
                 {{ hoyItem.estado === 'ABIERTO' && hoyItem.plazasLibres > 0 ? 'Hoy abierta' : hoyItem.estado === 'CERRADO' ? 'Hoy cerrada' : 'Hoy completa' }}
