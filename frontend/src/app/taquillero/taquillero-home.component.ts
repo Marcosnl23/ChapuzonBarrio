@@ -43,13 +43,13 @@ function formatearFechaHoy(): string {
     TaquilleroBonosTabComponent,
   ],
   template: `
-    <div class="grid min-w-0 gap-6">
+    <div class="grid min-w-0 gap-5">
       <header
-        class="grid min-w-0 gap-5 rounded-[20px] border border-transparent bg-[var(--surface)] p-5 shadow-[var(--shadow-card)] sm:p-6"
+        class="grid min-w-0 gap-3.5 rounded-[18px] border border-[var(--border)] bg-[var(--surface)] px-5 py-4 shadow-[var(--shadow-card)] sm:px-6 sm:py-4"
         aria-labelledby="taquillero-titulo"
       >
-        <div class="flex flex-wrap items-start justify-between gap-4">
-          <div class="grid gap-1.5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="grid gap-1">
             <div class="flex flex-wrap items-center gap-2.5">
               <ui-badge tone="info" [dot]="true">Taquilla municipal</ui-badge>
               <span
@@ -68,13 +68,10 @@ function formatearFechaHoy(): string {
 
             <h1
               id="taquillero-titulo"
-              class="text-[24px] font-bold tracking-[-0.025em] text-[var(--ink)] sm:text-[28px]"
+              class="text-[22px] font-bold tracking-[-0.025em] text-[var(--ink)] sm:text-[24px]"
             >
               Panel de taquilla
             </h1>
-            <p class="hidden text-[15px] text-[var(--ink-muted)] sm:block">
-              Control operativo de jornadas, venta presencial, validación de pases QR y emisión de bonos.
-            </p>
           </div>
 
           <div class="flex flex-wrap items-center gap-3">

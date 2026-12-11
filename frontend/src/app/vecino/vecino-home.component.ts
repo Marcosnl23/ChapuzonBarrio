@@ -83,8 +83,13 @@ function normalizarTab(valor: string | null): VecinoTabId {
       @if (tabActiva() === 'jornadas') {
         <section class="grid gap-4 sm:gap-5" aria-labelledby="vecino-jornadas-titulo">
           @if (proximaReservaActiva(); as proxima) {
-            <ui-card padding="md" radius="xl" data-testid="acceso-rapido-qr">
-              <div class="flex items-center justify-between gap-3">
+            <ui-card
+              padding="md"
+              radius="xl"
+              class="block rounded-[20px] ring-1 ring-[var(--primary)]/20"
+              data-testid="acceso-rapido-qr"
+            >
+              <div class="flex items-center justify-between gap-3 rounded-[14px] bg-[var(--primary-soft)]/35 p-1">
                 <div class="flex min-w-0 items-center gap-3">
                   <span
                     class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--primary-soft)] text-[var(--primary)]"

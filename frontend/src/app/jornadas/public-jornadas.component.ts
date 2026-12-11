@@ -6,7 +6,7 @@ import { AuthService } from '../auth/auth.service';
 import { extraerMensajeError } from '../shared/api-error.util';
 import { JornadaCardComponent } from '../shared/patterns/jornada-card.component';
 import { QuickFilterStripComponent } from '../shared/patterns/quick-filter-strip.component';
-import { AlertComponent, ButtonDirective, CardComponent, SkeletonComponent } from '../shared/ui';
+import { AlertComponent, BadgeComponent, ButtonDirective, CardComponent, SkeletonComponent } from '../shared/ui';
 import { JornadaResponse, formatearFechaIso, sumarDias } from './jornadas.models';
 import { JornadasService } from './jornadas.service';
 
@@ -41,6 +41,7 @@ function formatearDiaMes(fechaIso: string): string {
     QuickFilterStripComponent,
     JornadaCardComponent,
     AlertComponent,
+    BadgeComponent,
     ButtonDirective,
     CardComponent,
     SkeletonComponent,
@@ -77,6 +78,46 @@ function formatearDiaMes(fechaIso: string): string {
           </p>
         }
       </div>
+
+      @if (!cargando() && !error() && jornadaHoy(); as hoyItem) {
+        <ui-card
+          padding="md"
+          radius="xl"
+          class="mb-5 block rounded-[20px] ring-1 ring-[var(--primary)]/15"
+          data-testid="resumen-jornada-hoy"
+        >
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <ui-badge
+                [tone]="hoyItem.estado === 'ABIERTO' && hoyItem.plazasLibres > 0 ? 'success' : 'neutral'"
+                [dot]="true"
+              >
+                {{ hoyItem.estado === 'ABIERTO' && hoyItem.plazasLibres > 0 ? 'Hoy abierta' : hoyItem.estado === 'CERRADO' ? 'Hoy cerrada' : 'Hoy completa' }}
+              </ui-badge>
+              <span class="tabular-nums text-[0.9375rem] font-semibold text-[var(--ink)]">
+                {{ hoyItem.horaInicio.slice(0, 5) }}–{{ hoyItem.horaFin.slice(0, 5) }}
+              </span>
+              <span class="tabular-nums text-[0.875rem] text-[var(--ink-muted)]">
+                · {{ hoyItem.plazasLibres }} {{ hoyItem.plazasLibres === 1 ? 'plaza libre' : 'plazas libres' }}
+              </span>
+            </div>
+
+            @if (hoyItem.estado === 'ABIERTO' && hoyItem.plazasLibres > 0) {
+              <button
+                type="button"
+                uiButton
+                variant="primary"
+                size="sm"
+                class="shrink-0"
+                data-testid="btn-reservar-hoy"
+                (click)="seleccionarJornada(hoyItem)"
+              >
+                Reservar hoy
+              </button>
+            }
+          </div>
+        </ui-card>
+      }
 
       <app-quick-filter-strip
         class="mb-6 block"
@@ -217,6 +258,10 @@ export class PublicJornadasComponent implements OnInit {
   readonly jornadas = signal<JornadaResponse[]>([]);
   readonly cargando = signal<boolean>(true);
   readonly error = signal<string | null>(null);
+
+  readonly jornadaHoy = computed(() => {
+    return this.jornadas().find((j) => j.fecha === this.hoy) ?? null;
+  });
 
   readonly jornadasFiltradas = computed(() => {
     const filtrarPlazas = this.soloConPlazas();

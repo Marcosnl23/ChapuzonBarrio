@@ -44,7 +44,7 @@ import { BadgeComponent, ButtonDirective } from '../ui';
 
         <div class="flex min-w-0 items-center gap-1.5 sm:gap-2">
           @if (rol() === 'VECINO') {
-            <div class="hidden items-center gap-1 md:flex" role="group" aria-label="Accesos de vecino">
+            <div class="hidden" role="group" aria-label="Accesos de vecino">
               <a
                 [routerLink]="['/vecino']"
                 [queryParams]="{ tab: 'jornadas' }"
@@ -136,7 +136,7 @@ import { BadgeComponent, ButtonDirective } from '../ui';
               <span class="hidden lg:inline">Cerrar sesión</span>
             </button>
           } @else if (rol() === 'TAQUILLERO') {
-            <div class="hidden items-center gap-1 md:flex" role="group" aria-label="Accesos de taquilla">
+            <div class="hidden" role="group" aria-label="Accesos de taquilla">
               <a
                 [routerLink]="['/taquillero']"
                 [queryParams]="{ tab: 'jornadas' }"

@@ -35,7 +35,7 @@ function esRutaAuth(url: string): boolean {
       @if (!esVistaAuth()) {
         <footer
           [class]="
-            'border-t border-[var(--border)] bg-[var(--surface)] px-4 py-4 text-center text-[13px] text-[var(--ink-muted)]' +
+            'border-t border-[var(--border)] bg-transparent px-4 py-3.5 text-center text-[12px] text-[var(--ink-muted)]/80' +
             (mostrarBottomNav() ? ' mb-[60px] md:mb-0' : '')
           "
         >

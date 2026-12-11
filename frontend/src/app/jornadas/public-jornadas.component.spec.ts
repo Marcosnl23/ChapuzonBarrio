@@ -296,4 +296,25 @@ describe('PublicJornadasComponent', () => {
     expect(strip.querySelectorAll('button').length).toBe(3);
     expect(contenedorPrincipal.children.length).toBe(2);
   });
+
+  it('deberia_mostrar_resumen_de_hoy_cuando_existe_jornada_actual', () => {
+    configurar();
+    const hoy = fixture.componentInstance.hoy;
+    const req = http.expectOne((r) => r.url === '/api/jornadas');
+    req.flush([{ ...JORNADA_ABIERTA, id: 99, fecha: hoy, plazasLibres: 42 }]);
+    fixture.detectChanges();
+
+    const resumen = fixture.nativeElement.querySelector<HTMLElement>('[data-testid="resumen-jornada-hoy"]');
+    expect(resumen).not.toBeNull();
+    expect(resumen?.textContent).toContain('Hoy abierta');
+    expect(resumen?.textContent).toContain('42 plazas libres');
+
+    const navegar = vi.spyOn(router, 'navigate');
+    const btnHoy = resumen!.querySelector<HTMLButtonElement>('[data-testid="btn-reservar-hoy"]')!;
+    btnHoy.click();
+
+    expect(navegar).toHaveBeenCalledWith(['/login'], {
+      queryParams: { returnUrl: `/vecino/jornadas/99?fecha=${hoy}` },
+    });
+  });
 });

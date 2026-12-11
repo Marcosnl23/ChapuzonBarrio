@@ -39,8 +39,9 @@ function parsearFechaLocal(fechaIso: string): Date {
       [interactive]="puedeSeleccionar()"
       padding="sm"
       radius="xl"
-      class="group h-full"
+      class="group block h-full transition-transform duration-150 ease-out"
       [class.cursor-pointer]="puedeSeleccionar()"
+      [class.hover:-translate-y-0.5]="puedeSeleccionar()"
       (click)="onSeleccionar()"
     >
       <article class="flex h-full flex-col">
