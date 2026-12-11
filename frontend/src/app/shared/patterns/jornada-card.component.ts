@@ -1,13 +1,20 @@
-import { Component, computed, input, output, signal } from '@angular/core';
-import { Clock, LucideAngularModule, Users } from 'lucide-angular';
+import { Component, computed, input, output } from '@angular/core';
+import { Clock, LucideAngularModule } from 'lucide-angular';
 import { JornadaResponse } from '../../jornadas/jornadas.models';
-import { fotoPrincipalJornada } from '../jornada-foto.util';
 import { AforoBarComponent, BadgeComponent, ButtonDirective, CardComponent, UiBadgeTone } from '../ui';
 
 const FORMATO_FECHA_CARD = new Intl.DateTimeFormat('es-ES', {
   weekday: 'long',
   day: 'numeric',
   month: 'long',
+});
+
+const FORMATO_DIA_SEMANA = new Intl.DateTimeFormat('es-ES', {
+  weekday: 'long',
+});
+
+const FORMATO_MES_CORTO = new Intl.DateTimeFormat('es-ES', {
+  month: 'short',
 });
 
 interface EstadoVisualJornada {
@@ -37,86 +44,84 @@ function parsearFechaLocal(fechaIso: string): Date {
   template: `
     <ui-card
       [interactive]="puedeSeleccionar()"
-      padding="sm"
+      padding="md"
       radius="xl"
       class="group block h-full transition-transform duration-150 ease-out"
       [class.cursor-pointer]="puedeSeleccionar()"
       [class.hover:-translate-y-0.5]="puedeSeleccionar()"
       (click)="onSeleccionar()"
     >
-      <article class="flex h-full flex-col">
-        <div class="relative h-32 w-full overflow-hidden rounded-[12px] bg-gradient-to-br from-[#0B5D73] to-[#1D8AA4] img-outline sm:h-auto sm:aspect-[16/10]">
-          @if (!fotoOculta()) {
-            <img
-              [src]="foto().src"
-              [alt]="foto().alt"
-              loading="lazy"
-              class="h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.025]"
-              (error)="fotoOculta.set(true)"
-            />
-          }
+      <article class="flex h-full flex-col gap-4" [attr.aria-label]="titulo()">
+        <header class="flex items-start justify-between gap-3">
+          <div class="flex items-center gap-3.5 min-w-0">
+            <div
+              [class]="clasesCalendario()"
+              aria-hidden="true"
+            >
+              <span class="text-[1.25rem] font-extrabold leading-none tracking-[-0.02em]">
+                {{ diaNumero() }}
+              </span>
+              <span class="mt-0.5 text-[0.6875rem] font-bold uppercase tracking-[0.06em]">
+                {{ mesCorto() }}
+              </span>
+            </div>
+
+            <div class="min-w-0">
+              <h3 class="truncate text-[1.0625rem] font-bold leading-[1.25] tracking-[-0.015em] text-[var(--ink)]">
+                {{ diaSemana() }}
+              </h3>
+              <p class="sr-only">{{ titulo() }}</p>
+              <p class="mt-1 flex items-center gap-1.5 text-[0.875rem] text-[var(--ink-muted)]">
+                <lucide-icon
+                  [img]="iconoClock"
+                  [size]="14"
+                  [strokeWidth]="1.75"
+                  [absoluteStrokeWidth]="true"
+                  aria-hidden="true"
+                  class="shrink-0 text-[var(--ink-muted)]"
+                />
+                <span class="tabular-nums">{{ horario() }}</span>
+              </p>
+            </div>
+          </div>
 
           <ui-badge
-            class="absolute left-3 top-3"
+            class="shrink-0"
             [tone]="estadoVisual().tone"
-            [overlay]="true"
             [dot]="true"
           >
             {{ estadoVisual().texto }}
           </ui-badge>
-        </div>
+        </header>
 
-        <div class="flex flex-1 flex-col gap-3 px-2.5 pb-2.5 pt-3.5">
-          <h3 class="text-[1.0625rem] font-bold leading-[1.3] tracking-[-0.015em] text-[var(--ink)]">
-            {{ titulo() }}
-          </h3>
+        <ui-aforo-bar
+          [ocupadas]="jornada().plazasOcupadas"
+          [maximo]="jornada().aforoMaximo"
+          [estado]="jornada().estado"
+        />
 
-          <ul class="grid gap-1.5 text-[0.9375rem] text-[var(--ink-muted)]">
-            <li class="flex items-center gap-2">
-              <lucide-icon
-                [img]="iconoClock"
-                [size]="16"
-                [strokeWidth]="1.5"
-                [absoluteStrokeWidth]="true"
-                aria-hidden="true"
-                class="shrink-0 text-[var(--ink-muted)]"
-              />
-              <span class="tabular-nums">{{ horario() }}</span>
-            </li>
-          </ul>
+        <div class="mt-auto flex items-center justify-between gap-3 border-t border-[var(--border)] pt-3.5">
+          <p class="text-[0.875rem] font-medium text-[var(--ink-muted)]">
+            @if (disponible()) {
+              <span>Jornada única</span>
+            } @else {
+              <span class="font-semibold">
+                {{ jornada().estado === 'CERRADO' ? 'Jornada cerrada' : 'Sin plazas libres' }}
+              </span>
+            }
+          </p>
 
-          <ui-aforo-bar
-            [ocupadas]="jornada().plazasOcupadas"
-            [maximo]="jornada().aforoMaximo"
-            [estado]="jornada().estado"
-          />
-
-          <div class="mt-auto flex items-center justify-between gap-3 border-t border-[var(--border)] pt-3">
-            <p class="tabular-nums text-[0.9375rem] font-bold text-[var(--ink)]">
-              @if (disponible()) {
-                <span>{{ jornada().plazasLibres }}</span>
-                <span class="ml-1 font-medium text-[var(--ink-muted)]">
-                  {{ jornada().plazasLibres === 1 ? 'plaza libre' : 'plazas libres' }}
-                </span>
-              } @else {
-                <span class="font-semibold text-[var(--ink-muted)]">
-                  {{ jornada().estado === 'CERRADO' ? 'Jornada cerrada' : 'Sin plazas libres' }}
-                </span>
-              }
-            </p>
-
-            <button
-              type="button"
-              uiButton
-              [variant]="disponible() ? 'primary' : 'secondary'"
-              size="md"
-              data-jornada-cta
-              [disabled]="!puedeSeleccionar()"
-              (click)="$event.stopPropagation(); onSeleccionar()"
-            >
-              {{ etiquetaBoton() }}
-            </button>
-          </div>
+          <button
+            type="button"
+            uiButton
+            [variant]="disponible() ? 'primary' : 'secondary'"
+            size="md"
+            data-jornada-cta
+            [disabled]="!puedeSeleccionar()"
+            (click)="$event.stopPropagation(); onSeleccionar()"
+          >
+            {{ etiquetaBoton() }}
+          </button>
         </div>
       </article>
     </ui-card>
@@ -130,18 +135,39 @@ export class JornadaCardComponent {
   readonly seleccionar = output<JornadaResponse>();
 
   readonly iconoClock = Clock;
-  readonly iconoUsers = Users;
 
-  readonly fotoOculta = signal(false);
-
-  readonly foto = computed(() => fotoPrincipalJornada(this.jornada().fecha));
+  private readonly fechaLocal = computed(() => parsearFechaLocal(this.jornada().fecha));
 
   readonly titulo = computed(() => {
-    const fecha = parsearFechaLocal(this.jornada().fecha);
+    const fecha = this.fechaLocal();
     if (Number.isNaN(fecha.getTime())) {
       return 'Jornada';
     }
     return capitalizarPrimera(FORMATO_FECHA_CARD.format(fecha));
+  });
+
+  readonly diaSemana = computed(() => {
+    const fecha = this.fechaLocal();
+    if (Number.isNaN(fecha.getTime())) {
+      return 'Jornada';
+    }
+    return capitalizarPrimera(FORMATO_DIA_SEMANA.format(fecha));
+  });
+
+  readonly diaNumero = computed(() => {
+    const fecha = this.fechaLocal();
+    if (Number.isNaN(fecha.getTime())) {
+      return '--';
+    }
+    return String(fecha.getDate());
+  });
+
+  readonly mesCorto = computed(() => {
+    const fecha = this.fechaLocal();
+    if (Number.isNaN(fecha.getTime())) {
+      return '';
+    }
+    return FORMATO_MES_CORTO.format(fecha).replace(/\.$/, '').toUpperCase();
   });
 
   readonly horario = computed(
@@ -165,6 +191,12 @@ export class JornadaCardComponent {
 
   readonly disponible = computed(
     () => this.jornada().estado === 'ABIERTO' && this.jornada().plazasLibres > 0,
+  );
+
+  readonly clasesCalendario = computed(() =>
+    this.disponible()
+      ? 'flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-[14px] border border-[#0B5D73]/20 bg-[#0B5D73]/8 text-[#0B5D73] tabular-nums transition-colors'
+      : 'flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-[14px] border border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--ink-muted)] tabular-nums transition-colors',
   );
 
   readonly puedeSeleccionar = computed(

@@ -126,13 +126,30 @@ function normalizarTab(valor: string | null): VecinoTabId {
             (soloConPlazasChange)="soloConPlazas.set($event)"
           />
 
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <h2
-              id="vecino-jornadas-titulo"
-              class="text-[1.125rem] font-bold tracking-[-0.015em] tabular-nums text-[var(--ink)]"
-            >
-              Días disponibles · {{ rangoTitulo() }}
-            </h2>
+          <div
+            class="relative overflow-hidden rounded-[20px] bg-gradient-to-r from-[#0B5D73] to-[#1D8AA4] img-outline"
+            data-testid="banner-piscina-vecino"
+          >
+            <img
+              src="/images/pool-turno-manana.jpg"
+              alt="Piscina municipal iluminada al sol"
+              class="h-32 w-full object-cover object-center sm:h-40"
+            />
+            <div
+              class="absolute inset-0 bg-gradient-to-r from-[#063442]/85 via-[#063442]/55 to-transparent"
+              aria-hidden="true"
+            ></div>
+            <div class="absolute inset-0 flex flex-col justify-end p-5 sm:p-6">
+              <p class="text-[0.75rem] font-semibold uppercase tracking-[0.08em] text-white/80">
+                Piscina municipal · Jornada única
+              </p>
+              <h2
+                id="vecino-jornadas-titulo"
+                class="mt-1 text-[1.25rem] font-bold tracking-[-0.015em] tabular-nums text-white sm:text-[1.5rem]"
+              >
+                Días disponibles · {{ rangoTitulo() }}
+              </h2>
+            </div>
           </div>
 
           @if (cargandoJornadas()) {

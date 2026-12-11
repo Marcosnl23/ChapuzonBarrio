@@ -1,7 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { JornadaResponse } from '../../jornadas/jornadas.models';
-import { fotoPrincipalJornada } from '../jornada-foto.util';
 import { JornadaCardComponent } from './jornada-card.component';
 
 function crearJornada(parcial: Partial<JornadaResponse> = {}): JornadaResponse {
@@ -48,19 +47,21 @@ describe('JornadaCardComponent', () => {
   });
 
   it('deberia_mostrar_badge_abierto_titulo_de_fecha_y_emitir_seleccionar', () => {
-    const imagen = fixture.nativeElement.querySelector<HTMLImageElement>('img')!;
+    const imagen = fixture.nativeElement.querySelector<HTMLImageElement>('img');
     const badge = fixture.nativeElement.querySelector<HTMLElement>('ui-badge span[data-tone]')!;
     const boton = fixture.nativeElement.querySelector<HTMLButtonElement>('[data-jornada-cta]')!;
     const card = fixture.nativeElement.querySelector<HTMLElement>('[data-card]')!;
 
-    expect(card.dataset['padding']).toBe('sm');
+    expect(imagen).toBeNull();
+    expect(card.dataset['padding']).toBe('md');
     expect(card.dataset['radius']).toBe('xl');
-    expect(imagen.getAttribute('src')).toBe(fotoPrincipalJornada('2026-07-15').src);
     expect(badge.dataset['tone']).toBe('open');
     expect(badge.textContent?.trim()).toBe('Abierto');
-    expect(fixture.nativeElement.textContent).toContain('15 de julio');
+    expect(fixture.nativeElement.textContent).toContain('15');
+    expect(fixture.nativeElement.textContent).toContain('JUL');
+    expect(fixture.nativeElement.textContent).toContain('Miércoles');
     expect(fixture.nativeElement.textContent).toContain('10:00 – 20:30');
-    expect(fixture.nativeElement.textContent).toContain('60 plazas libres');
+    expect(fixture.nativeElement.textContent).toContain('60 de 100 plazas libres');
     expect(boton.disabled).toBe(false);
     expect(boton.textContent?.trim()).toBe('Reservar');
 
@@ -68,21 +69,15 @@ describe('JornadaCardComponent', () => {
     expect(fixture.componentInstance.ultimoSeleccionado()?.id).toBe(1);
   });
 
-  it('deberia_mantener_la_misma_foto_para_la_misma_fecha_y_rotar_al_cambiar_de_dia', () => {
-    const srcInicial = fixture.nativeElement
-      .querySelector<HTMLImageElement>('img')!
-      .getAttribute('src');
-
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector<HTMLImageElement>('img')!.getAttribute('src')).toBe(
-      srcInicial,
-    );
+  it('deberia_actualizar_el_bloque_de_calendario_al_cambiar_de_dia', () => {
+    expect(fixture.nativeElement.textContent).toContain('15');
+    expect(fixture.nativeElement.textContent).toContain('Miércoles');
 
     fixture.componentInstance.jornada.set(crearJornada({ fecha: '2026-07-16' }));
     fixture.detectChanges();
-    expect(
-      fixture.nativeElement.querySelector<HTMLImageElement>('img')!.getAttribute('src'),
-    ).toBe(fotoPrincipalJornada('2026-07-16').src);
+
+    expect(fixture.nativeElement.textContent).toContain('16');
+    expect(fixture.nativeElement.textContent).toContain('Jueves');
   });
 
   it('deberia_mostrar_badge_ultimas_plazas_cuando_queda_20_por_ciento_o_menos', () => {
