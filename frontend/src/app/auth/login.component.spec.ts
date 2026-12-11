@@ -139,7 +139,7 @@ describe('LoginComponent', () => {
   });
 
   it('deberia_respetar_returnUrl_compatible_con_el_rol_tras_login_exitoso', async () => {
-    configurar({ returnUrl: '/vecino/turnos/7?fecha=2026-07-15' });
+    configurar({ returnUrl: '/vecino/jornadas/7?fecha=2026-07-15' });
     const navegarPorUrl = vi.spyOn(router, 'navigateByUrl');
     rellenarFormulario('vecino@demo.es', 'Demo1234!');
 
@@ -148,11 +148,11 @@ describe('LoginComponent', () => {
     http.expectOne('/api/auth/login').flush({ token: 'jwt-vecino', usuario: USUARIO_VECINO });
     await fixture.whenStable();
 
-    expect(navegarPorUrl).toHaveBeenCalledWith('/vecino/turnos/7?fecha=2026-07-15');
+    expect(navegarPorUrl).toHaveBeenCalledWith('/vecino/jornadas/7?fecha=2026-07-15');
   });
 
   it('deberia_ignorar_returnUrl_incompatible_con_el_rol_y_redirigir_a_su_panel', async () => {
-    configurar({ returnUrl: '/vecino/turnos/7?fecha=2026-07-15' });
+    configurar({ returnUrl: '/vecino/jornadas/7?fecha=2026-07-15' });
     const navegar = vi.spyOn(router, 'navigate');
     const navegarPorUrl = vi.spyOn(router, 'navigateByUrl');
     rellenarFormulario('taquillero@demo.es', 'Demo1234!');
@@ -162,20 +162,20 @@ describe('LoginComponent', () => {
     http.expectOne('/api/auth/login').flush({ token: 'jwt-taquillero', usuario: USUARIO_TAQUILLERO });
     await fixture.whenStable();
 
-    expect(navegarPorUrl).not.toHaveBeenCalledWith('/vecino/turnos/7?fecha=2026-07-15');
+    expect(navegarPorUrl).not.toHaveBeenCalledWith('/vecino/jornadas/7?fecha=2026-07-15');
     expect(navegar).toHaveBeenCalledWith(['/taquillero']);
   });
 
   it('deberia_renderizar_split_card_con_radios_concentricos_sin_oauth_ni_checkbox_legal', () => {
     const tarjeta = fixture.nativeElement.querySelector<HTMLElement>('section[aria-labelledby="login-titulo"]')!;
     const fotoPanel = tarjeta.querySelector<HTMLElement>('.img-outline')!;
-    const enlaceTurnos = fixture.nativeElement.querySelector<HTMLAnchorElement>('a[href="/turnos"]');
+    const enlaceJornadas = fixture.nativeElement.querySelector<HTMLAnchorElement>('a[href="/jornadas"]');
 
     expect(tarjeta.classList.contains('rounded-[28px]')).toBe(true);
     expect(tarjeta.classList.contains('p-3')).toBe(true);
     expect(fotoPanel.classList.contains('rounded-[16px]')).toBe(true);
     expect(fixture.nativeElement.querySelector('input[type="checkbox"]')).toBeNull();
     expect(fixture.nativeElement.textContent).not.toMatch(/google/i);
-    expect(enlaceTurnos).not.toBeNull();
+    expect(enlaceJornadas).not.toBeNull();
   });
 });

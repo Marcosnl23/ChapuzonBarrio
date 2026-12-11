@@ -4,29 +4,28 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import es.chapuzonbarrio.model.ActualizarEstadoRequest;
-import es.chapuzonbarrio.model.AsistentesTurnoResponse;
+import es.chapuzonbarrio.model.AsistentesJornadaResponse;
 import es.chapuzonbarrio.model.AuthResponse;
 import es.chapuzonbarrio.model.BonoResponse;
 import es.chapuzonbarrio.model.CancelacionReservaResponse;
 import es.chapuzonbarrio.model.ComprarBonoRequest;
+import es.chapuzonbarrio.model.CrearJornadaRequest;
 import es.chapuzonbarrio.model.CrearReservaVecinoRequest;
-import es.chapuzonbarrio.model.CrearTurnoRequest;
 import es.chapuzonbarrio.model.CrearVentaTaquillaRequest;
+import es.chapuzonbarrio.model.EstadoJornada;
 import es.chapuzonbarrio.model.EstadoReserva;
-import es.chapuzonbarrio.model.EstadoTurno;
-import es.chapuzonbarrio.model.FranjaTurno;
+import es.chapuzonbarrio.model.JornadaResponse;
 import es.chapuzonbarrio.model.LoginRequest;
 import es.chapuzonbarrio.model.ModalidadPago;
 import es.chapuzonbarrio.model.OrigenReserva;
 import es.chapuzonbarrio.model.RegisterRequest;
 import es.chapuzonbarrio.model.ReservaResponse;
 import es.chapuzonbarrio.model.TipoBono;
-import es.chapuzonbarrio.model.TurnoResponse;
 import es.chapuzonbarrio.model.ValidacionQrResponse;
 import es.chapuzonbarrio.model.ValidarQrRequest;
 import es.chapuzonbarrio.service.BonoCaducadoException;
 import es.chapuzonbarrio.service.BonoService;
-import es.chapuzonbarrio.service.ConflictoAforoTurnoException;
+import es.chapuzonbarrio.service.ConflictoAforoJornadaException;
 import es.chapuzonbarrio.service.ConflictoReservaException;
 import es.chapuzonbarrio.service.ReservaService;
 import es.chapuzonbarrio.service.SaldoBonoInsuficienteException;
@@ -35,12 +34,12 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.Executors;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
-import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -105,9 +104,9 @@ class ReservaIT {
     }
 
     @Test
-    void deberia_aplicar_migracion_v4_con_rls_indices_y_checks_sql() {
+    void deberia_aplicar_migracion_v5_con_rls_indices_y_checks_sql() {
         Integer migracion = jdbcTemplate.queryForObject(
-                "SELECT count(*) FROM flyway_schema_history WHERE version = '4' AND success",
+                "SELECT count(*) FROM flyway_schema_history WHERE version = '5' AND success",
                 Integer.class);
         assertThat(migracion).isEqualTo(1);
 
@@ -115,9 +114,13 @@ class ReservaIT {
                 "SELECT relrowsecurity FROM pg_class WHERE relname = 'reservas'", Boolean.class);
         assertThat(rls).isTrue();
 
+        Boolean rlsJornadas = jdbcTemplate.queryForObject(
+                "SELECT relrowsecurity FROM pg_class WHERE relname = 'jornadas'", Boolean.class);
+        assertThat(rlsJornadas).isTrue();
+
         for (String indice : List.of(
-                "reservas_vecino_turno_activa_uidx",
-                "reservas_turno_id_idx",
+                "reservas_vecino_jornada_activa_uidx",
+                "reservas_jornada_id_idx",
                 "reservas_bono_id_idx",
                 "reservas_usuario_creado_idx")) {
             Integer existe = jdbcTemplate.queryForObject(
@@ -127,46 +130,46 @@ class ReservaIT {
         }
 
         String tokenTaquillero = tokenTaquillero();
-        Long turnoId = crearTurno(tokenTaquillero,
-                LocalDate.of(2026, 7, 20), FranjaTurno.MANANA, 10).id();
+        Long jornadaId = crearJornada(tokenTaquillero,
+                LocalDate.of(2026, 7, 20), 10).id();
 
         assertThatThrownBy(() -> jdbcTemplate.update(
-                "INSERT INTO reservas (turno_id, origen, modalidad_pago, plazas) "
-                        + "VALUES (?, 'TAQUILLA', 'PAGADO_TAQUILLA', 0)", turnoId))
+                "INSERT INTO reservas (jornada_id, origen, modalidad_pago, plazas) "
+                        + "VALUES (?, 'TAQUILLA', 'PAGADO_TAQUILLA', 0)", jornadaId))
                 .isInstanceOf(DataAccessException.class);
 
         assertThatThrownBy(() -> jdbcTemplate.update(
-                "INSERT INTO reservas (turno_id, origen, modalidad_pago, plazas) "
-                        + "VALUES (?, 'TAQUILLA', 'PAGADO_TAQUILLA', 5)", turnoId))
+                "INSERT INTO reservas (jornada_id, origen, modalidad_pago, plazas) "
+                        + "VALUES (?, 'TAQUILLA', 'PAGADO_TAQUILLA', 5)", jornadaId))
                 .isInstanceOf(DataAccessException.class);
 
         assertThatThrownBy(() -> jdbcTemplate.update(
-                "INSERT INTO reservas (turno_id, origen, modalidad_pago, plazas) "
-                        + "VALUES (?, 'VECINO', 'PAGADO_TAQUILLA', 2)", turnoId))
+                "INSERT INTO reservas (jornada_id, origen, modalidad_pago, plazas) "
+                        + "VALUES (?, 'VECINO', 'PAGADO_TAQUILLA', 2)", jornadaId))
                 .isInstanceOf(DataAccessException.class);
 
         AuthResponse vecino = registrarVecino("reservas-checks@demo.es");
         Long usuarioId = vecino.usuario().id();
 
         assertThatThrownBy(() -> jdbcTemplate.update(
-                "INSERT INTO reservas (turno_id, usuario_id, origen, modalidad_pago, plazas) "
-                        + "VALUES (?, ?, 'VECINO', 'BONO', 2)", turnoId, usuarioId))
+                "INSERT INTO reservas (jornada_id, usuario_id, origen, modalidad_pago, plazas) "
+                        + "VALUES (?, ?, 'VECINO', 'BONO', 2)", jornadaId, usuarioId))
                 .isInstanceOf(DataAccessException.class);
 
         jdbcTemplate.update(
-                "INSERT INTO reservas (turno_id, usuario_id, origen, modalidad_pago, plazas) "
-                        + "VALUES (?, ?, 'VECINO', 'PAGADO_TAQUILLA', 2)", turnoId, usuarioId);
+                "INSERT INTO reservas (jornada_id, usuario_id, origen, modalidad_pago, plazas) "
+                        + "VALUES (?, ?, 'VECINO', 'PAGADO_TAQUILLA', 2)", jornadaId, usuarioId);
         assertThatThrownBy(() -> jdbcTemplate.update(
-                "INSERT INTO reservas (turno_id, usuario_id, origen, modalidad_pago, plazas) "
-                        + "VALUES (?, ?, 'VECINO', 'PAGADO_TAQUILLA', 1)", turnoId, usuarioId))
+                "INSERT INTO reservas (jornada_id, usuario_id, origen, modalidad_pago, plazas) "
+                        + "VALUES (?, ?, 'VECINO', 'PAGADO_TAQUILLA', 1)", jornadaId, usuarioId))
                 .isInstanceOf(DataAccessException.class);
     }
 
     @Test
     void deberia_hacer_rollback_atomico_de_la_ocupacion_si_falla_el_bono() {
         String tokenTaquillero = tokenTaquillero();
-        TurnoResponse turno = crearTurno(tokenTaquillero,
-                LocalDate.of(2026, 7, 21), FranjaTurno.MANANA, 10);
+        JornadaResponse jornada = crearJornada(tokenTaquillero,
+                LocalDate.of(2026, 7, 21), 10);
         String email = "reservas-rollback@demo.es";
         AuthResponse vecino = registrarVecino(email);
 
@@ -174,12 +177,12 @@ class ReservaIT {
         bonoService.consumirUsos(bono.id(), vecino.usuario().id(), 9);
 
         assertThatThrownBy(() -> reservaService.reservarVecino(
-                email, new CrearReservaVecinoRequest(turno.id(), 3, bono.id())))
+                email, new CrearReservaVecinoRequest(jornada.id(), 3, bono.id())))
                 .isInstanceOf(SaldoBonoInsuficienteException.class);
 
-        assertThat(plazasOcupadas(turno.id())).isZero();
+        assertThat(plazasOcupadas(jornada.id())).isZero();
         assertThat(usosRestantes(bono.id())).isEqualTo(1);
-        assertThat(contarReservas(turno.id())).isZero();
+        assertThat(contarReservas(jornada.id())).isZero();
 
         BonoResponse caducado = comprarBono(vecino.token(), TipoBono.DIEZ_BANOS);
         jdbcTemplate.update(
@@ -187,34 +190,35 @@ class ReservaIT {
                 HOY.minusDays(91), HOY.minusDays(1), caducado.id());
 
         assertThatThrownBy(() -> reservaService.reservarVecino(
-                email, new CrearReservaVecinoRequest(turno.id(), 1, caducado.id())))
+                email, new CrearReservaVecinoRequest(jornada.id(), 1, caducado.id())))
                 .isInstanceOf(BonoCaducadoException.class);
 
-        assertThat(plazasOcupadas(turno.id())).isZero();
-        assertThat(contarReservas(turno.id())).isZero();
+        assertThat(plazasOcupadas(jornada.id())).isZero();
+        assertThat(contarReservas(jornada.id())).isZero();
     }
 
     @Test
     void deberia_completar_flujo_http_de_reserva_venta_validacion_y_cancelacion() {
         String tokenTaquillero = tokenTaquillero();
-        LocalDate fecha = HOY;
-        TurnoResponse manana = crearTurno(tokenTaquillero, fecha, FranjaTurno.MANANA, 50);
-        TurnoResponse tarde = crearTurno(tokenTaquillero, fecha, FranjaTurno.TARDE, 50);
+        JornadaResponse jornadaHoy = crearJornada(tokenTaquillero, HOY, 50);
+        JornadaResponse jornadaSiguiente = crearJornada(
+                tokenTaquillero, HOY.plusDays(1), 50);
 
         String email = "reservas-flujo@demo.es";
         AuthResponse vecino = registrarVecino(email);
         BonoResponse bono = comprarBono(vecino.token(), TipoBono.DIEZ_BANOS);
 
         ReservaResponse reserva = reservar(vecino.token(),
-                new CrearReservaVecinoRequest(manana.id(), 3, bono.id()));
+                new CrearReservaVecinoRequest(jornadaHoy.id(), 3, bono.id()));
         assertThat(reserva.estado()).isEqualTo(EstadoReserva.ACTIVA);
         assertThat(reserva.modalidadPago()).isEqualTo(ModalidadPago.BONO);
         assertThat(reserva.plazas()).isEqualTo(3);
         assertThat(reserva.tokenQr()).isNotBlank();
+        assertThat(reserva.jornadaId()).isEqualTo(jornadaHoy.id());
 
         ResponseEntity<String> segunda = restTemplate.exchange(
                 "/api/vecino/reservas", HttpMethod.POST,
-                new HttpEntity<>(new CrearReservaVecinoRequest(manana.id(), 1, null),
+                new HttpEntity<>(new CrearReservaVecinoRequest(jornadaHoy.id(), 1, null),
                         cabeceras(vecino.token())),
                 String.class);
         assertThat(segunda.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
@@ -228,7 +232,7 @@ class ReservaIT {
 
         ResponseEntity<ReservaResponse> venta = restTemplate.exchange(
                 "/api/taquillero/ventas", HttpMethod.POST,
-                new HttpEntity<>(new CrearVentaTaquillaRequest(manana.id(), 2),
+                new HttpEntity<>(new CrearVentaTaquillaRequest(jornadaHoy.id(), 2),
                         cabeceras(tokenTaquillero)),
                 ReservaResponse.class);
         assertThat(venta.getStatusCode()).isEqualTo(HttpStatus.CREATED);
@@ -249,55 +253,55 @@ class ReservaIT {
         assertThat(cancelarValidada.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
 
         ReservaResponse conReembolso = reservar(vecino.token(),
-                new CrearReservaVecinoRequest(tarde.id(), 3, bono.id()));
+                new CrearReservaVecinoRequest(jornadaSiguiente.id(), 3, bono.id()));
         CancelacionReservaResponse cancelacion = cancelar(
                 vecino.token(), conReembolso.id());
         assertThat(cancelacion.reembolsado()).isTrue();
         assertThat(cancelacion.estado()).isEqualTo(EstadoReserva.CANCELADA);
-        assertThat(plazasOcupadas(tarde.id())).isZero();
+        assertThat(plazasOcupadas(jornadaSiguiente.id())).isZero();
         assertThat(usosRestantes(bono.id())).isEqualTo(7);
 
         ReservaResponse sinReembolso = reservar(vecino.token(),
-                new CrearReservaVecinoRequest(manana.id(), 2, bono.id()));
+                new CrearReservaVecinoRequest(jornadaHoy.id(), 2, bono.id()));
         assertThat(usosRestantes(bono.id())).isEqualTo(5);
-        Integer plazasAntes = plazasOcupadas(manana.id());
+        Integer plazasAntes = plazasOcupadas(jornadaHoy.id());
         CancelacionReservaResponse cancelacionTardia = cancelar(
                 vecino.token(), sinReembolso.id());
         assertThat(cancelacionTardia.reembolsado()).isFalse();
-        assertThat(plazasOcupadas(manana.id())).isEqualTo(plazasAntes);
+        assertThat(plazasOcupadas(jornadaHoy.id())).isEqualTo(plazasAntes);
         assertThat(usosRestantes(bono.id())).isEqualTo(5);
     }
 
     @Test
-    void deberia_cerrar_turno_manteniendo_validas_las_reservas_existentes() {
+    void deberia_cerrar_jornada_manteniendo_validas_las_reservas_existentes() {
         String tokenTaquillero = tokenTaquillero();
-        LocalDate fecha = LocalDate.of(2026, 7, 23);
-        TurnoResponse tarde = crearTurno(tokenTaquillero, fecha, FranjaTurno.TARDE, 20);
+        JornadaResponse jornada = crearJornada(
+                tokenTaquillero, LocalDate.of(2026, 7, 23), 20);
 
         AuthResponse primero = registrarVecino("reservas-cierre-1@demo.es");
         AuthResponse segundo = registrarVecino("reservas-cierre-2@demo.es");
         ReservaResponse reservaPrimero = reservar(primero.token(),
-                new CrearReservaVecinoRequest(tarde.id(), 2, null));
+                new CrearReservaVecinoRequest(jornada.id(), 2, null));
         ReservaResponse reservaSegundo = reservar(segundo.token(),
-                new CrearReservaVecinoRequest(tarde.id(), 1, null));
+                new CrearReservaVecinoRequest(jornada.id(), 1, null));
 
-        ResponseEntity<TurnoResponse> cerrado = restTemplate.exchange(
-                "/api/taquillero/turnos/" + tarde.id() + "/estado", HttpMethod.PATCH,
-                new HttpEntity<>(new ActualizarEstadoRequest(EstadoTurno.CERRADO),
+        ResponseEntity<JornadaResponse> cerrada = restTemplate.exchange(
+                "/api/taquillero/jornadas/" + jornada.id() + "/estado", HttpMethod.PATCH,
+                new HttpEntity<>(new ActualizarEstadoRequest(EstadoJornada.CERRADO),
                         cabeceras(tokenTaquillero)),
-                TurnoResponse.class);
-        assertThat(cerrado.getStatusCode()).isEqualTo(HttpStatus.OK);
+                JornadaResponse.class);
+        assertThat(cerrada.getStatusCode()).isEqualTo(HttpStatus.OK);
 
         ResponseEntity<String> nuevaReserva = restTemplate.exchange(
                 "/api/vecino/reservas", HttpMethod.POST,
-                new HttpEntity<>(new CrearReservaVecinoRequest(tarde.id(), 1, null),
+                new HttpEntity<>(new CrearReservaVecinoRequest(jornada.id(), 1, null),
                         cabeceras(primero.token())),
                 String.class);
         assertThat(nuevaReserva.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
 
         ResponseEntity<String> nuevaVenta = restTemplate.exchange(
                 "/api/taquillero/ventas", HttpMethod.POST,
-                new HttpEntity<>(new CrearVentaTaquillaRequest(tarde.id(), 1),
+                new HttpEntity<>(new CrearVentaTaquillaRequest(jornada.id(), 1),
                         cabeceras(tokenTaquillero)),
                 String.class);
         assertThat(nuevaVenta.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
@@ -313,8 +317,8 @@ class ReservaIT {
 
     @Test
     void deberia_permitir_solo_una_reserva_concurrente_de_la_ultima_plaza() throws Exception {
-        TurnoResponse turno = crearTurno(tokenTaquillero(),
-                LocalDate.of(2026, 7, 24), FranjaTurno.MANANA, 1);
+        JornadaResponse jornada = crearJornada(tokenTaquillero(),
+                LocalDate.of(2026, 7, 24), 1);
         String emailPrimero = "reservas-concurrencia-1@demo.es";
         String emailSegundo = "reservas-concurrencia-2@demo.es";
         registrarVecino(emailPrimero);
@@ -322,25 +326,25 @@ class ReservaIT {
 
         List<Throwable> fallos = ejecutarEnParalelo(
                 () -> reservaService.reservarVecino(
-                        emailPrimero, new CrearReservaVecinoRequest(turno.id(), 1, null)),
+                        emailPrimero, new CrearReservaVecinoRequest(jornada.id(), 1, null)),
                 () -> reservaService.reservarVecino(
-                        emailSegundo, new CrearReservaVecinoRequest(turno.id(), 1, null)));
+                        emailSegundo, new CrearReservaVecinoRequest(jornada.id(), 1, null)));
 
         assertThat(fallos).hasSize(1);
         assertThat(fallos.get(0)).isInstanceOfAny(
-                ConflictoAforoTurnoException.class,
+                ConflictoAforoJornadaException.class,
                 OptimisticLockingFailureException.class);
-        assertThat(plazasOcupadas(turno.id())).isEqualTo(1);
-        assertThat(contarReservas(turno.id())).isEqualTo(1);
+        assertThat(plazasOcupadas(jornada.id())).isEqualTo(1);
+        assertThat(contarReservas(jornada.id())).isEqualTo(1);
     }
 
     @Test
     void deberia_permitir_solo_una_validacion_concurrente_del_mismo_token_qr() throws Exception {
-        TurnoResponse turno = crearTurno(tokenTaquillero(),
-                LocalDate.of(2026, 7, 25), FranjaTurno.MANANA, 10);
+        JornadaResponse jornada = crearJornada(tokenTaquillero(),
+                LocalDate.of(2026, 7, 25), 10);
         AuthResponse vecino = registrarVecino("reservas-doble-escaneo@demo.es");
         ReservaResponse reserva = reservar(vecino.token(),
-                new CrearReservaVecinoRequest(turno.id(), 2, null));
+                new CrearReservaVecinoRequest(jornada.id(), 2, null));
         String tokenQr = reserva.tokenQr();
 
         List<Throwable> fallos = ejecutarEnParalelo(
@@ -363,45 +367,45 @@ class ReservaIT {
     }
 
     @Test
-    void deberia_rechazar_reserva_y_venta_en_un_turno_ya_finalizado() {
+    void deberia_rechazar_reserva_y_venta_en_una_jornada_ya_finalizada() {
         String tokenTaquillero = tokenTaquillero();
-        TurnoResponse pasado = crearTurno(tokenTaquillero,
-                HOY.minusDays(1), FranjaTurno.MANANA, 10);
+        JornadaResponse pasada = crearJornada(tokenTaquillero,
+                HOY.minusDays(1), 10);
         AuthResponse vecino = registrarVecino("reservas-pasado@demo.es");
 
         ResponseEntity<String> reserva = restTemplate.exchange(
                 "/api/vecino/reservas", HttpMethod.POST,
-                new HttpEntity<>(new CrearReservaVecinoRequest(pasado.id(), 2, null),
+                new HttpEntity<>(new CrearReservaVecinoRequest(pasada.id(), 2, null),
                         cabeceras(vecino.token())),
                 String.class);
         assertThat(reserva.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
 
         ResponseEntity<String> venta = restTemplate.exchange(
                 "/api/taquillero/ventas", HttpMethod.POST,
-                new HttpEntity<>(new CrearVentaTaquillaRequest(pasado.id(), 2),
+                new HttpEntity<>(new CrearVentaTaquillaRequest(pasada.id(), 2),
                         cabeceras(tokenTaquillero)),
                 String.class);
         assertThat(venta.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
 
-        assertThat(plazasOcupadas(pasado.id())).isZero();
-        assertThat(contarReservas(pasado.id())).isZero();
+        assertThat(plazasOcupadas(pasada.id())).isZero();
+        assertThat(contarReservas(pasada.id())).isZero();
     }
 
     @Test
     void deberia_listar_asistentes_y_validar_por_contingencia_en_puerta() {
         String tokenTaquillero = tokenTaquillero();
-        TurnoResponse turno = crearTurno(tokenTaquillero,
-                LocalDate.of(2026, 7, 16), FranjaTurno.MANANA, 20);
+        JornadaResponse jornada = crearJornada(tokenTaquillero,
+                LocalDate.of(2026, 7, 26), 20);
 
         AuthResponse activo = registrarVecino("reservas-asistentes-activo@demo.es");
         AuthResponse validado = registrarVecino("reservas-asistentes-validado@demo.es");
         ReservaResponse reservaActiva = reservar(activo.token(),
-                new CrearReservaVecinoRequest(turno.id(), 2, null));
+                new CrearReservaVecinoRequest(jornada.id(), 2, null));
         ReservaResponse reservaValidada = reservar(validado.token(),
-                new CrearReservaVecinoRequest(turno.id(), 1, null));
+                new CrearReservaVecinoRequest(jornada.id(), 1, null));
         ReservaResponse ventaTaquilla = restTemplate.exchange(
                 "/api/taquillero/ventas", HttpMethod.POST,
-                new HttpEntity<>(new CrearVentaTaquillaRequest(turno.id(), 3),
+                new HttpEntity<>(new CrearVentaTaquillaRequest(jornada.id(), 3),
                         cabeceras(tokenTaquillero)),
                 ReservaResponse.class).getBody();
         assertThat(ventaTaquilla).isNotNull();
@@ -414,8 +418,9 @@ class ReservaIT {
         assertThat(validacion.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(validacion.getBody()).isNotNull();
         assertThat(validacion.getBody().estado()).isEqualTo(EstadoReserva.VALIDADA);
-        assertThat(validacion.getBody().fecha()).isEqualTo(turno.fecha());
-        assertThat(validacion.getBody().franja()).isEqualTo(FranjaTurno.MANANA);
+        assertThat(validacion.getBody().fecha()).isEqualTo(jornada.fecha());
+        assertThat(validacion.getBody().horaInicio()).isEqualTo(jornada.horaInicio());
+        assertThat(validacion.getBody().horaFin()).isEqualTo(jornada.horaFin());
         assertThat(validacion.getBody().emailVecino()).isEqualTo(validado.usuario().email());
 
         ResponseEntity<String> segunda = restTemplate.exchange(
@@ -425,10 +430,10 @@ class ReservaIT {
                 String.class);
         assertThat(segunda.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
 
-        ResponseEntity<AsistentesTurnoResponse> asistentes = restTemplate.exchange(
-                "/api/taquillero/turnos/" + turno.id() + "/asistentes", HttpMethod.GET,
+        ResponseEntity<AsistentesJornadaResponse> asistentes = restTemplate.exchange(
+                "/api/taquillero/jornadas/" + jornada.id() + "/asistentes", HttpMethod.GET,
                 new HttpEntity<>(cabeceras(tokenTaquillero)),
-                AsistentesTurnoResponse.class);
+                AsistentesJornadaResponse.class);
         assertThat(asistentes.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(asistentes.getBody()).isNotNull();
         assertThat(asistentes.getBody().plazasYaValidadas()).isEqualTo(1);
@@ -459,8 +464,8 @@ class ReservaIT {
 
     @Test
     void deberia_seleccionar_automaticamente_el_bono_que_caduca_antes() {
-        TurnoResponse turno = crearTurno(tokenTaquillero(),
-                LocalDate.of(2026, 7, 17), FranjaTurno.MANANA, 10);
+        JornadaResponse jornada = crearJornada(tokenTaquillero(),
+                LocalDate.of(2026, 7, 27), 10);
         AuthResponse vecino = registrarVecino("reservas-fefo@demo.es");
         BonoResponse caducaPronto = comprarBono(vecino.token(), TipoBono.DIEZ_BANOS);
         BonoResponse caducaTarde = comprarBono(vecino.token(), TipoBono.DIEZ_BANOS);
@@ -472,7 +477,7 @@ class ReservaIT {
                 HOY.plusDays(80), 10, caducaTarde.id());
 
         ReservaResponse reserva = reservar(vecino.token(),
-                new CrearReservaVecinoRequest(turno.id(), 2, null, true));
+                new CrearReservaVecinoRequest(jornada.id(), 2, null, true));
 
         assertThat(reserva.modalidadPago()).isEqualTo(ModalidadPago.BONO);
         assertThat(reserva.bonoId()).isEqualTo(caducaPronto.id());
@@ -482,8 +487,8 @@ class ReservaIT {
 
     @Test
     void deberia_completar_ambas_reservas_concurrentes_cuando_queda_cupo() throws Exception {
-        TurnoResponse turno = crearTurno(tokenTaquillero(),
-                LocalDate.of(2026, 7, 18), FranjaTurno.MANANA, 20);
+        JornadaResponse jornada = crearJornada(tokenTaquillero(),
+                LocalDate.of(2026, 7, 28), 20);
         String emailPrimero = "reservas-cupo-1@demo.es";
         String emailSegundo = "reservas-cupo-2@demo.es";
         registrarVecino(emailPrimero);
@@ -491,13 +496,13 @@ class ReservaIT {
 
         List<Throwable> fallos = ejecutarEnParalelo(
                 () -> reservaService.reservarVecino(
-                        emailPrimero, new CrearReservaVecinoRequest(turno.id(), 2, null)),
+                        emailPrimero, new CrearReservaVecinoRequest(jornada.id(), 2, null)),
                 () -> reservaService.reservarVecino(
-                        emailSegundo, new CrearReservaVecinoRequest(turno.id(), 2, null)));
+                        emailSegundo, new CrearReservaVecinoRequest(jornada.id(), 2, null)));
 
         assertThat(fallos).isEmpty();
-        assertThat(plazasOcupadas(turno.id())).isEqualTo(4);
-        assertThat(contarReservas(turno.id())).isEqualTo(2);
+        assertThat(plazasOcupadas(jornada.id())).isEqualTo(4);
+        assertThat(contarReservas(jornada.id())).isEqualTo(2);
     }
 
     private List<Throwable> ejecutarEnParalelo(Runnable primera, Runnable segunda)
@@ -564,13 +569,12 @@ class ReservaIT {
                 String.class);
     }
 
-    private TurnoResponse crearTurno(
-            String token, LocalDate fecha, FranjaTurno franja, int aforo) {
-        ResponseEntity<TurnoResponse> respuesta = restTemplate.exchange(
-                "/api/taquillero/turnos", HttpMethod.POST,
-                new HttpEntity<>(new CrearTurnoRequest(fecha, franja, aforo, null, null),
+    private JornadaResponse crearJornada(String token, LocalDate fecha, int aforo) {
+        ResponseEntity<JornadaResponse> respuesta = restTemplate.exchange(
+                "/api/taquillero/jornadas", HttpMethod.POST,
+                new HttpEntity<>(new CrearJornadaRequest(fecha, aforo, null, null),
                         cabeceras(token)),
-                TurnoResponse.class);
+                JornadaResponse.class);
         assertThat(respuesta.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         assertThat(respuesta.getBody()).isNotNull();
         return respuesta.getBody();
@@ -606,9 +610,9 @@ class ReservaIT {
         return login.getBody().token();
     }
 
-    private Integer plazasOcupadas(Long turnoId) {
+    private Integer plazasOcupadas(Long jornadaId) {
         return jdbcTemplate.queryForObject(
-                "SELECT plazas_ocupadas FROM turnos WHERE id = ?", Integer.class, turnoId);
+                "SELECT plazas_ocupadas FROM jornadas WHERE id = ?", Integer.class, jornadaId);
     }
 
     private Integer usosRestantes(Long bonoId) {
@@ -616,10 +620,10 @@ class ReservaIT {
                 "SELECT usos_restantes FROM bonos WHERE id = ?", Integer.class, bonoId);
     }
 
-    private Integer contarReservas(Long turnoId) {
+    private Integer contarReservas(Long jornadaId) {
         return jdbcTemplate.queryForObject(
-                "SELECT count(*) FROM reservas WHERE turno_id = ? AND estado = 'ACTIVA'",
-                Integer.class, turnoId);
+                "SELECT count(*) FROM reservas WHERE jornada_id = ? AND estado = 'ACTIVA'",
+                Integer.class, jornadaId);
     }
 
     private HttpHeaders cabeceras(String token) {

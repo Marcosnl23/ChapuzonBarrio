@@ -82,7 +82,7 @@ import { AuthService } from './auth.service';
                 Bienvenido a ChapuzónBarrio
               </h1>
               <p class="mt-2 hidden max-w-[34ch] text-[0.9375rem] leading-[1.5] text-white/90 min-[900px]:block">
-                Crea tu perfil de vecino para reservar hasta 4 plazas por turno y llevar tus bonos en el móvil.
+                Crea tu perfil de vecino para reservar hasta 4 plazas por jornada y llevar tus bonos en el móvil.
               </p>
             </div>
 
@@ -95,7 +95,7 @@ import { AuthService } from './auth.service';
                   [absoluteStrokeWidth]="true"
                   aria-hidden="true"
                 />
-                <span>Aforo real por turno de mañana y tarde</span>
+                <span>Aforo real por jornada diaria</span>
               </li>
               <li class="flex items-center gap-2.5">
                 <lucide-icon
@@ -241,10 +241,10 @@ import { AuthService } from './auth.service';
               </a>
             </p>
             <a
-              routerLink="/turnos"
+              routerLink="/jornadas"
               class="inline-flex min-h-11 w-fit items-center gap-1.5 text-[13px] font-semibold text-[var(--primary)] transition-colors duration-150 hover:text-[var(--primary-hover)]"
             >
-              <span>Consultar turnos de hoy sin entrar</span>
+              <span>Consultar jornadas disponibles sin entrar</span>
               <lucide-icon
                 [img]="iconoArrowRight"
                 [size]="16"

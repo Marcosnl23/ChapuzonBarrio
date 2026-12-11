@@ -16,29 +16,29 @@
 ChapuzónBarrio es un sistema de reserva de entradas y gestión de bonos para la
 piscina municipal del barrio. Resuelve las colas en taquilla, los desplazamientos
 en vano cuando se completa el aforo y la pérdida de cartulinas físicas de abono,
-garantizando el control estricto de plazas por turno y el acceso rápido mediante
+garantizando el control estricto de plazas por jornada diaria y el acceso rápido mediante
 código QR.
 
 Arquitectura prevista: backend en Spring Boot que expone una API REST y frontend
 en Angular que la consume. Base de datos PostgreSQL alojada en Supabase.
 Autenticación *stateless* con JWT y autorización por rol (`VECINO`,
 `TAQUILLERO`). Entradas emitidas como tokens QR firmados (HMAC-SHA256) y
-validables en puerta sin estado. Bloqueo optimista (`@Version`) en los turnos de
+validables en puerta sin estado. Bloqueo optimista (`@Version`) en las jornadas de
 aforo para evitar *overbooking* concurrente.
 
 Dominio:
 
-- La piscina tiene dos turnos (mañana y tarde) con aforo máximo configurable por
-  franja. Una reserva o venta que supere las plazas libres debe rechazarse con
-  `409 Conflict`.
-- Un vecino solo puede tener 1 reserva activa por turno y un máximo de 4
-  entradas por operación (1 titular + hasta 3 acompañantes o menores).
+- La piscina opera con una jornada única diaria (`10:00–20:30` por defecto,
+  horario y aforo máximo configurables por fecha). Una reserva o venta que
+  supere las plazas libres debe rechazarse con `409 Conflict`.
+- Un vecino solo puede tener 1 reserva activa por jornada (día) y un máximo de
+  4 entradas por operación (1 titular + hasta 3 acompañantes o menores).
 - Las entradas pueden canjearse descontando usos de un bono activo (10 o 20
   baños). Un bono caducado o con usos insuficientes para el grupo se rechaza sin
   dejar saldo negativo.
-- Si el vecino cancela con al menos 2 horas de antelación respecto al inicio del
-  turno, recupera el uso del bono y la plaza vuelve al aforo disponible. Pasada
-  esa ventana, el uso se pierde.
+- Si el vecino cancela con al menos 2 horas de antelación respecto al inicio de
+  la jornada (apertura del día), recupera el uso del bono y la plaza vuelve al
+  aforo disponible. Pasada esa ventana, el uso se pierde.
 
 La lógica de negocio vive en el backend; el frontend no debe duplicar reglas de
 validación que ya existen ahí.

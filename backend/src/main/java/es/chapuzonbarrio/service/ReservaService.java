@@ -1,25 +1,25 @@
 package es.chapuzonbarrio.service;
 
 import es.chapuzonbarrio.model.AsistenteReservaItem;
-import es.chapuzonbarrio.model.AsistentesTurnoResponse;
+import es.chapuzonbarrio.model.AsistentesJornadaResponse;
 import es.chapuzonbarrio.model.Bono;
 import es.chapuzonbarrio.model.CancelacionReservaResponse;
 import es.chapuzonbarrio.model.CrearReservaVecinoRequest;
 import es.chapuzonbarrio.model.CrearVentaTaquillaRequest;
 import es.chapuzonbarrio.model.EstadoReserva;
+import es.chapuzonbarrio.model.Jornada;
 import es.chapuzonbarrio.model.ModalidadPago;
 import es.chapuzonbarrio.model.OrigenReserva;
 import es.chapuzonbarrio.model.QrPayload;
 import es.chapuzonbarrio.model.Reserva;
 import es.chapuzonbarrio.model.ReservaResponse;
 import es.chapuzonbarrio.model.Rol;
-import es.chapuzonbarrio.model.Turno;
 import es.chapuzonbarrio.model.Usuario;
 import es.chapuzonbarrio.model.ValidacionQrResponse;
 import es.chapuzonbarrio.model.ValidarQrRequest;
 import es.chapuzonbarrio.repository.BonoRepository;
+import es.chapuzonbarrio.repository.JornadaRepository;
 import es.chapuzonbarrio.repository.ReservaRepository;
-import es.chapuzonbarrio.repository.TurnoRepository;
 import es.chapuzonbarrio.repository.UsuarioRepository;
 import java.time.Clock;
 import java.time.Instant;
@@ -35,9 +35,9 @@ public class ReservaService {
 
     private final ReservaRepository reservaRepository;
     private final UsuarioRepository usuarioRepository;
-    private final TurnoRepository turnoRepository;
+    private final JornadaRepository jornadaRepository;
     private final BonoRepository bonoRepository;
-    private final TurnoService turnoService;
+    private final JornadaService jornadaService;
     private final BonoService bonoService;
     private final QrTokenService qrTokenService;
     private final ReintentoOptimistaExecutor reintentoOptimistaExecutor;
@@ -46,18 +46,18 @@ public class ReservaService {
     public ReservaService(
             ReservaRepository reservaRepository,
             UsuarioRepository usuarioRepository,
-            TurnoRepository turnoRepository,
+            JornadaRepository jornadaRepository,
             BonoRepository bonoRepository,
-            TurnoService turnoService,
+            JornadaService jornadaService,
             BonoService bonoService,
             QrTokenService qrTokenService,
             Clock clock) {
         this(
                 reservaRepository,
                 usuarioRepository,
-                turnoRepository,
+                jornadaRepository,
                 bonoRepository,
-                turnoService,
+                jornadaService,
                 bonoService,
                 qrTokenService,
                 ReintentoOptimistaExecutor.directo(),
@@ -68,18 +68,18 @@ public class ReservaService {
     public ReservaService(
             ReservaRepository reservaRepository,
             UsuarioRepository usuarioRepository,
-            TurnoRepository turnoRepository,
+            JornadaRepository jornadaRepository,
             BonoRepository bonoRepository,
-            TurnoService turnoService,
+            JornadaService jornadaService,
             BonoService bonoService,
             QrTokenService qrTokenService,
             ReintentoOptimistaExecutor reintentoOptimistaExecutor,
             Clock clock) {
         this.reservaRepository = reservaRepository;
         this.usuarioRepository = usuarioRepository;
-        this.turnoRepository = turnoRepository;
+        this.jornadaRepository = jornadaRepository;
         this.bonoRepository = bonoRepository;
-        this.turnoService = turnoService;
+        this.jornadaService = jornadaService;
         this.bonoService = bonoService;
         this.qrTokenService = qrTokenService;
         this.reintentoOptimistaExecutor = reintentoOptimistaExecutor;
@@ -94,14 +94,15 @@ public class ReservaService {
     private ReservaResponse reservarVecinoTransaccional(
             String emailVecino, CrearReservaVecinoRequest request) {
         Usuario vecino = buscarVecino(emailVecino);
-        if (reservaRepository.existsByUsuarioIdAndTurnoIdAndEstado(
-                vecino.getId(), request.turnoId(), EstadoReserva.ACTIVA)) {
-            throw new ConflictoReservaException("Ya tienes una reserva activa para este turno");
+        if (reservaRepository.existsByUsuarioIdAndJornadaIdAndEstado(
+                vecino.getId(), request.jornadaId(), EstadoReserva.ACTIVA)) {
+            throw new ConflictoReservaException(
+                    "Ya tienes una reserva activa para esta jornada");
         }
 
-        Turno turno = buscarTurno(request.turnoId());
-        validarTurnoVigente(turno);
-        turnoService.ocuparPlazas(request.turnoId(), request.plazas());
+        Jornada jornada = buscarJornada(request.jornadaId());
+        validarJornadaVigente(jornada);
+        jornadaService.ocuparPlazas(request.jornadaId(), request.plazas());
 
         Bono bono = null;
         ModalidadPago modalidadPago = ModalidadPago.PAGADO_TAQUILLA;
@@ -117,10 +118,10 @@ public class ReservaService {
         }
 
         Reserva reserva = new Reserva(
-                turno, vecino, bono, OrigenReserva.VECINO, modalidadPago, request.plazas());
+                jornada, vecino, bono, OrigenReserva.VECINO, modalidadPago, request.plazas());
         reservaRepository.save(reserva);
         reserva.asignarTokenQr(qrTokenService.generar(
-                reserva.getId(), turno.getId(), turno.getFecha(), reserva.getPlazas()));
+                reserva.getId(), jornada.getId(), jornada.getFecha(), reserva.getPlazas()));
         return ReservaResponse.desde(reserva);
     }
 
@@ -146,13 +147,14 @@ public class ReservaService {
             throw new ConflictoReservaException("La reserva no está activa");
         }
 
-        Turno turno = reserva.getTurno();
-        LocalDateTime inicioTurno = LocalDateTime.of(turno.getFecha(), turno.getHoraInicio());
+        Jornada jornada = reserva.getJornada();
+        LocalDateTime inicioJornada = LocalDateTime.of(
+                jornada.getFecha(), jornada.getHoraInicio());
         LocalDateTime ahora = LocalDateTime.now(clock);
 
         boolean reembolsado = false;
-        if (!ahora.isAfter(inicioTurno.minusHours(2))) {
-            turnoService.liberarPlazas(turno.getId(), reserva.getPlazas());
+        if (!ahora.isAfter(inicioJornada.minusHours(2))) {
+            jornadaService.liberarPlazas(jornada.getId(), reserva.getPlazas());
             if (reserva.getModalidadPago() == ModalidadPago.BONO && reserva.getBono() != null) {
                 bonoService.devolverUsos(reserva.getBono().getId(), reserva.getPlazas());
             }
@@ -171,12 +173,12 @@ public class ReservaService {
     }
 
     private ReservaResponse venderTaquillaTransaccional(CrearVentaTaquillaRequest request) {
-        Turno turno = buscarTurno(request.turnoId());
-        validarTurnoVigente(turno);
-        turnoService.ocuparPlazas(request.turnoId(), request.plazas());
+        Jornada jornada = buscarJornada(request.jornadaId());
+        validarJornadaVigente(jornada);
+        jornadaService.ocuparPlazas(request.jornadaId(), request.plazas());
 
         Reserva reserva = new Reserva(
-                turno,
+                jornada,
                 null,
                 null,
                 OrigenReserva.TAQUILLA,
@@ -184,19 +186,19 @@ public class ReservaService {
                 request.plazas());
         reservaRepository.save(reserva);
         reserva.asignarTokenQr(qrTokenService.generar(
-                reserva.getId(), turno.getId(), turno.getFecha(), reserva.getPlazas()));
+                reserva.getId(), jornada.getId(), jornada.getFecha(), reserva.getPlazas()));
         return ReservaResponse.desde(reserva);
     }
 
     @Transactional(readOnly = true)
-    public AsistentesTurnoResponse listarAsistentesTurno(Long turnoId) {
-        Turno turno = buscarTurno(turnoId);
+    public AsistentesJornadaResponse listarAsistentesJornada(Long jornadaId) {
+        Jornada jornada = buscarJornada(jornadaId);
         List<AsistenteReservaItem> items = new ArrayList<>();
         int plazasYaValidadas = 0;
         int plazasPendientesLlegar = 0;
         int plazasVentaTaquilla = 0;
 
-        for (Reserva reserva : reservaRepository.findAsistentesPorTurnoId(turnoId)) {
+        for (Reserva reserva : reservaRepository.findAsistentesPorJornadaId(jornadaId)) {
             if (reserva.getEstado() == EstadoReserva.VALIDADA) {
                 plazasYaValidadas += reserva.getPlazas();
             }
@@ -220,11 +222,11 @@ public class ReservaService {
                     reserva.getValidadaEn()));
         }
 
-        return new AsistentesTurnoResponse(
-                turno.getId(),
-                turno.getAforoMaximo(),
-                turno.getPlazasOcupadas(),
-                turno.getPlazasLibres(),
+        return new AsistentesJornadaResponse(
+                jornada.getId(),
+                jornada.getAforoMaximo(),
+                jornada.getPlazasOcupadas(),
+                jornada.getPlazasLibres(),
                 plazasYaValidadas,
                 plazasPendientesLlegar,
                 plazasVentaTaquilla,
@@ -237,7 +239,7 @@ public class ReservaService {
         Reserva reserva = buscarReserva(payload.reservaId());
 
         if (!request.tokenQr().equals(reserva.getTokenQr())
-                || reserva.getTurno().getId() != payload.turnoId()
+                || reserva.getJornada().getId() != payload.jornadaId()
                 || reserva.getPlazas() != payload.plazas()) {
             throw new QrInvalidoException("El token QR no corresponde a la reserva");
         }
@@ -261,10 +263,10 @@ public class ReservaService {
         return ValidacionQrResponse.desde(reserva);
     }
 
-    private void validarTurnoVigente(Turno turno) {
-        LocalDateTime finTurno = LocalDateTime.of(turno.getFecha(), turno.getHoraFin());
-        if (!finTurno.isAfter(LocalDateTime.now(clock))) {
-            throw new ConflictoAforoTurnoException("El turno ya ha finalizado");
+    private void validarJornadaVigente(Jornada jornada) {
+        LocalDateTime finJornada = LocalDateTime.of(jornada.getFecha(), jornada.getHoraFin());
+        if (!finJornada.isAfter(LocalDateTime.now(clock))) {
+            throw new ConflictoAforoJornadaException("La jornada ya ha finalizado");
         }
     }
 
@@ -284,9 +286,9 @@ public class ReservaService {
                         "La reserva " + reservaId + " no existe"));
     }
 
-    private Turno buscarTurno(Long turnoId) {
-        return turnoRepository.findById(turnoId)
-                .orElseThrow(() -> new TurnoNoEncontradoException(
-                        "El turno " + turnoId + " no existe"));
+    private Jornada buscarJornada(Long jornadaId) {
+        return jornadaRepository.findById(jornadaId)
+                .orElseThrow(() -> new JornadaNoEncontradaException(
+                        "La jornada " + jornadaId + " no existe"));
     }
 }

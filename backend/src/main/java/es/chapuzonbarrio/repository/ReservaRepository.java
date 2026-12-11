@@ -9,19 +9,20 @@ import org.springframework.data.repository.query.Param;
 
 public interface ReservaRepository extends JpaRepository<Reserva, Long> {
 
-    boolean existsByUsuarioIdAndTurnoIdAndEstado(Long usuarioId, Long turnoId, EstadoReserva estado);
+    boolean existsByUsuarioIdAndJornadaIdAndEstado(
+            Long usuarioId, Long jornadaId, EstadoReserva estado);
 
     List<Reserva> findByUsuarioIdOrderByCreadoEnDescIdDesc(Long usuarioId);
 
-    @Query("select r from Reserva r join fetch r.turno left join fetch r.bono "
+    @Query("select r from Reserva r join fetch r.jornada left join fetch r.bono "
             + "left join fetch r.usuario where r.usuario.id = :usuarioId "
             + "order by r.creadoEn desc, r.id desc")
     List<Reserva> findConDetalleByUsuarioId(@Param("usuarioId") Long usuarioId);
 
-    @Query("select r from Reserva r join fetch r.turno left join fetch r.usuario "
-            + "where r.turno.id = :turnoId "
+    @Query("select r from Reserva r join fetch r.jornada left join fetch r.usuario "
+            + "where r.jornada.id = :jornadaId "
             + "and r.estado <> es.chapuzonbarrio.model.EstadoReserva.CANCELADA "
             + "order by case when r.estado = es.chapuzonbarrio.model.EstadoReserva.ACTIVA "
             + "then 0 else 1 end, r.creadoEn desc, r.id desc")
-    List<Reserva> findAsistentesPorTurnoId(@Param("turnoId") Long turnoId);
+    List<Reserva> findAsistentesPorJornadaId(@Param("jornadaId") Long jornadaId);
 }

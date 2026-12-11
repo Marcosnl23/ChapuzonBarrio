@@ -1,15 +1,17 @@
-﻿import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Calendar, LucideAngularModule, RefreshCw } from 'lucide-angular';
 import { AuthService } from '../auth/auth.service';
 import { BonoResponse } from '../bonos/bonos.models';
 import { BonosService } from '../bonos/bonos.service';
+import { JornadaResponse, formatearFechaIso, sumarDias } from '../jornadas/jornadas.models';
+import { JornadasService } from '../jornadas/jornadas.service';
 import { ReservaResponse } from '../reservas/reservas.models';
 import { ReservasService } from '../reservas/reservas.service';
 import { extraerMensajeError } from '../shared/api-error.util';
-import { QuickFilterStripComponent, FiltroFranja } from '../shared/patterns/quick-filter-strip.component';
-import { TurnoCardComponent } from '../shared/patterns/turno-card.component';
+import { JornadaCardComponent } from '../shared/patterns/jornada-card.component';
+import { QuickFilterStripComponent } from '../shared/patterns/quick-filter-strip.component';
 import {
   AlertComponent,
   ButtonDirective,
@@ -18,22 +20,15 @@ import {
   TabsComponent,
   UiTabItem,
 } from '../shared/ui';
-import { TurnoResponse, formatearFechaIso, sumarDias } from '../turnos/turnos.models';
-import { TurnosService } from '../turnos/turnos.service';
 import { VecinoBonosTabComponent } from './vecino-bonos-tab.component';
 import { VecinoReservasTabComponent } from './vecino-reservas-tab.component';
 
-export type VecinoTabId = 'turnos' | 'reservas' | 'bonos';
+export type VecinoTabId = 'jornadas' | 'reservas' | 'bonos';
 
-const FORMATO_FECHA_TITULO = new Intl.DateTimeFormat('es-ES', {
-  weekday: 'long',
+const FORMATO_DIA_MES = new Intl.DateTimeFormat('es-ES', {
   day: 'numeric',
-  month: 'long',
+  month: 'short',
 });
-
-function capitalizarPrimera(texto: string): string {
-  return texto.length > 0 ? texto.charAt(0).toUpperCase() + texto.slice(1) : texto;
-}
 
 function parsearFechaLocal(fechaIso: string): Date {
   const [anio, mes, dia] = fechaIso.split('-').map(Number);
@@ -41,10 +36,10 @@ function parsearFechaLocal(fechaIso: string): Date {
 }
 
 function normalizarTab(valor: string | null): VecinoTabId {
-  if (valor === 'reservas' || valor === 'bonos' || valor === 'turnos') {
+  if (valor === 'reservas' || valor === 'bonos' || valor === 'jornadas') {
     return valor;
   }
-  return 'turnos';
+  return 'jornadas';
 }
 
 @Component({
@@ -57,7 +52,7 @@ function normalizarTab(valor: string | null): VecinoTabId {
     SkeletonComponent,
     TabsComponent,
     QuickFilterStripComponent,
-    TurnoCardComponent,
+    JornadaCardComponent,
     VecinoReservasTabComponent,
     VecinoBonosTabComponent,
     LucideAngularModule,
@@ -70,50 +65,50 @@ function normalizarTab(valor: string | null): VecinoTabId {
           Hola, {{ nombre() }}
         </h1>
         <p class="mt-1 text-[15px] text-[var(--ink-muted)]">
-          Reserva turno con aforo real, lleva tus pases QR en el móvil y controla tus bonos de baños.
+          Reserva tu jornada con aforo real, lleva tus pases QR en el móvil y controla tus bonos de baños.
         </p>
       </header>
 
       <ui-tabs [items]="tabs()" [activeId]="tabActiva()" (tabChange)="cambiarTab($event)" />
 
-      @if (tabActiva() === 'turnos') {
-        <section class="grid gap-5" aria-labelledby="vecino-turnos-titulo">
+      @if (tabActiva() === 'jornadas') {
+        <section class="grid gap-5" aria-labelledby="vecino-jornadas-titulo">
           <app-quick-filter-strip
-            [fecha]="fechaSeleccionada()"
-            [franja]="filtroFranja()"
-            [fechaBase]="hoyIso"
-            (fechaChange)="seleccionarFecha($event)"
-            (franjaChange)="filtroFranja.set($event)"
+            [fechaBase]="fechaBase()"
+            [soloConPlazas]="soloConPlazas()"
+            (fechaBaseChange)="seleccionarFechaBase($event)"
+            (soloConPlazasChange)="soloConPlazas.set($event)"
           />
 
           <div class="flex flex-wrap items-center justify-between gap-3">
             <h2
-              id="vecino-turnos-titulo"
-              class="text-[1.125rem] font-bold tracking-[-0.015em] text-[var(--ink)]"
+              id="vecino-jornadas-titulo"
+              class="text-[1.125rem] font-bold tracking-[-0.015em] tabular-nums text-[var(--ink)]"
             >
-              Turnos disponibles · {{ fechaTitulo() }}
+              Jornadas disponibles · {{ rangoTitulo() }}
             </h2>
           </div>
 
-          @if (cargandoTurnos()) {
-            <div class="grid gap-5 sm:grid-cols-2" aria-label="Cargando turnos">
+          @if (cargandoJornadas()) {
+            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-label="Cargando jornadas">
+              <ui-skeleton variant="card" />
               <ui-skeleton variant="card" />
               <ui-skeleton variant="card" />
             </div>
-          } @else if (errorTurnos()) {
-            <ui-alert tone="error" title="No se han podido cargar los turnos">
+          } @else if (errorJornadas()) {
+            <ui-alert tone="error" title="No se han podido cargar las jornadas">
               <div class="grid gap-3">
-                <p>{{ errorTurnos() }}</p>
+                <p>{{ errorJornadas() }}</p>
                 <div>
-                  <button type="button" uiButton variant="secondary" size="sm" (click)="cargarTurnos()">
+                  <button type="button" uiButton variant="secondary" size="sm" (click)="cargarJornadas()">
                     <lucide-icon [img]="refreshIcon" [size]="15" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
                     <span>Reintentar</span>
                   </button>
                 </div>
               </div>
             </ui-alert>
-          } @else if (turnosFiltrados().length === 0) {
-            <ui-card padding="lg" radius="xl" data-testid="turnos-estado-vacio">
+          } @else if (jornadasFiltradas().length === 0) {
+            <ui-card padding="lg" radius="xl" data-testid="jornadas-estado-vacio">
               <div class="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div class="flex items-start gap-3">
                   <span
@@ -125,41 +120,45 @@ function normalizarTab(valor: string | null): VecinoTabId {
                   <div>
                     <h3 class="text-[17px] font-bold text-[var(--ink)]">
                       {{
-                        turnos().length === 0
-                          ? 'No hay turnos publicados para esta fecha'
-                          : 'No hay turnos en la franja seleccionada'
+                        jornadas().length === 0
+                          ? 'No hay jornadas publicadas para esta semana'
+                          : 'Ninguna jornada tiene plazas libres esta semana'
                       }}
                     </h3>
                     <p class="mt-0.5 text-[15px] text-[var(--ink-muted)]">
-                      Prueba con otro día o revisa todas las franjas disponibles.
+                      {{
+                        jornadas().length === 0
+                          ? 'Prueba con otra semana para consultar las próximas jornadas disponibles.'
+                          : 'Limpia el filtro de disponibilidad para ver todas las jornadas publicadas.'
+                      }}
                     </p>
                   </div>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
-                  @if (turnos().length > 0) {
-                    <button type="button" uiButton variant="secondary" size="md" (click)="filtroFranja.set('TODAS')">
-                      Ver todas las franjas
+                  @if (jornadas().length > 0) {
+                    <button type="button" uiButton variant="secondary" size="md" (click)="soloConPlazas.set(false)">
+                      Limpiar filtros
                     </button>
                   } @else {
-                    <button type="button" uiButton variant="secondary" size="md" (click)="verHoy()">
-                      Ver hoy
+                    <button type="button" uiButton variant="secondary" size="md" (click)="verEstaSemana()">
+                      Ver esta semana
                     </button>
-                    <button type="button" uiButton variant="primary" size="md" (click)="verDiaSiguiente()">
-                      Día siguiente
+                    <button type="button" uiButton variant="primary" size="md" (click)="verProximaSemana()">
+                      Próxima semana
                     </button>
                   }
                 </div>
               </div>
             </ui-card>
           } @else {
-            <div class="grid gap-5 sm:grid-cols-2">
-              @for (turno of turnosFiltrados(); track turno.id) {
-                <app-turno-card
-                  [turno]="turno"
+            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              @for (jornada of jornadasFiltradas(); track jornada.id) {
+                <app-jornada-card
+                  [jornada]="jornada"
                   [permitirDetalleCerrado]="true"
-                  data-testid="tarjeta-turno-vecino"
-                  (seleccionar)="abrirDetalleTurno($event)"
+                  data-testid="tarjeta-jornada-vecino"
+                  (seleccionar)="abrirDetalleJornada($event)"
                 />
               }
             </div>
@@ -170,7 +169,7 @@ function normalizarTab(valor: string | null): VecinoTabId {
       @if (tabActiva() === 'reservas') {
         <app-vecino-reservas-tab
           (reservasActualizadas)="onReservasActualizadas($event)"
-          (explorarTurnos)="cambiarTab('turnos')"
+          (explorarJornadas)="cambiarTab('jornadas')"
         />
       }
 
@@ -185,7 +184,7 @@ export class VecinoHomeComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly turnosService = inject(TurnosService);
+  private readonly jornadasService = inject(JornadasService);
   private readonly reservasService = inject(ReservasService);
   private readonly bonosService = inject(BonosService);
 
@@ -193,38 +192,42 @@ export class VecinoHomeComponent implements OnInit {
   readonly nombre = computed(() => this.usuario()?.nombre ?? 'vecino');
 
   readonly hoyIso = formatearFechaIso(new Date());
-  readonly tabActiva = signal<VecinoTabId>('turnos');
-  readonly fechaSeleccionada = signal<string>(this.hoyIso);
-  readonly filtroFranja = signal<FiltroFranja>('TODAS');
+  readonly tabActiva = signal<VecinoTabId>('jornadas');
+  readonly fechaBase = signal<string>(this.hoyIso);
+  readonly soloConPlazas = signal<boolean>(false);
 
-  readonly turnos = signal<TurnoResponse[]>([]);
-  readonly cargandoTurnos = signal(false);
-  readonly errorTurnos = signal<string | null>(null);
+  readonly jornadas = signal<JornadaResponse[]>([]);
+  readonly cargandoJornadas = signal(false);
+  readonly errorJornadas = signal<string | null>(null);
 
   readonly reservasActivasBadge = signal<number | undefined>(undefined);
   readonly usosBonosBadge = signal<number | undefined>(undefined);
 
-  private turnosCargadosParaFecha: string | null = null;
+  private jornadasCargadasParaBase: string | null = null;
 
   readonly calendarIcon = Calendar;
   readonly refreshIcon = RefreshCw;
 
   readonly tabs = computed<UiTabItem[]>(() => [
-    { id: 'turnos', label: 'Turnos' },
+    { id: 'jornadas', label: 'Jornadas' },
     { id: 'reservas', label: 'Mis reservas', badge: this.reservasActivasBadge() },
     { id: 'bonos', label: 'Mis bonos', badge: this.usosBonosBadge() },
   ]);
 
-  readonly fechaTitulo = computed(() =>
-    capitalizarPrimera(FORMATO_FECHA_TITULO.format(parsearFechaLocal(this.fechaSeleccionada()))),
-  );
+  readonly rangoTitulo = computed(() => {
+    const desde = parsearFechaLocal(this.fechaBase());
+    const hasta = parsearFechaLocal(sumarDias(this.fechaBase(), 6));
+    return `${FORMATO_DIA_MES.format(desde)} – ${FORMATO_DIA_MES.format(hasta)}`;
+  });
 
-  readonly turnosFiltrados = computed(() => {
-    const franja = this.filtroFranja();
-    if (franja === 'TODAS') {
-      return this.turnos();
+  readonly jornadasFiltradas = computed(() => {
+    const filtrarPlazas = this.soloConPlazas();
+    if (!filtrarPlazas) {
+      return this.jornadas();
     }
-    return this.turnos().filter((turno) => turno.franja === franja);
+    return this.jornadas().filter(
+      (jornada) => jornada.estado === 'ABIERTO' && jornada.plazasLibres > 0,
+    );
   });
 
   ngOnInit(): void {
@@ -242,11 +245,11 @@ export class VecinoHomeComponent implements OnInit {
       const siguienteTab = normalizarTab(params.get('tab'));
       this.tabActiva.set(siguienteTab);
       if (
-        siguienteTab === 'turnos' &&
-        !this.cargandoTurnos() &&
-        this.turnosCargadosParaFecha !== this.fechaSeleccionada()
+        siguienteTab === 'jornadas' &&
+        !this.cargandoJornadas() &&
+        this.jornadasCargadasParaBase !== this.fechaBase()
       ) {
-        this.cargarTurnos();
+        this.cargarJornadas();
       }
     });
   }
@@ -255,11 +258,11 @@ export class VecinoHomeComponent implements OnInit {
     const tab = normalizarTab(id);
     this.tabActiva.set(tab);
     if (
-      tab === 'turnos' &&
-      !this.cargandoTurnos() &&
-      this.turnosCargadosParaFecha !== this.fechaSeleccionada()
+      tab === 'jornadas' &&
+      !this.cargandoJornadas() &&
+      this.jornadasCargadasParaBase !== this.fechaBase()
     ) {
-      this.cargarTurnos();
+      this.cargarJornadas();
     }
     void this.router.navigate([], {
       relativeTo: this.route,
@@ -268,44 +271,45 @@ export class VecinoHomeComponent implements OnInit {
     });
   }
 
-  seleccionarFecha(fechaIso: string): void {
-    if (!fechaIso || fechaIso === this.fechaSeleccionada()) {
+  seleccionarFechaBase(fechaIso: string): void {
+    if (!fechaIso || fechaIso === this.fechaBase()) {
       return;
     }
-    this.fechaSeleccionada.set(fechaIso);
-    this.cargarTurnos();
+    this.fechaBase.set(fechaIso);
+    this.cargarJornadas();
   }
 
-  verHoy(): void {
-    this.seleccionarFecha(this.hoyIso);
+  verEstaSemana(): void {
+    this.seleccionarFechaBase(this.hoyIso);
   }
 
-  verDiaSiguiente(): void {
-    this.seleccionarFecha(sumarDias(this.fechaSeleccionada(), 1));
+  verProximaSemana(): void {
+    this.seleccionarFechaBase(sumarDias(this.fechaBase(), 7));
   }
 
-  cargarTurnos(): void {
-    const fecha = this.fechaSeleccionada();
-    this.cargandoTurnos.set(true);
-    this.errorTurnos.set(null);
+  cargarJornadas(): void {
+    const desde = this.fechaBase();
+    const hasta = sumarDias(desde, 6);
+    this.cargandoJornadas.set(true);
+    this.errorJornadas.set(null);
 
-    this.turnosService.listarPorFecha(fecha).subscribe({
+    this.jornadasService.listarPorRango(desde, hasta).subscribe({
       next: (lista) => {
-        this.turnos.set(lista);
-        this.turnosCargadosParaFecha = fecha;
-        this.cargandoTurnos.set(false);
+        this.jornadas.set(lista);
+        this.jornadasCargadasParaBase = desde;
+        this.cargandoJornadas.set(false);
       },
       error: (err) => {
-        this.errorTurnos.set(extraerMensajeError(err, 'No se pudieron cargar los turnos de esta fecha.'));
-        this.cargandoTurnos.set(false);
+        this.errorJornadas.set(extraerMensajeError(err, 'No se pudieron cargar las jornadas de esta semana.'));
+        this.cargandoJornadas.set(false);
       },
     });
   }
 
-  abrirDetalleTurno(turno: TurnoResponse): void {
-    void this.router.navigate(['/vecino/turnos', turno.id], {
-      queryParams: { fecha: turno.fecha },
-      state: { turno },
+  abrirDetalleJornada(jornada: JornadaResponse): void {
+    void this.router.navigate(['/vecino/jornadas', jornada.id], {
+      queryParams: { fecha: jornada.fecha },
+      state: { jornada },
     });
   }
 

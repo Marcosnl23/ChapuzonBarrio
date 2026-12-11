@@ -166,10 +166,10 @@ describe('uiCard', () => {
   `,
 })
 class TabsHostComponent {
-  readonly activo = signal('turnos');
+  readonly activo = signal('jornadas');
   readonly ultimoCambio = signal<string | null>(null);
   readonly items: UiTabItem[] = [
-    { id: 'turnos', label: 'Turnos' },
+    { id: 'jornadas', label: 'Jornadas' },
     { id: 'reservas', label: 'Mis reservas', badge: 2 },
     { id: 'bonos', label: 'Mis bonos' },
   ];
@@ -257,13 +257,27 @@ describe('uiDialog', () => {
 
     expect(fixture.componentInstance.abierto()).toBe(false);
   });
+
+  it('deberia_evitar_desbordamiento_horizontal_y_ocultar_tooltip_nativo_del_host', () => {
+    const host = fixture.nativeElement.querySelector<HTMLElement>('ui-dialog')!;
+    const dialogo = fixture.nativeElement.querySelector<HTMLElement>('[role="dialog"]')!;
+    const titulo = dialogo.querySelector<HTMLElement>('h2')!;
+    const cuerpo = fixture.nativeElement.querySelector<HTMLElement>('[data-testid="ui-dialog-body"]')!;
+
+    expect(host.getAttribute('title')).toBeNull();
+    expect(titulo.textContent).toContain('Cancelar reserva');
+    expect(dialogo.classList.contains('overflow-hidden')).toBe(true);
+    expect(cuerpo).not.toBeNull();
+    expect(cuerpo.classList.contains('min-w-0')).toBe(true);
+    expect(cuerpo.classList.contains('overflow-x-hidden')).toBe(true);
+  });
 });
 
 @Component({
   standalone: true,
   imports: [AlertComponent],
   template: `
-    <ui-alert tone="error" title="No hay plazas">El turno se ha completado.</ui-alert>
+    <ui-alert tone="error" title="No hay plazas">La jornada se ha completado.</ui-alert>
     <ui-alert tone="success">Acceso permitido.</ui-alert>
   `,
 })

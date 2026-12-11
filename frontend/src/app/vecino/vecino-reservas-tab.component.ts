@@ -1,4 +1,4 @@
-﻿import { NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, OnInit, computed, inject, output, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
@@ -50,18 +50,12 @@ function capitalizarPrimera(texto: string): string {
   return texto.length > 0 ? texto.charAt(0).toUpperCase() + texto.slice(1) : texto;
 }
 
-function etiquetaFranja(franja: ReservaResponse['franja']): string | null {
-  if (franja === 'MANANA') return 'Turno de mañana';
-  if (franja === 'TARDE') return 'Turno de tarde';
-  return null;
-}
-
 function formatearHora(hora: string | null | undefined): string | null {
   if (!hora) return null;
   return hora.length >= 5 ? hora.slice(0, 5) : hora;
 }
 
-function inicioTurnoTimestamp(reserva: ReservaResponse): number | null {
+function inicioJornadaTimestamp(reserva: ReservaResponse): number | null {
   const fecha = reserva.fecha ?? parsearFechaDesdeTokenQr(reserva.tokenQr);
   const hora = formatearHora(reserva.horaInicio);
   if (!fecha || !hora) return null;
@@ -199,12 +193,12 @@ function inicioTurnoTimestamp(reserva: ReservaResponse): number | null {
               <div>
                 <h3 class="text-[17px] font-bold text-[var(--ink)]">Aún no tienes reservas</h3>
                 <p class="mt-0.5 text-[15px] text-[var(--ink-muted)]">
-                  Elige un turno abierto para obtener tu pase QR y entrar sin colas.
+                  Elige una jornada abierta para obtener tu pase QR y entrar sin colas.
                 </p>
               </div>
             </div>
-            <button type="button" uiButton variant="primary" size="md" (click)="explorarTurnos.emit()">
-              Ver turnos disponibles
+            <button type="button" uiButton variant="primary" size="md" (click)="explorarJornadas.emit()">
+              Ver jornadas disponibles
             </button>
           </div>
         </ui-card>
@@ -264,8 +258,8 @@ function inicioTurnoTimestamp(reserva: ReservaResponse): number | null {
                 <p class="font-mono text-[13px] font-medium tabular-nums text-[var(--ink-muted)]">
                   Reserva #{{ reserva.id }}
                 </p>
-                <h4 class="text-[17px] font-bold leading-snug tracking-[-0.015em] text-[var(--ink)]">
-                  {{ tituloTurno(reserva) }}
+                <h4 class="text-[17px] font-bold leading-snug tracking-[-0.015em] tabular-nums text-[var(--ink)]">
+                  {{ tituloJornada(reserva) }}
                 </h4>
               </div>
               <ui-badge [tone]="badgeEstado(reserva.estado).tone" [dot]="true">
@@ -351,7 +345,7 @@ function inicioTurnoTimestamp(reserva: ReservaResponse): number | null {
         <div class="grid gap-4">
           <div class="rounded-[12px] bg-[var(--surface-subtle)] p-3.5 text-[14px] text-[var(--ink)]">
             <p class="font-semibold">
-              Reserva #{{ pendiente.id }} · {{ tituloTurno(pendiente) }} ·
+              Reserva #{{ pendiente.id }} · {{ tituloJornada(pendiente) }} ·
               <span class="tabular-nums">{{ pendiente.plazas }} {{ pendiente.plazas === 1 ? 'plaza' : 'plazas' }}</span>
             </p>
             <p class="mt-1 text-[var(--ink-muted)]">{{ modalidadReserva(pendiente) }}</p>
@@ -395,7 +389,7 @@ export class VecinoReservasTabComponent implements OnInit {
   private readonly auth = inject(AuthService);
 
   readonly reservasActualizadas = output<ReservaResponse[]>();
-  readonly explorarTurnos = output<void>();
+  readonly explorarJornadas = output<void>();
 
   readonly reservas = signal<ReservaResponse[]>([]);
   readonly cargando = signal(true);
@@ -482,17 +476,16 @@ export class VecinoReservasTabComponent implements OnInit {
     return 'Pago en taquilla';
   }
 
-  tituloTurno(reserva: ReservaResponse): string {
-    const franja = etiquetaFranja(reserva.franja);
+  tituloJornada(reserva: ReservaResponse): string {
     const inicio = formatearHora(reserva.horaInicio);
     const fin = formatearHora(reserva.horaFin);
-    if (franja && inicio && fin) {
-      return `${franja} · ${inicio}–${fin}`;
+    if (inicio && fin) {
+      return `Jornada · ${inicio}–${fin}`;
     }
-    if (franja) {
-      return franja;
+    if (inicio) {
+      return `Jornada · ${inicio}`;
     }
-    return `Turno #${reserva.turnoId}`;
+    return `Jornada #${reserva.jornadaId}`;
   }
 
   fechaReserva(reserva: ReservaResponse): string | null {
@@ -505,7 +498,7 @@ export class VecinoReservasTabComponent implements OnInit {
   }
 
   private horasHastaInicio(reserva: ReservaResponse): number | null {
-    const inicio = inicioTurnoTimestamp(reserva);
+    const inicio = inicioJornadaTimestamp(reserva);
     if (inicio === null) return null;
     return (inicio - Date.now()) / (1000 * 60 * 60);
   }
@@ -525,7 +518,7 @@ export class VecinoReservasTabComponent implements OnInit {
   mensajeAvisoCancelacion(reserva: ReservaResponse): string {
     const horas = this.horasHastaInicio(reserva);
     if (horas === null) {
-      return 'Si cancelas con al menos 2 horas de antelación al inicio del turno recuperarás los usos del bono y las plazas volverán al aforo. Con menos de 2 horas, se cancela sin devolución ni liberación de plazas. El servidor confirmará el resultado definitivo.';
+      return 'Si cancelas con al menos 2 horas de antelación a la apertura de la jornada recuperarás los usos del bono y las plazas volverán al aforo. Con menos de 2 horas, se cancela sin devolución ni liberación de plazas. El servidor confirmará el resultado definitivo.';
     }
     if (horas >= 2) {
       return 'Indicador orientativo: faltan más de 2 horas para el inicio; al confirmar recuperarás tus usos y plazas. El servidor confirmará el resultado definitivo.';

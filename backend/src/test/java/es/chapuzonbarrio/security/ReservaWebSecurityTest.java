@@ -13,10 +13,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import es.chapuzonbarrio.controller.ReservaController;
 import es.chapuzonbarrio.controller.GlobalExceptionHandler;
 import es.chapuzonbarrio.filter.JwtAuthenticationFilter;
-import es.chapuzonbarrio.model.AsistentesTurnoResponse;
+import es.chapuzonbarrio.model.AsistentesJornadaResponse;
 import es.chapuzonbarrio.model.CancelacionReservaResponse;
 import es.chapuzonbarrio.model.EstadoReserva;
-import es.chapuzonbarrio.model.FranjaTurno;
 import es.chapuzonbarrio.model.ModalidadPago;
 import es.chapuzonbarrio.model.OrigenReserva;
 import es.chapuzonbarrio.model.ReservaResponse;
@@ -29,7 +28,7 @@ import es.chapuzonbarrio.service.QrInvalidoException;
 import es.chapuzonbarrio.service.ReservaNoEncontradaException;
 import es.chapuzonbarrio.service.ReservaNoPerteneceAlUsuarioException;
 import es.chapuzonbarrio.service.ReservaService;
-import es.chapuzonbarrio.service.TurnoNoEncontradoException;
+import es.chapuzonbarrio.service.JornadaNoEncontradaException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -71,7 +70,7 @@ class ReservaWebSecurityTest {
     void deberia_responder_401_sin_token_en_los_endpoints_de_reservas() throws Exception {
         mockMvc.perform(post("/api/vecino/reservas")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"turnoId\":1,\"plazas\":2}"))
+                        .content("{\"jornadaId\":1,\"plazas\":2}"))
                 .andExpect(status().isUnauthorized());
 
         mockMvc.perform(get("/api/vecino/reservas"))
@@ -88,7 +87,7 @@ class ReservaWebSecurityTest {
         mockMvc.perform(post("/api/taquillero/ventas")
                         .header("Authorization", "Bearer " + token(Rol.VECINO))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"turnoId\":1,\"plazas\":2}"))
+                        .content("{\"jornadaId\":1,\"plazas\":2}"))
                 .andExpect(status().isForbidden());
 
         mockMvc.perform(get("/api/vecino/reservas")
@@ -110,7 +109,7 @@ class ReservaWebSecurityTest {
         mockMvc.perform(post("/api/vecino/reservas")
                         .header("Authorization", "Bearer " + token(Rol.VECINO))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"turnoId\":1,\"plazas\":2,\"bonoId\":3}"))
+                        .content("{\"jornadaId\":1,\"plazas\":2,\"bonoId\":3}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(1))
                 .andExpect(jsonPath("$.modalidadPago").value("BONO"))
@@ -153,7 +152,7 @@ class ReservaWebSecurityTest {
         mockMvc.perform(post("/api/taquillero/ventas")
                         .header("Authorization", "Bearer " + token(Rol.TAQUILLERO))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"turnoId\":1,\"plazas\":2}"))
+                        .content("{\"jornadaId\":1,\"plazas\":2}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.origen").value("TAQUILLA"))
                 .andExpect(jsonPath("$.tokenQr").value("token-venta"));
@@ -181,13 +180,13 @@ class ReservaWebSecurityTest {
         mockMvc.perform(post("/api/vecino/reservas")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"turnoId\":1,\"plazas\":0}"))
+                        .content("{\"jornadaId\":1,\"plazas\":0}"))
                 .andExpect(status().isBadRequest());
 
         mockMvc.perform(post("/api/vecino/reservas")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"turnoId\":1,\"plazas\":5}"))
+                        .content("{\"jornadaId\":1,\"plazas\":5}"))
                 .andExpect(status().isBadRequest());
 
         mockMvc.perform(post("/api/vecino/reservas")
@@ -199,7 +198,7 @@ class ReservaWebSecurityTest {
         mockMvc.perform(post("/api/taquillero/ventas")
                         .header("Authorization", "Bearer " + token(Rol.TAQUILLERO))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"turnoId\":1,\"plazas\":5}"))
+                        .content("{\"jornadaId\":1,\"plazas\":5}"))
                 .andExpect(status().isBadRequest());
 
         mockMvc.perform(post("/api/vecino/reservas")
@@ -242,7 +241,7 @@ class ReservaWebSecurityTest {
         mockMvc.perform(post("/api/vecino/reservas")
                         .header("Authorization", "Bearer " + token(Rol.VECINO))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"turnoId\":1,\"plazas\":2,\"bonoId\":3}"))
+                        .content("{\"jornadaId\":1,\"plazas\":2,\"bonoId\":3}"))
                 .andExpect(status().isForbidden());
     }
 
@@ -268,7 +267,7 @@ class ReservaWebSecurityTest {
     void deberia_responder_409_en_conflictos_de_dominio() throws Exception {
         when(reservaService.reservarVecino(eq("vecino@demo.es"), any()))
                 .thenThrow(new ConflictoReservaException(
-                        "Ya tienes una reserva activa para este turno"));
+                        "Ya tienes una reserva activa para esta jornada"));
         when(reservaService.validarAcceso(any()))
                 .thenThrow(new ConflictoReservaException(
                         "La reserva ya fue validada o cancelada"));
@@ -276,10 +275,10 @@ class ReservaWebSecurityTest {
         mockMvc.perform(post("/api/vecino/reservas")
                         .header("Authorization", "Bearer " + token(Rol.VECINO))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"turnoId\":1,\"plazas\":2}"))
+                        .content("{\"jornadaId\":1,\"plazas\":2}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error")
-                        .value("Ya tienes una reserva activa para este turno"));
+                        .value("Ya tienes una reserva activa para esta jornada"));
 
         mockMvc.perform(post("/api/taquillero/accesos/validar")
                         .header("Authorization", "Bearer " + token(Rol.TAQUILLERO))
@@ -295,12 +294,12 @@ class ReservaWebSecurityTest {
                 .thenThrow(new OptimisticLockingFailureException(
                         "Hibernate internal row version mismatch"))
                 .thenThrow(new DataIntegrityViolationException(
-                        "constraint reservas_vecino_turno_activa_uidx violated"));
+                        "constraint reservas_vecino_jornada_activa_uidx violated"));
 
         mockMvc.perform(post("/api/vecino/reservas")
                         .header("Authorization", "Bearer " + tokenVecino)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"turnoId\":1,\"plazas\":2}"))
+                        .content("{\"jornadaId\":1,\"plazas\":2}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error").isNotEmpty())
                 .andExpect(jsonPath("$.error").value(not(containsString("Hibernate"))))
@@ -309,21 +308,21 @@ class ReservaWebSecurityTest {
         mockMvc.perform(post("/api/vecino/reservas")
                         .header("Authorization", "Bearer " + tokenVecino)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"turnoId\":1,\"plazas\":2}"))
+                        .content("{\"jornadaId\":1,\"plazas\":2}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error").isNotEmpty())
                 .andExpect(jsonPath("$.error").value(not(containsString("constraint"))));
     }
 
     @Test
-    void deberia_listar_asistentes_del_turno_como_taquillero() throws Exception {
-        when(reservaService.listarAsistentesTurno(1L)).thenReturn(
-                new AsistentesTurnoResponse(1L, 10, 3, 7, 1, 2, 0, List.of()));
+    void deberia_listar_asistentes_de_la_jornada_como_taquillero() throws Exception {
+        when(reservaService.listarAsistentesJornada(1L)).thenReturn(
+                new AsistentesJornadaResponse(1L, 10, 3, 7, 1, 2, 0, List.of()));
 
-        mockMvc.perform(get("/api/taquillero/turnos/1/asistentes")
+        mockMvc.perform(get("/api/taquillero/jornadas/1/asistentes")
                         .header("Authorization", "Bearer " + token(Rol.TAQUILLERO)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.turnoId").value(1))
+                .andExpect(jsonPath("$.jornadaId").value(1))
                 .andExpect(jsonPath("$.aforoMaximo").value(10))
                 .andExpect(jsonPath("$.plazasLibres").value(7))
                 .andExpect(jsonPath("$.plazasYaValidadas").value(1))
@@ -332,21 +331,21 @@ class ReservaWebSecurityTest {
     }
 
     @Test
-    void deberia_responder_404_si_no_existe_el_turno_de_asistentes() throws Exception {
-        when(reservaService.listarAsistentesTurno(99L))
-                .thenThrow(new TurnoNoEncontradoException("El turno 99 no existe"));
+    void deberia_responder_404_si_no_existe_la_jornada_de_asistentes() throws Exception {
+        when(reservaService.listarAsistentesJornada(99L))
+                .thenThrow(new JornadaNoEncontradaException("La jornada 99 no existe"));
 
-        mockMvc.perform(get("/api/taquillero/turnos/99/asistentes")
+        mockMvc.perform(get("/api/taquillero/jornadas/99/asistentes")
                         .header("Authorization", "Bearer " + token(Rol.TAQUILLERO)))
                 .andExpect(status().isNotFound());
     }
 
     @Test
     void deberia_proteger_el_listado_de_asistentes_por_rol() throws Exception {
-        mockMvc.perform(get("/api/taquillero/turnos/1/asistentes"))
+        mockMvc.perform(get("/api/taquillero/jornadas/1/asistentes"))
                 .andExpect(status().isUnauthorized());
 
-        mockMvc.perform(get("/api/taquillero/turnos/1/asistentes")
+        mockMvc.perform(get("/api/taquillero/jornadas/1/asistentes")
                         .header("Authorization", "Bearer " + token(Rol.VECINO)))
                 .andExpect(status().isForbidden());
     }
@@ -360,9 +359,8 @@ class ReservaWebSecurityTest {
                 EstadoReserva.VALIDADA,
                 Instant.parse("2026-07-15T09:00:00Z"),
                 LocalDate.of(2026, 7, 15),
-                FranjaTurno.MANANA,
                 LocalTime.of(10, 0),
-                LocalTime.of(14, 30),
+                LocalTime.of(20, 30),
                 "vecino@demo.es"));
 
         mockMvc.perform(post("/api/taquillero/reservas/1/validar-contingencia")
@@ -370,7 +368,9 @@ class ReservaWebSecurityTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.estado").value("VALIDADA"))
                 .andExpect(jsonPath("$.fecha").value("2026-07-15"))
-                .andExpect(jsonPath("$.franja").value("MANANA"))
+                .andExpect(jsonPath("$.horaInicio").value("10:00:00"))
+                .andExpect(jsonPath("$.horaFin").value("20:30:00"))
+                .andExpect(jsonPath("$.franja").doesNotExist())
                 .andExpect(jsonPath("$.emailVecino").value("vecino@demo.es"));
     }
 

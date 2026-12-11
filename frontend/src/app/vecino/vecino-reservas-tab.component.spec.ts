@@ -5,8 +5,8 @@ import { AuthService } from '../auth/auth.service';
 import { ReservaResponse } from '../reservas/reservas.models';
 import { VecinoReservasTabComponent } from './vecino-reservas-tab.component';
 
-function crearToken(id: number, turnoId: number, fecha: string, plazas: number): string {
-  const payload = btoa(`v1:${id}:${turnoId}:${fecha}:${plazas}`)
+function crearToken(id: number, jornadaId: number, fecha: string, plazas: number): string {
+  const payload = btoa(`v1:${id}:${jornadaId}:${fecha}:${plazas}`)
     .replace(/\+/g, '-')
     .replace(/\//g, '_')
     .replace(/=+$/, '');
@@ -15,7 +15,7 @@ function crearToken(id: number, turnoId: number, fecha: string, plazas: number):
 
 const RESERVA_ACTIVA: ReservaResponse = {
   id: 12,
-  turnoId: 3,
+  jornadaId: 3,
   usuarioId: 2,
   bonoId: 5,
   origen: 'VECINO',
@@ -25,14 +25,13 @@ const RESERVA_ACTIVA: ReservaResponse = {
   tokenQr: crearToken(12, 3, '2026-07-15', 2),
   creadoEn: '2026-07-12T09:30:00Z',
   fecha: '2026-07-15',
-  franja: 'MANANA',
   horaInicio: '10:00',
-  horaFin: '14:30',
+  horaFin: '20:30',
 };
 
 const RESERVA_VALIDADA: ReservaResponse = {
   id: 10,
-  turnoId: 1,
+  jornadaId: 1,
   usuarioId: 2,
   bonoId: null,
   origen: 'VECINO',
@@ -42,9 +41,8 @@ const RESERVA_VALIDADA: ReservaResponse = {
   tokenQr: crearToken(10, 1, '2026-07-10', 1),
   creadoEn: '2026-07-09T18:00:00Z',
   fecha: '2026-07-10',
-  franja: 'TARDE',
-  horaInicio: '16:00',
-  horaFin: '20:00',
+  horaInicio: '10:00',
+  horaFin: '20:30',
 };
 
 const RESERVA_CANCELADA: ReservaResponse = {
@@ -83,14 +81,13 @@ describe('VecinoReservasTabComponent', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  it('deberia_mostrar_franja_y_horario_en_lugar_de_solo_turno_id', () => {
+  it('deberia_mostrar_jornada_y_horario_en_lugar_de_solo_jornada_id', () => {
     http.expectOne('/api/vecino/reservas').flush([RESERVA_ACTIVA, RESERVA_VALIDADA]);
     fixture.detectChanges();
 
     const texto = root().textContent ?? '';
-    expect(texto).toContain('Turno de ma');
-    expect(texto).toContain('10:00');
-    expect(texto).not.toContain('Turno #3');
+    expect(texto).toContain('Jornada · 10:00–20:30');
+    expect(texto).not.toContain('Jornada #3');
   });
 
   it('deberia_mostrar_aviso_orientativo_dentro_de_ventana_2h_en_cancelacion', () => {
@@ -152,7 +149,7 @@ describe('VecinoReservasTabComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('Sin conexi');
-    expect(fixture.nativeElement.textContent).toContain('Turno de ma');
+    expect(fixture.nativeElement.textContent).toContain('Jornada · 10:00–20:30');
     expect(fixture.nativeElement.querySelectorAll('[data-testid="tarjeta-reserva"]').length).toBe(1);
   });
 

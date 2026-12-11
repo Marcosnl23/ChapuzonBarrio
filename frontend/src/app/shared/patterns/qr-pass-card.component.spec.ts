@@ -9,7 +9,7 @@ const TOKEN_VALIDO = `${btoa('v1:42:7:2026-07-15:2')
 
 const RESERVA_BONO: ReservaResponse = {
   id: 42,
-  turnoId: 7,
+  jornadaId: 7,
   usuarioId: 3,
   bonoId: 9,
   origen: 'VECINO',
@@ -19,9 +19,8 @@ const RESERVA_BONO: ReservaResponse = {
   tokenQr: TOKEN_VALIDO,
   creadoEn: '2026-07-14T11:00:00Z',
   fecha: '2026-07-15',
-  franja: 'MANANA',
   horaInicio: '10:00:00',
-  horaFin: '14:30:00',
+  horaFin: '20:30:00',
 };
 
 const RESERVA_TAQUILLA: ReservaResponse = {
@@ -61,13 +60,13 @@ describe('QrPassCardComponent', () => {
     vi.restoreAllMocks();
   });
 
-  it('deberia_mostrar_franja_horario_y_fecha_del_turno_en_el_pase', async () => {
+  it('deberia_mostrar_jornada_horario_y_fecha_en_el_pase', async () => {
     fixture.componentRef.setInput('reserva', RESERVA_BONO);
     await esperarQr(fixture);
 
     const texto = fixture.nativeElement.textContent as string;
-    expect(texto).toContain('Turno de ma');
-    expect(texto).toContain('10:00');
+    expect(texto).toContain('Jornada ·');
+    expect(texto).toContain('10:00–20:30');
     expect(texto).toContain('2026');
     expect(texto).toContain('Reserva #42');
     expect(texto).toContain('2 plazas');
@@ -75,12 +74,17 @@ describe('QrPassCardComponent', () => {
   });
 
   it('deberia_mostrar_fallback_de_fecha_desde_token_cuando_no_hay_fecha_en_reserva', async () => {
-    fixture.componentRef.setInput('reserva', { ...RESERVA_BONO, fecha: null, franja: null, horaInicio: null, horaFin: null });
+    fixture.componentRef.setInput('reserva', {
+      ...RESERVA_BONO,
+      fecha: null,
+      horaInicio: null,
+      horaFin: null,
+    });
     await esperarQr(fixture);
 
     const texto = fixture.nativeElement.textContent as string;
     expect(texto).toContain('2026');
-    expect(texto).toContain('Turno #7'); // fallback cuando no hay franja
+    expect(texto).toContain('Jornada #7');
   });
 
   it('deberia_descargar_el_pase_como_png_con_nombre_esperado', async () => {
@@ -108,7 +112,8 @@ describe('QrPassCardComponent', () => {
 
     const texto = fixture.nativeElement.textContent as string;
     expect(texto).toContain('Reserva #42');
-    expect(texto).toContain('Turno de mañana');
+    expect(texto).toContain('Jornada ·');
+    expect(texto).toContain('10:00–20:30');
     expect(texto).toContain('2 plazas');
     expect(texto).toContain('Bono #9');
     expect(texto).toContain('Activa');
@@ -182,5 +187,30 @@ describe('QrPassCardComponent', () => {
     await esperarQr(fixture);
 
     expect(fixture.nativeElement.querySelector('[data-testid="qr-fallback"]')).not.toBeNull();
+  });
+
+  it('deberia_contener_el_token_largo_sin_desbordamiento_horizontal', async () => {
+    const tokenLargo =
+      'v1:42:7:2026-07-15:4.abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    fixture.componentRef.setInput('reserva', { ...RESERVA_BONO, tokenQr: tokenLargo });
+    await esperarQr(fixture);
+
+    const root = fixture.nativeElement as HTMLElement;
+    const articulo = root.querySelector<HTMLElement>('article')!;
+    const codigo = root.querySelector<HTMLElement>('[data-testid="qr-token"]')!;
+    const btnDescargar = root.querySelector<HTMLElement>('[data-testid="btn-descargar-qr"]')!;
+    const btnCopiar = root.querySelector<HTMLElement>('[data-testid="btn-copiar-qr"]')!;
+
+    expect(articulo.classList.contains('min-w-0')).toBe(true);
+    expect(articulo.classList.contains('flex-col')).toBe(true);
+    expect(articulo.classList.contains('grid')).toBe(false);
+
+    expect(codigo.classList.contains('min-w-0')).toBe(true);
+    expect(codigo.classList.contains('overflow-hidden')).toBe(true);
+    expect(codigo.classList.contains('text-ellipsis')).toBe(true);
+    expect(codigo.classList.contains('whitespace-nowrap')).toBe(true);
+
+    expect(btnDescargar.classList.contains('w-full')).toBe(true);
+    expect(btnCopiar.classList.contains('w-full')).toBe(true);
   });
 });

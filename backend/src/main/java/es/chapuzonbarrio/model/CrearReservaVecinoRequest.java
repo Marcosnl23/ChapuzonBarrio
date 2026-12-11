@@ -6,12 +6,12 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
 public record CrearReservaVecinoRequest(
-        @NotNull @Positive Long turnoId,
+        @NotNull @Positive Long jornadaId,
         @Min(1) @Max(4) int plazas,
         Long bonoId,
         Boolean usarBonoAutomatico) {
 
-    public CrearReservaVecinoRequest(Long turnoId, int plazas, Long bonoId) {
-        this(turnoId, plazas, bonoId, false);
+    public CrearReservaVecinoRequest(Long jornadaId, int plazas, Long bonoId) {
+        this(jornadaId, plazas, bonoId, false);
     }
 }

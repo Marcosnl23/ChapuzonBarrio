@@ -1,4 +1,4 @@
-﻿import {
+import {
   AfterViewInit,
   Component,
   ElementRef,
@@ -51,12 +51,6 @@ type WindowConBarcodeDetector = Window & {
 type VeredictoValidacion =
   | { tipo: 'permitido'; datos: ValidacionQrResponse }
   | { tipo: 'denegado'; mensaje: string; codigoHttp: number | null };
-
-function etiquetaFranja(franja: ValidacionQrResponse['franja']): string | null {
-  if (franja === 'MANANA') return 'Turno de mañana';
-  if (franja === 'TARDE') return 'Turno de tarde';
-  return null;
-}
 
 function formatearHora(hora: string | null | undefined): string | null {
   if (!hora) return null;
@@ -248,7 +242,7 @@ function formatearHora(hora: string | null | undefined): string | null {
                       Acceso permitido
                     </h3>
                     <p class="mt-1 text-[15px] text-[var(--ink-muted)]" data-testid="qr-veredicto-contexto">
-                      {{ contextoTurno(resultado.datos) }}
+                      {{ contextoJornada(resultado.datos) }}
                     </p>
                     @if (resultado.datos.emailVecino) {
                       <p class="mt-0.5 text-[14px] text-[var(--ink-muted)]" data-testid="qr-veredicto-email">
@@ -279,9 +273,9 @@ function formatearHora(hora: string | null | undefined): string | null {
                   </dd>
                 </div>
                 <div class="rounded-[12px] bg-white/90 px-4 py-3">
-                  <dt class="text-[12px] font-semibold text-[var(--ink-muted)]">Turno</dt>
+                  <dt class="text-[12px] font-semibold text-[var(--ink-muted)]">Jornada</dt>
                   <dd class="mt-0.5 tabular-nums text-[15px] font-semibold text-[var(--ink)]">
-                    {{ etiquetaTurnoCorta(resultado.datos) }}
+                    {{ etiquetaJornadaCorta(resultado.datos) }}
                   </dd>
                 </div>
                 <div class="rounded-[12px] bg-white/90 px-4 py-3">
@@ -534,25 +528,29 @@ export class QrValidatorPanelComponent implements AfterViewInit, OnDestroy {
     }).format(fecha);
   }
 
-  contextoTurno(datos: ValidacionQrResponse): string {
-    const franja = etiquetaFranja(datos.franja);
+  contextoJornada(datos: ValidacionQrResponse): string {
     const inicio = formatearHora(datos.horaInicio);
     const fin = formatearHora(datos.horaFin);
-    const partes: string[] = [];
-    if (franja) partes.push(franja);
-    if (inicio && fin) partes.push(`${inicio}–${fin}`);
-    if (datos.fecha) partes.push(datos.fecha);
-    if (partes.length === 0) return `Turno #${datos.turnoId}`;
-    return partes.join(' · ');
+    const horario = inicio && fin ? `${inicio}–${fin}` : inicio;
+    if (datos.fecha && horario) {
+      return `Jornada · ${datos.fecha} · ${horario}`;
+    }
+    if (datos.fecha) {
+      return `Jornada · ${datos.fecha}`;
+    }
+    if (horario) {
+      return `Jornada · ${horario}`;
+    }
+    return `Jornada #${datos.jornadaId}`;
   }
 
-  etiquetaTurnoCorta(datos: ValidacionQrResponse): string {
-    const franja = etiquetaFranja(datos.franja);
+  etiquetaJornadaCorta(datos: ValidacionQrResponse): string {
     const inicio = formatearHora(datos.horaInicio);
     const fin = formatearHora(datos.horaFin);
-    if (franja && inicio && fin) return `${franja} ${inicio}–${fin}`;
-    if (franja) return franja;
-    return `Turno #${datos.turnoId}`;
+    if (datos.fecha && inicio && fin) return `${datos.fecha} · ${inicio}–${fin}`;
+    if (inicio && fin) return `${inicio}–${fin}`;
+    if (datos.fecha) return datos.fecha;
+    return `Jornada #${datos.jornadaId}`;
   }
 
   private soportaCamaraNativa(): boolean {

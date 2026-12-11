@@ -3,9 +3,9 @@ import { inicioRedirectGuard, roleGuard } from './auth/auth.guards';
 
 export const routes: Routes = [
   {
-    path: 'turnos',
+    path: 'jornadas',
     loadComponent: () =>
-      import('./turnos/public-turnos.component').then((m) => m.PublicTurnosComponent),
+      import('./jornadas/public-jornadas.component').then((m) => m.PublicJornadasComponent),
   },
   {
     path: 'login',
@@ -22,9 +22,9 @@ export const routes: Routes = [
     canActivate: [roleGuard('VECINO')],
   },
   {
-    path: 'vecino/turnos/:id',
+    path: 'vecino/jornadas/:id',
     loadComponent: () =>
-      import('./vecino/vecino-turno-detail.component').then((m) => m.VecinoTurnoDetailComponent),
+      import('./vecino/vecino-jornada-detail.component').then((m) => m.VecinoJornadaDetailComponent),
     canActivate: [roleGuard('VECINO')],
   },
   {
@@ -38,7 +38,7 @@ export const routes: Routes = [
     pathMatch: 'full',
     canActivate: [inicioRedirectGuard],
     loadComponent: () =>
-      import('./turnos/public-turnos.component').then((m) => m.PublicTurnosComponent),
+      import('./jornadas/public-jornadas.component').then((m) => m.PublicJornadasComponent),
   },
-  { path: '**', redirectTo: 'turnos' },
+  { path: '**', redirectTo: 'jornadas' },
 ];

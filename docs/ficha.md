@@ -4,13 +4,13 @@
 Vecinos empadronados en el barrio (y familias con menores a su cargo) que quieren ir a la piscina municipal en verano, y el taquillero/socorrista que controla el acceso en la puerta y gestiona los abonos.
 
 ## Problema
-En días de calor se forman colas en la taquilla sin saber si queda sitio dentro; los vecinos llegan y se encuentran el cartel de «aforo completo» tras desplazarse. Además, el control de bonos de 10 baños se hace tachando cartulinas a mano (que se pierden o mojan) y el taquillero no tiene previsión real de cuánta gente entrará en el turno de mañana o de tarde.
+En días de calor se forman colas en la taquilla sin saber si queda sitio dentro; los vecinos llegan y se encuentran el cartel de «aforo completo» tras desplazarse. Además, el control de bonos de 10 baños se hace tachando cartulinas a mano (que se pierden o mojan) y el taquillero no tiene previsión real de cuánta gente entrará en cada jornada.
 
 ## Reglas de negocio
-- **Control estricto de aforo por turno:** la piscina tiene un aforo máximo configurable por franja (turno de mañana y turno de tarde); una reserva o venta en taquilla debe rechazarse (`409 Conflict`) si supera las plazas libres de ese turno.
-- **Límite por vecino y día:** un vecino solo puede tener 1 reserva activa por turno y un máximo de 4 entradas por operación (1 titular + hasta 3 acompañantes o menores).
+- **Control estricto de aforo por jornada:** la piscina opera con jornada única diaria (`10:00–20:30` por defecto, con horario y aforo máximo configurables por fecha); una reserva o venta en taquilla debe rechazarse (`409 Conflict`) si supera las plazas libres de esa jornada.
+- **Límite por vecino y día:** un vecino solo puede tener 1 reserva activa por jornada (día) y un máximo de 4 entradas por operación (1 titular + hasta 3 acompañantes o menores).
 - **Gestión de bonos de baños:** las entradas pueden canjearse descontando usos de un bono activo (10 o 20 baños); un bono caducado o con usos insuficientes para el grupo debe rechazarse sin dejar saldo negativo.
-- **Ventana de cancelación y liberación automática:** si un vecino cancela con al menos 2 horas de antelación respecto al inicio del turno, recupera el uso de su bono y la plaza vuelve al aforo disponible; pasada esa hora, el uso se pierde.
+- **Ventana de cancelación y liberación automática:** si un vecino cancela con al menos 2 horas de antelación respecto al inicio de la jornada (apertura del día), recupera el uso de su bono y la plaza vuelve al aforo disponible; pasada esa hora, el uso se pierde.
 
 ## Fuera de alcance
 - Pasarela de pago real con tarjeta o Bizum (las compras de entradas o recargas de bonos se simulan o se marcan como «pagado en taquilla»).

@@ -47,10 +47,10 @@ import { BadgeComponent, ButtonDirective } from '../ui';
             <div class="flex items-center gap-1" role="group" aria-label="Accesos de vecino">
               <a
                 [routerLink]="['/vecino']"
-                [queryParams]="{ tab: 'turnos' }"
+                [queryParams]="{ tab: 'jornadas' }"
                 routerLinkActive="bg-[var(--primary-soft)] text-[var(--primary)]"
                 [routerLinkActiveOptions]="opcionesLinkActivo"
-                aria-label="Turnos"
+                aria-label="Jornadas"
                 class="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-2.5 text-[13px] font-semibold text-[var(--ink-muted)] transition-colors duration-150 hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)] md:px-3.5"
               >
                 <lucide-icon
@@ -60,7 +60,7 @@ import { BadgeComponent, ButtonDirective } from '../ui';
                   [absoluteStrokeWidth]="true"
                   aria-hidden="true"
                 />
-                <span class="hidden md:inline">Turnos</span>
+                <span class="hidden md:inline">Jornadas</span>
               </a>
 
               <a
@@ -138,10 +138,10 @@ import { BadgeComponent, ButtonDirective } from '../ui';
             <div class="flex items-center gap-1" role="group" aria-label="Accesos de taquilla">
               <a
                 [routerLink]="['/taquillero']"
-                [queryParams]="{ tab: 'turnos' }"
+                [queryParams]="{ tab: 'jornadas' }"
                 routerLinkActive="bg-[var(--primary-soft)] text-[var(--primary)]"
                 [routerLinkActiveOptions]="opcionesLinkActivo"
-                aria-label="Turnos"
+                aria-label="Jornadas"
                 class="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-2.5 text-[13px] font-semibold text-[var(--ink-muted)] transition-colors duration-150 hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)] md:px-3"
               >
                 <lucide-icon
@@ -151,7 +151,7 @@ import { BadgeComponent, ButtonDirective } from '../ui';
                   [absoluteStrokeWidth]="true"
                   aria-hidden="true"
                 />
-                <span class="hidden lg:inline">Turnos</span>
+                <span class="hidden lg:inline">Jornadas</span>
               </a>
 
               <a
@@ -237,10 +237,10 @@ import { BadgeComponent, ButtonDirective } from '../ui';
             </button>
           } @else if (estaAutenticado()) {
             <a
-              routerLink="/turnos"
+              routerLink="/jornadas"
               class="inline-flex min-h-11 items-center rounded-full px-3 text-[13px] font-semibold text-[var(--ink-muted)] transition-colors duration-150 hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)]"
             >
-              Turnos
+              Jornadas
             </a>
             <button
               type="button"
@@ -262,10 +262,10 @@ import { BadgeComponent, ButtonDirective } from '../ui';
             </button>
           } @else {
             <a
-              routerLink="/turnos"
+              routerLink="/jornadas"
               class="hidden min-h-11 items-center rounded-full px-3.5 text-[13px] font-semibold text-[var(--ink-muted)] transition-colors duration-150 hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)] sm:inline-flex"
             >
-              Turnos
+              Jornadas
             </a>
             <a
               routerLink="/login"
@@ -322,7 +322,7 @@ export class AppNavbarComponent {
     if (rolActual === 'VECINO') {
       return '/vecino';
     }
-    return '/turnos';
+    return '/jornadas';
   });
 
   readonly iniciales = computed(() => {
