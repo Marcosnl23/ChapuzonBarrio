@@ -29,9 +29,11 @@ const FILL_CLASSES: Record<UiAforoTone, string> = {
         ></div>
       </div>
 
-      <p class="tabular-nums text-[13px] font-medium text-[var(--ink-muted)]">
-        {{ plazasLibres() }} de {{ maximo() }} plazas libres
-      </p>
+      @if (mostrarTexto()) {
+        <p class="tabular-nums text-[13px] font-medium text-[var(--ink-muted)]">
+          {{ plazasLibres() }} de {{ maximo() }} plazas libres
+        </p>
+      }
     </div>
   `,
 })
@@ -39,6 +41,7 @@ export class AforoBarComponent {
   readonly ocupadas = input.required<number>();
   readonly maximo = input.required<number>();
   readonly estado = input<UiAforoEstado>('ABIERTO');
+  readonly mostrarTexto = input(true);
 
   readonly plazasLibres = computed(() => Math.max(0, this.maximo() - this.ocupadas()));
   readonly ocupacionPorcentaje = computed(() => {

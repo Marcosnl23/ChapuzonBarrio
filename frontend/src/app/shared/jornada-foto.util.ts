@@ -4,14 +4,13 @@ export interface FotoJornada {
 }
 
 const FOTOS: readonly FotoJornada[] = [
-  { src: '/images/pool-turno-manana.jpg', alt: 'Piscina municipal iluminada al sol' },
-  { src: '/images/pool-turno-tarde.jpg', alt: 'Piscina municipal con luz cálida de verano' },
+  { src: '/images/pool-turno-tarde.jpg', alt: 'Calles de nado de la piscina municipal' },
   {
     src: '/images/pool-gallery-1.jpg',
     alt: 'Vaso principal de la piscina municipal al aire libre',
   },
   { src: '/images/pool-gallery-2.jpg', alt: 'Zona de descanso y solárium junto al agua' },
-  { src: '/images/pool-gallery-3.jpg', alt: 'Calles de nado con agua limpia y despejada' },
+  { src: '/images/pool-gallery-3.jpg', alt: 'Piscina municipal con agua limpia y despejada' },
 ];
 
 function indiceFoto(fecha: string): number {

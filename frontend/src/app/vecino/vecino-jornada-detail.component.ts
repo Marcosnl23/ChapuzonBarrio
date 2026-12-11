@@ -17,16 +17,15 @@ import { JornadasService } from '../jornadas/jornadas.service';
 import { CrearReservaVecinoRequest, ReservaResponse } from '../reservas/reservas.models';
 import { ReservasService } from '../reservas/reservas.service';
 import { extraerMensajeError } from '../shared/api-error.util';
+import { FotoJornada, fotoPrincipalJornada } from '../shared/jornada-foto.util';
 import { JornadaDetailHeaderComponent } from '../shared/patterns/jornada-detail-header.component';
 import { QrPassCardComponent } from '../shared/patterns/qr-pass-card.component';
 import {
-  AforoBarComponent,
   AlertComponent,
   BadgeComponent,
   ButtonDirective,
   CardComponent,
   DialogComponent,
-  InputDirective,
   PlazasStepperComponent,
   SkeletonComponent,
 } from '../shared/ui';
@@ -63,13 +62,11 @@ function leerJornadaDesdeState(jornadaId: number): JornadaResponse | null {
   standalone: true,
   imports: [
     RouterLink,
-    AforoBarComponent,
     AlertComponent,
     BadgeComponent,
     ButtonDirective,
     CardComponent,
     DialogComponent,
-    InputDirective,
     PlazasStepperComponent,
     SkeletonComponent,
     JornadaDetailHeaderComponent,
@@ -106,88 +103,91 @@ function leerJornadaDesdeState(jornadaId: number): JornadaResponse | null {
         <div class="grid gap-6 sm:gap-8">
           <app-jornada-detail-header [jornada]="jornadaActual" (volver)="volverAJornadas()" />
 
-          <div class="grid items-start gap-6 lg:grid-cols-[1.15fr_0.85fr]">
+          <div class="grid items-start gap-6 lg:grid-cols-[1.05fr_0.95fr]">
             <div class="order-2 grid gap-5 lg:order-1">
+              @if (fotoPrincipal(); as foto) {
+                <div
+                  class="relative aspect-[16/9] max-h-[240px] w-full overflow-hidden rounded-[16px] bg-gradient-to-br from-[#0B5D73]/15 via-[#E4F2F6] to-[#EDF3F6]"
+                >
+                  @if (!imagenFallida()) {
+                    <img
+                      [src]="foto.src"
+                      [alt]="foto.alt"
+                      fetchpriority="high"
+                      class="h-full w-full rounded-[16px] object-cover img-outline"
+                      data-testid="galeria-foto-principal"
+                      (error)="marcarImagenFallida()"
+                    />
+                  } @else {
+                    <div class="flex h-full w-full items-center justify-center p-6 text-center text-[15px] font-semibold text-[var(--primary-hover)]">
+                      Piscina municipal ChapuzónBarrio
+                    </div>
+                  }
+                </div>
+              }
+
               <ui-card padding="lg" radius="xl">
-                <div class="grid gap-4">
+                <div class="grid gap-3.5">
                   <div class="flex items-center gap-2.5">
                     <span
-                      class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--primary-soft)] text-[var(--primary)]"
+                      class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--primary-soft)] text-[var(--primary)]"
                       aria-hidden="true"
                     >
-                      <lucide-icon [img]="infoIcon" [size]="18" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
+                      <lucide-icon [img]="infoIcon" [size]="16" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
                     </span>
-                    <h2 class="text-[1.0625rem] font-bold tracking-[-0.015em] text-[var(--ink)]">
+                    <h2 class="text-[1rem] font-bold tracking-[-0.015em] text-[var(--ink)]">
                       Condiciones de acceso
                     </h2>
                   </div>
 
-                  <ul class="grid gap-3 text-[15px] text-[var(--ink)]">
-                    <li class="flex items-start gap-3">
+                  <ul class="grid gap-2.5 text-[14px] leading-[1.45] text-[var(--ink-muted)]">
+                    <li class="flex items-start gap-2.5">
                       <lucide-icon
                         class="mt-0.5 shrink-0 text-[var(--primary)]"
                         [img]="usersIcon"
-                        [size]="18"
-                        [strokeWidth]="1.5"
+                        [size]="16"
+                        [strokeWidth]="1.75"
                         [absoluteStrokeWidth]="true"
                         aria-hidden="true"
                       />
-                      <span>Máximo 4 plazas por reserva (1 titular y hasta 3 acompañantes o menores).</span>
+                      <span><strong class="font-semibold text-[var(--ink)]">Máximo 4 plazas</strong> por reserva (1 titular y hasta 3 acompañantes o menores).</span>
                     </li>
-                    <li class="flex items-start gap-3">
+                    <li class="flex items-start gap-2.5">
                       <lucide-icon
                         class="mt-0.5 shrink-0 text-[var(--primary)]"
                         [img]="shieldCheckIcon"
-                        [size]="18"
-                        [strokeWidth]="1.5"
+                        [size]="16"
+                        [strokeWidth]="1.75"
                         [absoluteStrokeWidth]="true"
                         aria-hidden="true"
                       />
-                      <span>Cada vecino puede mantener 1 reserva activa por jornada.</span>
+                      <span><strong class="font-semibold text-[var(--ink)]">1 reserva activa</strong> por vecino y jornada.</span>
                     </li>
-                    <li class="flex items-start gap-3">
+                    <li class="flex items-start gap-2.5">
                       <lucide-icon
                         class="mt-0.5 shrink-0 text-[var(--primary)]"
                         [img]="clockIcon"
-                        [size]="18"
-                        [strokeWidth]="1.5"
+                        [size]="16"
+                        [strokeWidth]="1.75"
                         [absoluteStrokeWidth]="true"
                         aria-hidden="true"
                       />
                       <span>
-                        Cancelación con devolución del bono y liberación de plazas hasta 2 horas antes de la apertura de la jornada.
+                        <strong class="font-semibold text-[var(--ink)]">Cancelación gratuita</strong> con devolución del bono hasta 2 horas antes de la apertura de la jornada.
                       </span>
                     </li>
-                    <li class="flex items-start gap-3">
+                    <li class="flex items-start gap-2.5">
                       <lucide-icon
                         class="mt-0.5 shrink-0 text-[var(--primary)]"
                         [img]="qrIcon"
-                        [size]="18"
-                        [strokeWidth]="1.5"
+                        [size]="16"
+                        [strokeWidth]="1.75"
                         [absoluteStrokeWidth]="true"
                         aria-hidden="true"
                       />
-                      <span>Al confirmar obtendrás tu código QR al instante para validar el acceso en puerta.</span>
+                      <span><strong class="font-semibold text-[var(--ink)]">Código QR al instante</strong> al confirmar para validar el acceso en puerta.</span>
                     </li>
                   </ul>
-                </div>
-              </ui-card>
-
-              <ui-card padding="lg" radius="xl">
-                <div class="grid gap-3">
-                  <div class="flex items-center justify-between gap-2">
-                    <h2 class="text-[1.0625rem] font-bold tracking-[-0.015em] text-[var(--ink)]">
-                      Ocupación de la jornada
-                    </h2>
-                    <span class="text-[13px] font-semibold tabular-nums text-[var(--ink-muted)]">
-                      {{ jornadaActual.plazasOcupadas }} / {{ jornadaActual.aforoMaximo }} ocupadas
-                    </span>
-                  </div>
-                  <ui-aforo-bar
-                    [ocupadas]="jornadaActual.plazasOcupadas"
-                    [maximo]="jornadaActual.aforoMaximo"
-                    [estado]="jornadaActual.estado"
-                  />
                 </div>
               </ui-card>
             </div>
@@ -262,26 +262,35 @@ function leerJornadaDesdeState(jornadaId: number): JornadaResponse | null {
                         @if (cargandoBonos()) {
                           <ui-skeleton variant="row" />
                         } @else if (bonosActivos().length > 0) {
-                          <div class="grid gap-1.5">
-                            @if (bonoRecomendado(); as recomendado) {
-                              <div class="flex flex-wrap items-center gap-2">
-                                <ui-badge tone="info" data-testid="badge-bono-recomendado">Recomendado · caduca antes</ui-badge>
-                              </div>
+                          <div class="grid gap-2" role="group" aria-label="Selecciona tu bono activo">
+                            @for (bono of bonosActivos(); track bono.id) {
+                              <button
+                                type="button"
+                                [class]="claseOpcionBono(bono.id)"
+                                [disabled]="modalidad() !== 'BONO' || enviando()"
+                                [attr.aria-pressed]="bonoSeleccionadoId() === bono.id"
+                                [attr.data-bono-id]="bono.id"
+                                data-testid="opcion-bono"
+                                (click)="seleccionarBonoManual(bono.id)"
+                              >
+                                <div class="flex flex-wrap items-center justify-between gap-1.5">
+                                  <span class="text-[13px] font-semibold text-[var(--ink)]">
+                                    {{ etiquetaTipoBono(bono.tipo) }}
+                                  </span>
+                                  @if (bono.id === bonoRecomendado()?.id) {
+                                    <ui-badge tone="info" data-testid="badge-bono-recomendado">Recomendado</ui-badge>
+                                  }
+                                </div>
+                                <span class="text-[12px] tabular-nums text-[var(--ink-muted)]">
+                                  {{ bono.usosRestantes }}/{{ bono.usosTotales }} usos · Caduca {{ formatearCaducidad(bono.fechaCaducidad) }}
+                                </span>
+                                @if (bono.usosRestantes < plazas()) {
+                                  <span class="text-[12px] font-medium text-[var(--warning)]">
+                                    Saldo insuficiente para {{ plazas() }} plazas
+                                  </span>
+                                }
+                              </button>
                             }
-                            <select
-                              uiInput
-                              aria-label="Selecciona tu bono activo"
-                              [value]="bonoSeleccionadoId() ?? ''"
-                              [disabled]="modalidad() !== 'BONO' || enviando()"
-                              data-testid="select-bono"
-                              (change)="onCambioBono($event)"
-                            >
-                              @for (bono of bonosActivos(); track bono.id) {
-                                <option [value]="bono.id">
-                                  {{ describirBono(bono) }}{{ bono.id === bonoRecomendado()?.id ? ' — Recomendado' : '' }}
-                                </option>
-                              }
-                            </select>
 
                             @if (!tieneBonoConSaldoSuficiente()) {
                               <p class="text-[13px] text-[var(--warning)]">
@@ -399,6 +408,7 @@ export class VecinoJornadaDetailComponent implements OnInit {
   readonly jornada = signal<JornadaResponse | null>(null);
   readonly cargandoJornada = signal(true);
   readonly errorCargaJornada = signal<string | null>(null);
+  readonly imagenFallida = signal(false);
 
   readonly bonos = signal<BonoResponse[]>([]);
   readonly cargandoBonos = signal(true);
@@ -420,6 +430,11 @@ export class VecinoJornadaDetailComponent implements OnInit {
   readonly shieldCheckIcon = ShieldCheck;
   readonly ticketIcon = Ticket;
   readonly usersIcon = Users;
+
+  readonly fotoPrincipal = computed<FotoJornada | null>(() => {
+    const actual = this.jornada();
+    return actual ? fotoPrincipalJornada(actual.fecha) : null;
+  });
 
   readonly bonosActivos = computed(() =>
     this.bonos().filter((bono) => bono.estado === 'ACTIVO'),
@@ -499,16 +514,32 @@ export class VecinoJornadaDetailComponent implements OnInit {
     }
   }
 
-  onCambioBono(event: Event): void {
-    const valor = Number((event.target as HTMLSelectElement).value);
-    this.bonoSeleccionadoId.set(Number.isFinite(valor) && valor > 0 ? valor : null);
+  seleccionarBonoManual(bonoId: number): void {
+    this.bonoSeleccionadoId.set(bonoId);
     this.bonoSeleccionadoManualmente = true;
     this.errorReserva.set(null);
   }
 
-  describirBono(bono: BonoResponse): string {
-    const etiquetaTipo = this.etiquetaTipoBono(bono.tipo);
-    return `${etiquetaTipo} · Te quedan ${bono.usosRestantes}/${bono.usosTotales} usos · Caduca ${formatearFechaLocal(bono.fechaCaducidad)}`;
+  marcarImagenFallida(): void {
+    this.imagenFallida.set(true);
+  }
+
+  formatearCaducidad(fechaIso: string): string {
+    return formatearFechaLocal(fechaIso);
+  }
+
+  claseOpcionBono(bonoId: number): string {
+    const base =
+      'grid w-full gap-0.5 rounded-[10px] border px-3 py-2 text-left transition-colors duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-60';
+    const seleccionado =
+      this.bonoSeleccionadoId() === bonoId
+        ? 'border-[var(--primary)] bg-[var(--surface)] shadow-[0_1px_2px_rgba(11,93,115,0.08)]'
+        : 'border-[var(--border)] bg-[var(--surface)]/70 hover:border-[var(--primary)]/50';
+    return `${base} ${seleccionado}`;
+  }
+
+  etiquetaTipoBono(tipo: TipoBono): string {
+    return tipo === 'DIEZ_BANOS' ? 'Bono 10 baños' : 'Bono 20 baños';
   }
 
   claseModalidad(opcion: ModalidadSeleccionada): string {
@@ -651,9 +682,5 @@ export class VecinoJornadaDetailComponent implements OnInit {
     if (this.plazas() > limite) {
       this.plazas.set(limite);
     }
-  }
-
-  private etiquetaTipoBono(tipo: TipoBono): string {
-    return tipo === 'DIEZ_BANOS' ? 'Bono 10 baños' : 'Bono 20 baños';
   }
 }

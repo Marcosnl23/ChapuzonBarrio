@@ -6,7 +6,7 @@ import { BehaviorSubject } from 'rxjs';
 import { BonoResponse } from '../bonos/bonos.models';
 import { JornadaResponse } from '../jornadas/jornadas.models';
 import { ReservaResponse } from '../reservas/reservas.models';
-import { galeriaJornada } from '../shared/jornada-foto.util';
+import { fotoPrincipalJornada } from '../shared/jornada-foto.util';
 import { VecinoJornadaDetailComponent } from './vecino-jornada-detail.component';
 
 const JORNADA_ABIERTA: JornadaResponse = {
@@ -147,9 +147,8 @@ describe('VecinoJornadaDetailComponent', () => {
     http.expectOne('/api/vecino/bonos').flush([BONO_CADUCA_DESPUES, BONO_CADUCA_ANTES]);
     fixture.detectChanges();
 
-    const select = root().querySelector<HTMLSelectElement>('[data-testid="select-bono"]')!;
-    select.value = '9';
-    select.dispatchEvent(new Event('change'));
+    const opcionBono9 = root().querySelector<HTMLButtonElement>('[data-testid="opcion-bono"][data-bono-id="9"]')!;
+    opcionBono9.click();
     fixture.detectChanges();
 
     root().querySelector<HTMLButtonElement>('[data-testid="btn-confirmar-reserva"]')!.click();
@@ -162,7 +161,7 @@ describe('VecinoJornadaDetailComponent', () => {
     http.expectOne('/api/vecino/bonos').flush([BONO_CADUCA_ANTES, { ...BONO_CADUCA_DESPUES, usosRestantes: 14 }]);
   });
 
-  it('deberia_mostrar_cabecera_kpi_y_cambiar_miniaturas', () => {
+  it('deberia_mostrar_cabecera_kpi_y_foto_principal_de_la_jornada', () => {
     configurar('7');
     http.expectOne('/api/jornadas/7').flush(JORNADA_ABIERTA);
     http.expectOne('/api/vecino/bonos').flush([BONO_CADUCA_ANTES]);
@@ -172,14 +171,9 @@ describe('VecinoJornadaDetailComponent', () => {
     expect(kpi.textContent).toContain('42');
     expect(kpi.textContent).toContain('/ 100');
 
-    const galeriaEsperada = galeriaJornada('2026-07-15');
-    const miniaturas = root().querySelectorAll<HTMLButtonElement>('[data-testid="galeria-miniatura"]');
-    expect(miniaturas.length).toBe(4);
-    miniaturas[2].click();
-    fixture.detectChanges();
-
+    const fotoEsperada = fotoPrincipalJornada('2026-07-15');
     const fotoPrincipal = root().querySelector<HTMLImageElement>('[data-testid="galeria-foto-principal"]')!;
-    expect(fotoPrincipal.getAttribute('src')).toBe(galeriaEsperada[2].src);
+    expect(fotoPrincipal.getAttribute('src')).toBe(fotoEsperada.src);
   });
 
   it('deberia_reservar_con_bono_activo_abrir_dialogo_qr_y_refrescar_aforo_y_bonos', () => {
