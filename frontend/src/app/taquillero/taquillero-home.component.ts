@@ -43,7 +43,7 @@ function formatearFechaHoy(): string {
     TaquilleroBonosTabComponent,
   ],
   template: `
-    <div class="container-page grid gap-6 py-6 sm:py-8">
+    <div class="grid min-w-0 gap-6">
       <header
         class="grid min-w-0 gap-5 rounded-[20px] border border-transparent bg-[var(--surface)] p-5 shadow-[var(--shadow-card)] sm:p-6"
         aria-labelledby="taquillero-titulo"

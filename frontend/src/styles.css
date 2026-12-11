@@ -144,6 +144,15 @@
     font-variant-numeric: tabular-nums;
   }
 
+  .no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
   .container-page {
     width: min(100% - 2rem, 1200px);
     margin-inline: auto;
