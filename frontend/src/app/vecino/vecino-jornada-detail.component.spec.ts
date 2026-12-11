@@ -6,7 +6,6 @@ import { BehaviorSubject } from 'rxjs';
 import { BonoResponse } from '../bonos/bonos.models';
 import { JornadaResponse } from '../jornadas/jornadas.models';
 import { ReservaResponse } from '../reservas/reservas.models';
-import { fotoPrincipalJornada } from '../shared/jornada-foto.util';
 import { VecinoJornadaDetailComponent } from './vecino-jornada-detail.component';
 
 const JORNADA_ABIERTA: JornadaResponse = {
@@ -161,7 +160,7 @@ describe('VecinoJornadaDetailComponent', () => {
     http.expectOne('/api/vecino/bonos').flush([BONO_CADUCA_ANTES, { ...BONO_CADUCA_DESPUES, usosRestantes: 14 }]);
   });
 
-  it('deberia_mostrar_cabecera_kpi_y_foto_principal_de_la_jornada', () => {
+  it('deberia_mostrar_cabecera_kpi_sin_foto_de_hotel', () => {
     configurar('7');
     http.expectOne('/api/jornadas/7').flush(JORNADA_ABIERTA);
     http.expectOne('/api/vecino/bonos').flush([BONO_CADUCA_ANTES]);
@@ -170,10 +169,7 @@ describe('VecinoJornadaDetailComponent', () => {
     const kpi = root().querySelector<HTMLElement>('[data-testid="jornada-kpi-plazas"]')!;
     expect(kpi.textContent).toContain('42');
     expect(kpi.textContent).toContain('/ 100');
-
-    const fotoEsperada = fotoPrincipalJornada('2026-07-15');
-    const fotoPrincipal = root().querySelector<HTMLImageElement>('[data-testid="galeria-foto-principal"]')!;
-    expect(fotoPrincipal.getAttribute('src')).toBe(fotoEsperada.src);
+    expect(root().querySelector('[data-testid="galeria-foto-principal"]')).toBeNull();
   });
 
   it('deberia_reservar_con_bono_activo_abrir_dialogo_qr_y_refrescar_aforo_y_bonos', () => {

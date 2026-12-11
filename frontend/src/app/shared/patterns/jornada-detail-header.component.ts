@@ -27,7 +27,7 @@ function formatearHora(hora: string): string {
   standalone: true,
   imports: [AforoBarComponent, BadgeComponent, ButtonDirective, LucideAngularModule],
   template: `
-    <header class="grid gap-4">
+    <header class="grid gap-3">
       <div>
         <button
           type="button"
@@ -43,31 +43,33 @@ function formatearHora(hora: string): string {
         </button>
       </div>
 
-      <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div
+        class="grid gap-4 rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow-card)] sm:flex sm:items-center sm:justify-between sm:gap-6"
+      >
         <div class="grid gap-2">
-          <h1 class="text-[clamp(1.625rem,3vw,2.125rem)] font-extrabold leading-[1.08] tracking-[-0.03em] text-[var(--ink)]">
-            {{ fechaLarga() }}
-          </h1>
-
-          <div class="flex flex-wrap items-center gap-3">
+          <div class="flex flex-wrap items-center gap-2.5">
             <ui-badge [tone]="estadoVisual().tone" [dot]="true">{{ estadoVisual().label }}</ui-badge>
-            <span class="inline-flex items-center gap-1.5 text-[15px] font-medium tabular-nums text-[var(--ink-muted)]">
-              <lucide-icon [img]="clockIcon" [size]="16" [strokeWidth]="1.5" [absoluteStrokeWidth]="true" />
+            <span class="inline-flex items-center gap-1.5 text-[14px] font-medium tabular-nums text-[var(--ink-muted)]">
+              <lucide-icon [img]="clockIcon" [size]="15" [strokeWidth]="1.75" [absoluteStrokeWidth]="true" />
               <span>{{ horario() }}</span>
             </span>
           </div>
+
+          <h1 class="text-[clamp(1.5rem,3vw,1.875rem)] font-extrabold leading-[1.12] tracking-[-0.03em] text-[var(--ink)]">
+            {{ fechaLarga() }}
+          </h1>
         </div>
 
         <div
-          class="grid min-w-[220px] gap-2 rounded-[16px] border border-[var(--border)] bg-[var(--surface)] px-4 py-3 shadow-[var(--shadow-card)]"
+          class="grid min-w-[200px] gap-2 rounded-[14px] bg-[var(--surface-subtle)] px-4 py-3"
           data-testid="jornada-kpi-plazas"
         >
           <div class="flex items-baseline justify-between gap-3">
             <p class="tabular-nums leading-none">
-              <span class="text-[1.5rem] font-extrabold tracking-[-0.03em] text-[var(--ink)]">
+              <span class="text-[1.375rem] font-extrabold tracking-[-0.03em] text-[var(--ink)]">
                 {{ jornada().plazasLibres }}
               </span>
-              <span class="text-[0.9375rem] font-semibold text-[var(--ink-muted)]">
+              <span class="text-[0.875rem] font-semibold text-[var(--ink-muted)]">
                 / {{ jornada().aforoMaximo }}
               </span>
             </p>
