@@ -38,7 +38,7 @@ export const inicioRedirectGuard: CanActivateFn = () => {
   const router = inject(Router);
 
   if (!auth.estaAutenticado()) {
-    return router.createUrlTree(['/turnos']);
+    return router.createUrlTree(['/jornadas']);
   }
 
   const destinoPorRol = (rol: Rol) =>
@@ -53,7 +53,7 @@ export const inicioRedirectGuard: CanActivateFn = () => {
     map((perfil) => destinoPorRol(perfil.rol)),
     catchError(() => {
       auth.logout();
-      return of(router.createUrlTree(['/turnos']));
+      return of(router.createUrlTree(['/jornadas']));
     }),
   );
 };

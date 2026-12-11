@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import {
-  AsistentesTurnoResponse,
+  AsistentesJornadaResponse,
   claveCachePasesActivos,
   guardarPasesActivosCache,
   leerPasesActivosCache,
@@ -14,7 +14,7 @@ import { ReservasService } from './reservas.service';
 
 const RESERVA: ReservaResponse = {
   id: 12,
-  turnoId: 3,
+  jornadaId: 3,
   usuarioId: 2,
   bonoId: 5,
   origen: 'VECINO',
@@ -55,12 +55,12 @@ describe('ReservasService', () => {
     expect(resultado).toEqual([RESERVA]);
   });
 
-  it('deberia_crear_una_reserva_de_vecino_con_turno_plazas_y_bono', () => {
-    service.reservar({ turnoId: 3, plazas: 2, bonoId: 5 }).subscribe();
+  it('deberia_crear_una_reserva_de_vecino_con_jornada_plazas_y_bono', () => {
+    service.reservar({ jornadaId: 3, plazas: 2, bonoId: 5 }).subscribe();
 
     const peticion = http.expectOne('/api/vecino/reservas');
     expect(peticion.request.method).toBe('POST');
-    expect(peticion.request.body).toEqual({ turnoId: 3, plazas: 2, bonoId: 5 });
+    expect(peticion.request.body).toEqual({ jornadaId: 3, plazas: 2, bonoId: 5 });
     peticion.flush(RESERVA);
   });
 
@@ -77,11 +77,11 @@ describe('ReservasService', () => {
   });
 
   it('deberia_registrar_una_venta_presencial_en_taquilla', () => {
-    service.venderEnTaquilla({ turnoId: 3, plazas: 3 }).subscribe();
+    service.venderEnTaquilla({ jornadaId: 3, plazas: 3 }).subscribe();
 
     const peticion = http.expectOne('/api/taquillero/ventas');
     expect(peticion.request.method).toBe('POST');
-    expect(peticion.request.body).toEqual({ turnoId: 3, plazas: 3 });
+    expect(peticion.request.body).toEqual({ jornadaId: 3, plazas: 3 });
     peticion.flush({
       ...RESERVA,
       id: 13,
@@ -102,7 +102,7 @@ describe('ReservasService', () => {
     expect(peticion.request.body).toEqual({ tokenQr: RESERVA.tokenQr });
     peticion.flush({
       reservaId: 12,
-      turnoId: 3,
+      jornadaId: 3,
       plazas: 2,
       estado: 'VALIDADA',
       validadaEn: '2026-07-15T10:12:00Z',
@@ -129,9 +129,9 @@ describe('ReservasService', () => {
     expect(parsearFechaDesdeTokenQr(`${payloadInvalido}.firma`)).toBeNull();
   });
 
-  it('deberia_listar_asistentes_de_un_turno_en_taquillero', () => {
-    const esperado: AsistentesTurnoResponse = {
-      turnoId: 3,
+  it('deberia_listar_asistentes_de_una_jornada_en_taquillero', () => {
+    const esperado: AsistentesJornadaResponse = {
+      jornadaId: 3,
       aforoMaximo: 100,
       plazasOcupadas: 5,
       plazasLibres: 95,
@@ -151,10 +151,10 @@ describe('ReservasService', () => {
       ],
     };
 
-    let resultado: AsistentesTurnoResponse | undefined;
-    service.listarAsistentesTurno(3).subscribe((resp) => (resultado = resp));
+    let resultado: AsistentesJornadaResponse | undefined;
+    service.listarAsistentesJornada(3).subscribe((resp) => (resultado = resp));
 
-    const peticion = http.expectOne('/api/taquillero/turnos/3/asistentes');
+    const peticion = http.expectOne('/api/taquillero/jornadas/3/asistentes');
     expect(peticion.request.method).toBe('GET');
     peticion.flush(esperado);
 
@@ -170,7 +170,7 @@ describe('ReservasService', () => {
     expect(peticion.request.body).toEqual({});
     peticion.flush({
       reservaId: 12,
-      turnoId: 3,
+      jornadaId: 3,
       plazas: 2,
       estado: 'VALIDADA',
       validadaEn: '2026-07-15T10:15:00Z',

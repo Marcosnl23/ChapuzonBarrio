@@ -150,7 +150,7 @@ function ordenarBonos(lista: BonoResponse[]): BonoResponse[] {
                   <ui-badge tone="open">20 usos</ui-badge>
                 </div>
                 <p class="text-[15px] text-[var(--ink-muted)]">
-                  Ideal para disfrutar toda la temporada o venir en familia durante las tardes de verano.
+                  Ideal para disfrutar o venir en familia durante toda la temporada de verano.
                 </p>
                 <p class="text-[13px] font-medium text-[var(--ink-muted)]">
                   Compra simulada · validez 90 días · sin cobro real

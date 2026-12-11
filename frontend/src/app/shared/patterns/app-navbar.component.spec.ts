@@ -65,8 +65,8 @@ describe('AppNavbarComponent', () => {
       a.getAttribute('href'),
     );
 
-    expect(marca.getAttribute('href')).toBe('/turnos');
-    expect(enlaces).toContain('/turnos');
+    expect(marca.getAttribute('href')).toBe('/jornadas');
+    expect(enlaces).toContain('/jornadas');
     expect(enlaces).toContain('/login');
     expect(enlaces).toContain('/register');
     expect(fixture.nativeElement.querySelector('[data-logout]')).toBeNull();
@@ -84,7 +84,7 @@ describe('AppNavbarComponent', () => {
     const chip = fixture.nativeElement.querySelector<HTMLElement>('[data-user-chip]')!;
 
     expect(marca.getAttribute('href')).toBe('/vecino');
-    expect(hrefs).toContain('/vecino?tab=turnos');
+    expect(hrefs).toContain('/vecino?tab=jornadas');
     expect(hrefs).toContain('/vecino?tab=reservas');
     expect(hrefs).toContain('/vecino?tab=bonos');
     expect(chip.textContent).toContain('LM');
@@ -103,7 +103,7 @@ describe('AppNavbarComponent', () => {
     const chip = fixture.nativeElement.querySelector<HTMLElement>('[data-user-chip]')!;
 
     expect(marca.getAttribute('href')).toBe('/taquillero');
-    expect(hrefs).toContain('/taquillero?tab=turnos');
+    expect(hrefs).toContain('/taquillero?tab=jornadas');
     expect(hrefs).toContain('/taquillero?tab=taquilla');
     expect(hrefs).toContain('/taquillero?tab=qr');
     expect(hrefs).toContain('/taquillero?tab=bonos');

@@ -1,4 +1,4 @@
-﻿import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   Clock,
@@ -12,11 +12,13 @@ import {
 } from 'lucide-angular';
 import { BonoResponse, TipoBono } from '../bonos/bonos.models';
 import { BonosService } from '../bonos/bonos.service';
+import { JornadaResponse } from '../jornadas/jornadas.models';
+import { JornadasService } from '../jornadas/jornadas.service';
 import { CrearReservaVecinoRequest, ReservaResponse } from '../reservas/reservas.models';
 import { ReservasService } from '../reservas/reservas.service';
 import { extraerMensajeError } from '../shared/api-error.util';
+import { JornadaDetailHeaderComponent } from '../shared/patterns/jornada-detail-header.component';
 import { QrPassCardComponent } from '../shared/patterns/qr-pass-card.component';
-import { TurnoDetailHeaderComponent } from '../shared/patterns/turno-detail-header.component';
 import {
   AforoBarComponent,
   AlertComponent,
@@ -28,8 +30,6 @@ import {
   PlazasStepperComponent,
   SkeletonComponent,
 } from '../shared/ui';
-import { TurnoResponse } from '../turnos/turnos.models';
-import { TurnosService } from '../turnos/turnos.service';
 
 type ModalidadSeleccionada = 'BONO' | 'TAQUILLA';
 
@@ -44,22 +44,22 @@ function formatearFechaLocal(fechaIso: string): string {
   return FORMATO_FECHA_CORTA.format(new Date(anio, mes - 1, dia));
 }
 
-function leerTurnoDesdeState(turnoId: number): TurnoResponse | null {
+function leerJornadaDesdeState(jornadaId: number): JornadaResponse | null {
   if (typeof history === 'undefined') {
     return null;
   }
-  const estado = history.state as { turno?: unknown } | null;
-  if (!estado || typeof estado !== 'object' || !estado.turno || typeof estado.turno !== 'object') {
+  const estado = history.state as { jornada?: unknown } | null;
+  if (!estado || typeof estado !== 'object' || !estado.jornada || typeof estado.jornada !== 'object') {
     return null;
   }
-  const candidato = estado.turno as Partial<TurnoResponse>;
-  return candidato.id === turnoId && typeof candidato.fecha === 'string'
-    ? (candidato as TurnoResponse)
+  const candidato = estado.jornada as Partial<JornadaResponse>;
+  return candidato.id === jornadaId && typeof candidato.fecha === 'string'
+    ? (candidato as JornadaResponse)
     : null;
 }
 
 @Component({
-  selector: 'app-vecino-turno-detail',
+  selector: 'app-vecino-jornada-detail',
   standalone: true,
   imports: [
     RouterLink,
@@ -72,14 +72,14 @@ function leerTurnoDesdeState(turnoId: number): TurnoResponse | null {
     InputDirective,
     PlazasStepperComponent,
     SkeletonComponent,
-    TurnoDetailHeaderComponent,
+    JornadaDetailHeaderComponent,
     QrPassCardComponent,
     LucideAngularModule,
   ],
   template: `
     <div class="container-page py-6 sm:py-8">
-      @if (cargandoTurno()) {
-        <div class="grid gap-6" aria-label="Cargando detalle del turno">
+      @if (cargandoJornada()) {
+        <div class="grid gap-6" aria-label="Cargando detalle de la jornada">
           <div class="flex items-center justify-between gap-4">
             <ui-skeleton variant="row" class="max-w-md" />
             <ui-skeleton variant="kpi" />
@@ -90,21 +90,21 @@ function leerTurnoDesdeState(turnoId: number): TurnoResponse | null {
             <ui-skeleton variant="card" />
           </div>
         </div>
-      } @else if (errorCargaTurno()) {
+      } @else if (errorCargaJornada()) {
         <div class="mx-auto grid max-w-xl gap-4 py-8">
-          <ui-alert tone="error" title="Turno no disponible" data-testid="alerta-turno-no-encontrado">
-            {{ errorCargaTurno() }}
+          <ui-alert tone="error" title="Jornada no disponible" data-testid="alerta-jornada-no-encontrada">
+            {{ errorCargaJornada() }}
           </ui-alert>
           <div>
-            <button type="button" uiButton variant="primary" size="md" (click)="volverATurnos()">
-              Volver a turnos
+            <button type="button" uiButton variant="primary" size="md" (click)="volverAJornadas()">
+              Volver a jornadas
             </button>
           </div>
         </div>
       } @else {
-        @if (turno(); as turnoActual) {
+        @if (jornada(); as jornadaActual) {
         <div class="grid gap-6 sm:gap-8">
-          <app-turno-detail-header [turno]="turnoActual" (volver)="volverATurnos()" />
+          <app-jornada-detail-header [jornada]="jornadaActual" (volver)="volverAJornadas()" />
 
           <div class="grid items-start gap-6 lg:grid-cols-[1.15fr_0.85fr]">
             <div class="grid gap-5">
@@ -143,7 +143,7 @@ function leerTurnoDesdeState(turnoId: number): TurnoResponse | null {
                         [absoluteStrokeWidth]="true"
                         aria-hidden="true"
                       />
-                      <span>Cada vecino puede mantener 1 reserva activa por turno.</span>
+                      <span>Cada vecino puede mantener 1 reserva activa por jornada.</span>
                     </li>
                     <li class="flex items-start gap-3">
                       <lucide-icon
@@ -155,7 +155,7 @@ function leerTurnoDesdeState(turnoId: number): TurnoResponse | null {
                         aria-hidden="true"
                       />
                       <span>
-                        Cancelación con devolución del bono y liberación de plazas hasta 2 horas antes del inicio del turno.
+                        Cancelación con devolución del bono y liberación de plazas hasta 2 horas antes de la apertura de la jornada.
                       </span>
                     </li>
                     <li class="flex items-start gap-3">
@@ -177,16 +177,16 @@ function leerTurnoDesdeState(turnoId: number): TurnoResponse | null {
                 <div class="grid gap-3">
                   <div class="flex items-center justify-between gap-2">
                     <h2 class="text-[1.0625rem] font-bold tracking-[-0.015em] text-[var(--ink)]">
-                      Ocupación del turno
+                      Ocupación de la jornada
                     </h2>
                     <span class="text-[13px] font-semibold tabular-nums text-[var(--ink-muted)]">
-                      {{ turnoActual.plazasOcupadas }} / {{ turnoActual.aforoMaximo }} ocupadas
+                      {{ jornadaActual.plazasOcupadas }} / {{ jornadaActual.aforoMaximo }} ocupadas
                     </span>
                   </div>
                   <ui-aforo-bar
-                    [ocupadas]="turnoActual.plazasOcupadas"
-                    [maximo]="turnoActual.aforoMaximo"
-                    [estado]="turnoActual.estado"
+                    [ocupadas]="jornadaActual.plazasOcupadas"
+                    [maximo]="jornadaActual.aforoMaximo"
+                    [estado]="jornadaActual.estado"
                   />
                 </div>
               </ui-card>
@@ -197,7 +197,7 @@ function leerTurnoDesdeState(turnoId: number): TurnoResponse | null {
                 <form class="grid gap-5" (submit)="onSubmit($event)">
                   <div class="grid gap-1">
                     <h2 class="text-[1.25rem] font-bold tracking-[-0.02em] text-[var(--ink)]">
-                      Reservar en este turno
+                      Reservar en esta jornada
                     </h2>
                     <p class="text-[14px] text-[var(--ink-muted)]">
                       Elige el número de plazas y cómo quieres canjear tu entrada.
@@ -210,13 +210,13 @@ function leerTurnoDesdeState(turnoId: number): TurnoResponse | null {
                     </ui-alert>
                   }
 
-                  @if (turnoActual.estado === 'CERRADO') {
-                    <ui-alert tone="warning" title="Turno cerrado">
-                      Este turno no admite nuevas reservas en este momento.
+                  @if (jornadaActual.estado === 'CERRADO') {
+                    <ui-alert tone="warning" title="Jornada cerrada">
+                      Esta jornada no admite nuevas reservas en este momento.
                     </ui-alert>
-                  } @else if (turnoActual.plazasLibres === 0) {
+                  } @else if (jornadaActual.plazasLibres === 0) {
                     <ui-alert tone="warning" title="Aforo completo">
-                      No quedan plazas libres en este turno.
+                      No quedan plazas libres en esta jornada.
                     </ui-alert>
                   }
 
@@ -230,7 +230,7 @@ function leerTurnoDesdeState(turnoId: number): TurnoResponse | null {
                     <ui-plazas-stepper
                       [value]="plazas()"
                       [max]="maxPlazas()"
-                      [disabled]="!turnoDisponible() || enviando()"
+                      [disabled]="!jornadaDisponible() || enviando()"
                       (valueChange)="actualizarPlazas($event)"
                     />
                   </div>
@@ -367,12 +367,12 @@ function leerTurnoDesdeState(turnoId: number): TurnoResponse | null {
       (closed)="cerrarDialogoQr()"
     >
       @if (reservaCreada(); as nuevaReserva) {
-        <div class="grid gap-4">
+        <div class="flex min-w-0 flex-col gap-4">
           <app-qr-pass-card [reserva]="nuevaReserva" />
 
           <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <button type="button" uiButton variant="secondary" size="md" (click)="cerrarDialogoQr()">
-              Seguir viendo el turno
+              Seguir viendo la jornada
             </button>
             <a
               uiButton
@@ -390,16 +390,16 @@ function leerTurnoDesdeState(turnoId: number): TurnoResponse | null {
     </ui-dialog>
   `,
 })
-export class VecinoTurnoDetailComponent implements OnInit {
+export class VecinoJornadaDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly turnosService = inject(TurnosService);
+  private readonly jornadasService = inject(JornadasService);
   private readonly bonosService = inject(BonosService);
   private readonly reservasService = inject(ReservasService);
 
-  readonly turno = signal<TurnoResponse | null>(null);
-  readonly cargandoTurno = signal(true);
-  readonly errorCargaTurno = signal<string | null>(null);
+  readonly jornada = signal<JornadaResponse | null>(null);
+  readonly cargandoJornada = signal(true);
+  readonly errorCargaJornada = signal<string | null>(null);
 
   readonly bonos = signal<BonoResponse[]>([]);
   readonly cargandoBonos = signal(true);
@@ -433,13 +433,13 @@ export class VecinoTurnoDetailComponent implements OnInit {
     return [...compatibles].sort((a, b) => a.fechaCaducidad.localeCompare(b.fechaCaducidad))[0] ?? null;
   });
 
-  readonly turnoDisponible = computed(() => {
-    const actual = this.turno();
+  readonly jornadaDisponible = computed(() => {
+    const actual = this.jornada();
     return actual !== null && actual.estado === 'ABIERTO' && actual.plazasLibres > 0;
   });
 
   readonly maxPlazas = computed(() => {
-    const actual = this.turno();
+    const actual = this.jornada();
     if (!actual || actual.plazasLibres <= 0) {
       return 1;
     }
@@ -451,7 +451,7 @@ export class VecinoTurnoDetailComponent implements OnInit {
   );
 
   readonly puedeConfirmar = computed(() => {
-    if (!this.turnoDisponible() || this.enviando()) {
+    if (!this.jornadaDisponible() || this.enviando()) {
       return false;
     }
     if (this.modalidad() === 'BONO') {
@@ -464,24 +464,24 @@ export class VecinoTurnoDetailComponent implements OnInit {
     const idParam = Number(this.route.snapshot.paramMap.get('id'));
 
     if (!Number.isInteger(idParam) || idParam <= 0) {
-      this.cargandoTurno.set(false);
-      this.errorCargaTurno.set('El identificador del turno no es válido.');
+      this.cargandoJornada.set(false);
+      this.errorCargaJornada.set('El identificador de la jornada no es válido.');
       return;
     }
 
-    const desdeState = leerTurnoDesdeState(idParam);
+    const desdeState = leerJornadaDesdeState(idParam);
     if (desdeState) {
-      this.turno.set(desdeState);
-      this.cargandoTurno.set(false);
+      this.jornada.set(desdeState);
+      this.cargandoJornada.set(false);
     } else {
-      this.cargarTurnoPorId(idParam);
+      this.cargarJornadaPorId(idParam);
     }
 
     this.cargarBonos();
   }
 
-  volverATurnos(): void {
-    void this.router.navigate(['/vecino'], { queryParams: { tab: 'turnos' } });
+  volverAJornadas(): void {
+    void this.router.navigate(['/vecino'], { queryParams: { tab: 'jornadas' } });
   }
 
   actualizarPlazas(valor: number): void {
@@ -529,7 +529,7 @@ export class VecinoTurnoDetailComponent implements OnInit {
   }
 
   confirmarReserva(): void {
-    const actual = this.turno();
+    const actual = this.jornada();
     if (!actual || !this.puedeConfirmar()) {
       return;
     }
@@ -546,7 +546,7 @@ export class VecinoTurnoDetailComponent implements OnInit {
       this.bonoSeleccionadoId() === recomendado.id;
 
     const payload: CrearReservaVecinoRequest = {
-      turnoId: actual.id,
+      jornadaId: actual.id,
       plazas: this.plazas(),
       bonoId: usarBono ? this.bonoSeleccionadoId() : null,
       ...(seleccionadoEsRecomendadoAuto ? { usarBonoAutomatico: true } : {}),
@@ -556,15 +556,15 @@ export class VecinoTurnoDetailComponent implements OnInit {
       next: (reserva) => {
         this.enviando.set(false);
         this.reservaCreada.set(reserva);
-        this.refrescarTurnoActual(actual.id);
+        this.refrescarJornadaActual(actual.id);
         this.cargarBonos();
       },
       error: (err) => {
         this.enviando.set(false);
         this.errorReserva.set(
-          extraerMensajeError(err, 'No se ha podido completar la reserva en este turno.'),
+          extraerMensajeError(err, 'No se ha podido completar la reserva en esta jornada.'),
         );
-        this.refrescarTurnoActual(actual.id);
+        this.refrescarJornadaActual(actual.id);
       },
     });
   }
@@ -573,28 +573,28 @@ export class VecinoTurnoDetailComponent implements OnInit {
     this.reservaCreada.set(null);
   }
 
-  private cargarTurnoPorId(turnoId: number): void {
-    this.cargandoTurno.set(true);
-    this.errorCargaTurno.set(null);
+  private cargarJornadaPorId(jornadaId: number): void {
+    this.cargandoJornada.set(true);
+    this.errorCargaJornada.set(null);
 
-    this.turnosService.obtenerPorId(turnoId).subscribe({
-      next: (turno) => {
-        this.turno.set(turno);
-        this.ajustarPlazasAlLimite(turno);
-        this.cargandoTurno.set(false);
+    this.jornadasService.obtenerPorId(jornadaId).subscribe({
+      next: (jornada) => {
+        this.jornada.set(jornada);
+        this.ajustarPlazasAlLimite(jornada);
+        this.cargandoJornada.set(false);
       },
       error: (err) => {
-        this.errorCargaTurno.set(extraerMensajeError(err, 'No se pudo cargar la información del turno.'));
-        this.cargandoTurno.set(false);
+        this.errorCargaJornada.set(extraerMensajeError(err, 'No se pudo cargar la información de la jornada.'));
+        this.cargandoJornada.set(false);
       },
     });
   }
 
-  private refrescarTurnoActual(turnoId: number): void {
-    this.turnosService.obtenerPorId(turnoId).subscribe({
-      next: (actualizado) => {
-        this.turno.set(actualizado);
-        this.ajustarPlazasAlLimite(actualizado);
+  private refrescarJornadaActual(jornadaId: number): void {
+    this.jornadasService.obtenerPorId(jornadaId).subscribe({
+      next: (actualizada) => {
+        this.jornada.set(actualizada);
+        this.ajustarPlazasAlLimite(actualizada);
       },
       error: () => {
         // Si falla la recarga silenciosa conservamos el estado visible sin ocultar el error principal.
@@ -647,8 +647,8 @@ export class VecinoTurnoDetailComponent implements OnInit {
     }
   }
 
-  private ajustarPlazasAlLimite(turno: TurnoResponse): void {
-    const limite = Math.min(4, Math.max(1, turno.plazasLibres));
+  private ajustarPlazasAlLimite(jornada: JornadaResponse): void {
+    const limite = Math.min(4, Math.max(1, jornada.plazasLibres));
     if (this.plazas() > limite) {
       this.plazas.set(limite);
     }

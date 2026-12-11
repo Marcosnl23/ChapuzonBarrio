@@ -1,17 +1,31 @@
 import { Component, computed, input, output, signal } from '@angular/core';
 import { Clock, LucideAngularModule, Users } from 'lucide-angular';
-import { TurnoResponse } from '../../turnos/turnos.models';
+import { JornadaResponse } from '../../jornadas/jornadas.models';
+import { fotoPrincipalJornada } from '../jornada-foto.util';
 import { AforoBarComponent, BadgeComponent, ButtonDirective, CardComponent, UiBadgeTone } from '../ui';
 
-const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const FORMATO_FECHA_CARD = new Intl.DateTimeFormat('es-ES', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+});
 
-interface EstadoVisualTurno {
+interface EstadoVisualJornada {
   tone: UiBadgeTone;
   texto: string;
 }
 
+function capitalizarPrimera(texto: string): string {
+  return texto.length > 0 ? texto.charAt(0).toUpperCase() + texto.slice(1) : texto;
+}
+
+function parsearFechaLocal(fechaIso: string): Date {
+  const [anio, mes, dia] = fechaIso.split('-').map(Number);
+  return new Date(anio, mes - 1, dia);
+}
+
 @Component({
-  selector: 'app-turno-card',
+  selector: 'app-jornada-card',
   standalone: true,
   imports: [
     LucideAngularModule,
@@ -26,8 +40,8 @@ interface EstadoVisualTurno {
         <div class="relative aspect-[16/10] w-full overflow-hidden rounded-[12px] bg-gradient-to-br from-[#0B5D73] to-[#1D8AA4] img-outline">
           @if (!fotoOculta()) {
             <img
-              [src]="imagenSrc()"
-              [alt]="imagenAlt()"
+              [src]="foto().src"
+              [alt]="foto().alt"
               loading="lazy"
               class="h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.025]"
               (error)="fotoOculta.set(true)"
@@ -45,14 +59,9 @@ interface EstadoVisualTurno {
         </div>
 
         <div class="flex flex-1 flex-col gap-3 px-2.5 pb-2.5 pt-3.5">
-          <div class="flex items-baseline justify-between gap-2">
-            <h3 class="text-[1.0625rem] font-bold leading-[1.3] tracking-[-0.015em] text-[var(--ink)]">
-              {{ titulo() }}
-            </h3>
-            <span class="shrink-0 tabular-nums text-[13px] font-medium text-[var(--ink-muted)]">
-              {{ fechaCorta() }}
-            </span>
-          </div>
+          <h3 class="text-[1.0625rem] font-bold leading-[1.3] tracking-[-0.015em] text-[var(--ink)]">
+            {{ titulo() }}
+          </h3>
 
           <ul class="grid gap-1.5 text-[0.9375rem] text-[var(--ink-muted)]">
             <li class="flex items-center gap-2">
@@ -76,27 +85,27 @@ interface EstadoVisualTurno {
                 class="shrink-0 text-[var(--ink-muted)]"
               />
               <span class="tabular-nums">
-                {{ turno().plazasOcupadas }} / {{ turno().aforoMaximo }} ocupadas
+                {{ jornada().plazasOcupadas }} / {{ jornada().aforoMaximo }} ocupadas
               </span>
             </li>
           </ul>
 
           <ui-aforo-bar
-            [ocupadas]="turno().plazasOcupadas"
-            [maximo]="turno().aforoMaximo"
-            [estado]="turno().estado"
+            [ocupadas]="jornada().plazasOcupadas"
+            [maximo]="jornada().aforoMaximo"
+            [estado]="jornada().estado"
           />
 
           <div class="mt-auto flex items-center justify-between gap-3 border-t border-[var(--border)] pt-3">
             <p class="tabular-nums text-[0.9375rem] font-bold text-[var(--ink)]">
               @if (disponible()) {
-                <span>{{ turno().plazasLibres }}</span>
+                <span>{{ jornada().plazasLibres }}</span>
                 <span class="ml-1 font-medium text-[var(--ink-muted)]">
-                  {{ turno().plazasLibres === 1 ? 'plaza libre' : 'plazas libres' }}
+                  {{ jornada().plazasLibres === 1 ? 'plaza libre' : 'plazas libres' }}
                 </span>
               } @else {
                 <span class="font-semibold text-[var(--ink-muted)]">
-                  {{ turno().estado === 'CERRADO' ? 'Turno cerrado' : 'Sin plazas libres' }}
+                  {{ jornada().estado === 'CERRADO' ? 'Jornada cerrada' : 'Sin plazas libres' }}
                 </span>
               }
             </p>
@@ -106,7 +115,7 @@ interface EstadoVisualTurno {
               uiButton
               [variant]="disponible() ? 'primary' : 'secondary'"
               size="md"
-              data-turno-cta
+              data-jornada-cta
               [disabled]="!puedeSeleccionar()"
               (click)="onSeleccionar()"
             >
@@ -118,48 +127,34 @@ interface EstadoVisualTurno {
     </ui-card>
   `,
 })
-export class TurnoCardComponent {
-  readonly turno = input.required<TurnoResponse>();
+export class JornadaCardComponent {
+  readonly jornada = input.required<JornadaResponse>();
   readonly ctaLabel = input<string | null>(null);
   readonly permitirDetalleCerrado = input<boolean>(false);
 
-  readonly seleccionar = output<TurnoResponse>();
+  readonly seleccionar = output<JornadaResponse>();
 
   readonly iconoClock = Clock;
   readonly iconoUsers = Users;
 
   readonly fotoOculta = signal(false);
 
-  readonly titulo = computed(() =>
-    this.turno().franja === 'MANANA' ? 'Turno de mañana' : 'Turno de tarde',
-  );
+  readonly foto = computed(() => fotoPrincipalJornada(this.jornada().fecha));
 
-  readonly imagenSrc = computed(() =>
-    this.turno().franja === 'MANANA'
-      ? '/images/pool-turno-manana.jpg'
-      : '/images/pool-turno-tarde.jpg',
-  );
-
-  readonly imagenAlt = computed(() =>
-    this.turno().franja === 'MANANA'
-      ? 'Piscina municipal luminosa en turno de mañana'
-      : 'Piscina municipal soleada en turno de tarde',
-  );
-
-  readonly horario = computed(
-    () => `${this.turno().horaInicio.slice(0, 5)} – ${this.turno().horaFin.slice(0, 5)}`,
-  );
-
-  readonly fechaCorta = computed(() => {
-    const [, mes, dia] = this.turno().fecha.split('-').map(Number);
-    if (!mes || !dia) {
-      return this.turno().fecha;
+  readonly titulo = computed(() => {
+    const fecha = parsearFechaLocal(this.jornada().fecha);
+    if (Number.isNaN(fecha.getTime())) {
+      return 'Jornada';
     }
-    return `${dia} ${MESES_CORTOS[mes - 1] ?? ''}`.trim();
+    return capitalizarPrimera(FORMATO_FECHA_CARD.format(fecha));
   });
 
-  readonly estadoVisual = computed<EstadoVisualTurno>(() => {
-    const actual = this.turno();
+  readonly horario = computed(
+    () => `${this.jornada().horaInicio.slice(0, 5)} – ${this.jornada().horaFin.slice(0, 5)}`,
+  );
+
+  readonly estadoVisual = computed<EstadoVisualJornada>(() => {
+    const actual = this.jornada();
     if (actual.estado === 'CERRADO') {
       return { tone: 'closed', texto: 'Cerrado' };
     }
@@ -174,7 +169,7 @@ export class TurnoCardComponent {
   });
 
   readonly disponible = computed(
-    () => this.turno().estado === 'ABIERTO' && this.turno().plazasLibres > 0,
+    () => this.jornada().estado === 'ABIERTO' && this.jornada().plazasLibres > 0,
   );
 
   readonly puedeSeleccionar = computed(
@@ -192,13 +187,13 @@ export class TurnoCardComponent {
     if (this.permitirDetalleCerrado()) {
       return 'Ver detalle';
     }
-    return this.turno().estado === 'CERRADO' ? 'Cerrado' : 'Completo';
+    return this.jornada().estado === 'CERRADO' ? 'Cerrada' : 'Completo';
   });
 
   onSeleccionar(): void {
     if (!this.puedeSeleccionar()) {
       return;
     }
-    this.seleccionar.emit(this.turno());
+    this.seleccionar.emit(this.jornada());
   }
 }

@@ -131,13 +131,13 @@ describe('guards de autenticación', () => {
     expect(auth.token()).toBeNull();
   });
 
-  it('deberia_redirigir_a_turnos_desde_inicioRedirectGuard_sin_sesion', () => {
+  it('deberia_redirigir_a_jornadas_desde_inicioRedirectGuard_sin_sesion', () => {
     inyectar();
 
     const resultado = ejecutarGuard(inicioRedirectGuard);
 
     expect(resultado instanceof UrlTree).toBe(true);
-    expect(urlDe(resultado)).toBe('/turnos');
+    expect(urlDe(resultado)).toBe('/jornadas');
   });
 
   it('deberia_redirigir_al_panel_del_rol_desde_inicioRedirectGuard_con_sesion', () => {
@@ -162,7 +162,7 @@ describe('guards de autenticación', () => {
     expect(urlDe(valor)).toBe('/taquillero');
   });
 
-  it('deberia_limpiar_sesion_y_redirigir_a_turnos_si_falla_hidratacion_en_inicioRedirectGuard', async () => {
+  it('deberia_limpiar_sesion_y_redirigir_a_jornadas_si_falla_hidratacion_en_inicioRedirectGuard', async () => {
     sessionStorage.setItem(TOKEN_STORAGE_KEY, 'token-caducado');
     inyectar();
 
@@ -175,7 +175,7 @@ describe('guards de autenticación', () => {
 
     const valor = await pendiente;
     expect(valor instanceof UrlTree).toBe(true);
-    expect(urlDe(valor)).toBe('/turnos');
+    expect(urlDe(valor)).toBe('/jornadas');
     expect(sessionStorage.getItem(TOKEN_STORAGE_KEY)).toBeNull();
     expect(auth.token()).toBeNull();
   });

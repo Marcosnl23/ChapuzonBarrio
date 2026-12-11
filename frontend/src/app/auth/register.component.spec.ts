@@ -100,6 +100,6 @@ describe('RegisterComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Mínimo 8 caracteres');
     expect(fixture.nativeElement.querySelector('input[type="checkbox"]')).toBeNull();
     expect(fixture.nativeElement.textContent).not.toMatch(/google/i);
-    expect(fixture.nativeElement.querySelector('a[href="/turnos"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('a[href="/jornadas"]')).not.toBeNull();
   });
 });

@@ -1,34 +1,34 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { TurnoResponse, formatearFechaIso } from '../turnos/turnos.models';
-import { TaquilleroTurnosTabComponent } from './taquillero-turnos-tab.component';
+import { JornadaResponse, formatearFechaIso, sumarDias } from '../jornadas/jornadas.models';
+import { TaquilleroJornadasTabComponent } from './taquillero-jornadas-tab.component';
 
 const HOY = formatearFechaIso(new Date());
+const FIN_SEMANA = sumarDias(HOY, 6);
 
-const TURNO_MANANA: TurnoResponse = {
+const JORNADA_HOY: JornadaResponse = {
   id: 1,
   fecha: HOY,
-  franja: 'MANANA',
   horaInicio: '10:00:00',
-  horaFin: '14:30:00',
+  horaFin: '20:30:00',
   aforoMaximo: 100,
   plazasOcupadas: 40,
   plazasLibres: 60,
   estado: 'ABIERTO',
 };
 
-describe('TaquilleroTurnosTabComponent', () => {
-  let fixture: ComponentFixture<TaquilleroTurnosTabComponent>;
+describe('TaquilleroJornadasTabComponent', () => {
+  let fixture: ComponentFixture<TaquilleroJornadasTabComponent>;
   let http: HttpTestingController;
 
   beforeEach(() => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
-      imports: [TaquilleroTurnosTabComponent],
+      imports: [TaquilleroJornadasTabComponent],
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
-    fixture = TestBed.createComponent(TaquilleroTurnosTabComponent);
+    fixture = TestBed.createComponent(TaquilleroJornadasTabComponent);
     http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
   });
@@ -37,61 +37,61 @@ describe('TaquilleroTurnosTabComponent', () => {
     http.verify();
   });
 
-  function responderListadoInicial(turnos: TurnoResponse[] = [TURNO_MANANA]): void {
-    const req = http.expectOne(`/api/turnos?fecha=${HOY}`);
+  function responderListadoInicial(jornadas: JornadaResponse[] = [JORNADA_HOY]): void {
+    const req = http.expectOne(`/api/jornadas?fechaDesde=${HOY}&fechaHasta=${FIN_SEMANA}`);
     expect(req.request.method).toBe('GET');
-    req.flush(turnos);
+    req.flush(jornadas);
     fixture.detectChanges();
   }
 
-  it('deberia_cargar_los_turnos_de_la_fecha_actual_y_mostrar_aforo', () => {
+  it('deberia_cargar_las_jornadas_de_la_semana_actual_y_mostrar_aforo', () => {
     responderListadoInicial();
-    const tarjeta = fixture.nativeElement.querySelector<HTMLElement>('[data-testid="turno-card-1"]');
+    const tarjeta = fixture.nativeElement.querySelector<HTMLElement>('[data-testid="jornada-card-1"]');
     expect(tarjeta).not.toBeNull();
-    expect(tarjeta?.textContent).toContain('Turno de ma');
     expect(tarjeta?.textContent).toContain('10:00');
+    expect(tarjeta?.textContent).toContain('20:30');
     expect(tarjeta?.textContent).toContain('40 / 100 ocupadas');
     expect(tarjeta?.textContent).toContain('60');
     expect(tarjeta?.textContent).toContain('Abierto');
   });
 
-  it('deberia_crear_un_turno_desde_el_dialogo_y_recargar_el_listado', () => {
+  it('deberia_crear_una_jornada_desde_el_dialogo_y_recargar_el_listado', () => {
     responderListadoInicial([]);
-    fixture.nativeElement.querySelector<HTMLButtonElement>('[data-testid="turnos-abrir-crear-btn"]')!.click();
+    fixture.nativeElement.querySelector<HTMLButtonElement>('[data-testid="jornadas-abrir-crear-btn"]')!.click();
     fixture.detectChanges();
-    const inputAforo = fixture.nativeElement.querySelector<HTMLInputElement>('[data-testid="crear-turno-aforo"]')!;
+    const inputAforo = fixture.nativeElement.querySelector<HTMLInputElement>('[data-testid="crear-jornada-aforo"]')!;
     inputAforo.value = '80';
     inputAforo.dispatchEvent(new Event('input'));
     fixture.detectChanges();
-    const form = fixture.nativeElement.querySelector<HTMLFormElement>('[data-testid="form-crear-turno"]')!;
+    const form = fixture.nativeElement.querySelector<HTMLFormElement>('[data-testid="form-crear-jornada"]')!;
     form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     fixture.detectChanges();
-    const postReq = http.expectOne('/api/taquillero/turnos');
+    const postReq = http.expectOne('/api/taquillero/jornadas');
     expect(postReq.request.method).toBe('POST');
-    expect(postReq.request.body).toEqual({ fecha: HOY, franja: 'MANANA', aforoMaximo: 80 });
-    const creado: TurnoResponse = { ...TURNO_MANANA, aforoMaximo: 80, plazasOcupadas: 0, plazasLibres: 80 };
-    postReq.flush(creado, { status: 201, statusText: 'Created' });
+    expect(postReq.request.body).toEqual({ fecha: HOY, aforoMaximo: 80 });
+    const creada: JornadaResponse = { ...JORNADA_HOY, aforoMaximo: 80, plazasOcupadas: 0, plazasLibres: 80 };
+    postReq.flush(creada, { status: 201, statusText: 'Created' });
     fixture.detectChanges();
-    http.expectOne(`/api/turnos?fecha=${HOY}`).flush([creado]);
+    http.expectOne(`/api/jornadas?fechaDesde=${HOY}&fechaHasta=${FIN_SEMANA}`).flush([creada]);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[role="dialog"]')).toBeNull();
-    expect(fixture.nativeElement.querySelector('[data-testid="turnos-exito-alert"]')?.textContent).toContain('80 plazas');
+    expect(fixture.nativeElement.querySelector('[data-testid="jornadas-exito-alert"]')?.textContent).toContain('80 plazas');
   });
 
-  it('deberia_mostrar_conflicto_409_en_el_dialogo_al_crear_turno_duplicado', () => {
+  it('deberia_mostrar_conflicto_409_en_el_dialogo_al_crear_jornada_duplicada', () => {
     responderListadoInicial();
-    fixture.nativeElement.querySelector<HTMLButtonElement>('[data-testid="turnos-abrir-crear-btn"]')!.click();
+    fixture.nativeElement.querySelector<HTMLButtonElement>('[data-testid="jornadas-abrir-crear-btn"]')!.click();
     fixture.detectChanges();
-    const form = fixture.nativeElement.querySelector<HTMLFormElement>('[data-testid="form-crear-turno"]')!;
+    const form = fixture.nativeElement.querySelector<HTMLFormElement>('[data-testid="form-crear-jornada"]')!;
     form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     fixture.detectChanges();
-    http.expectOne('/api/taquillero/turnos').flush(
-      { error: 'Ya existe un turno para esa fecha y franja' },
+    http.expectOne('/api/taquillero/jornadas').flush(
+      { error: 'Ya existe una jornada para esa fecha' },
       { status: 409, statusText: 'Conflict' },
     );
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[role="dialog"]')).not.toBeNull();
-    expect(fixture.nativeElement.querySelector('[data-testid="crear-turno-error"]')?.textContent).toContain('Ya existe un turno para esa fecha y franja');
+    expect(fixture.nativeElement.querySelector('[data-testid="crear-jornada-error"]')?.textContent).toContain('Ya existe una jornada para esa fecha');
   });
 
   it('deberia_mostrar_conflicto_409_al_reducir_aforo_por_debajo_de_ocupadas_y_permitir_ajuste_valido', () => {
@@ -105,64 +105,73 @@ describe('TaquilleroTurnosTabComponent', () => {
     const form = fixture.nativeElement.querySelector<HTMLFormElement>('[data-testid="form-aforo-1"]')!;
     form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     fixture.detectChanges();
-    const patchConflict = http.expectOne('/api/taquillero/turnos/1/aforo');
+    const patchConflict = http.expectOne('/api/taquillero/jornadas/1/aforo');
     expect(patchConflict.request.method).toBe('PATCH');
     patchConflict.flush({ error: 'El aforo máximo no puede ser inferior a las plazas ya ocupadas' }, { status: 409, statusText: 'Conflict' });
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('[data-testid="turno-error-1"]')?.textContent).toContain('no puede ser inferior a las plazas ya ocupadas');
+    expect(fixture.nativeElement.querySelector('[data-testid="jornada-error-1"]')?.textContent).toContain('no puede ser inferior a las plazas ya ocupadas');
     inputAforo.value = '120';
     inputAforo.dispatchEvent(new Event('input'));
     fixture.detectChanges();
     form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     fixture.detectChanges();
-    http.expectOne('/api/taquillero/turnos/1/aforo').flush({ ...TURNO_MANANA, aforoMaximo: 120, plazasLibres: 80 });
+    http.expectOne('/api/taquillero/jornadas/1/aforo').flush({ ...JORNADA_HOY, aforoMaximo: 120, plazasLibres: 80 });
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('[data-testid="turno-card-1"]')?.textContent).toContain('40 / 120 ocupadas');
+    expect(fixture.nativeElement.querySelector('[data-testid="jornada-card-1"]')?.textContent).toContain('40 / 120 ocupadas');
   });
 
-  it('deberia_alternar_el_estado_del_turno_entre_abierto_y_cerrado', () => {
+  it('deberia_alternar_el_estado_de_la_jornada_entre_abierto_y_cerrado', () => {
     responderListadoInicial();
     const botonEstado = fixture.nativeElement.querySelector<HTMLButtonElement>('[data-testid="cambiar-estado-btn-1"]')!;
-    expect(botonEstado.textContent).toContain('Cerrar turno');
+    expect(botonEstado.textContent).toContain('Cerrar jornada');
     botonEstado.click();
     fixture.detectChanges();
-    const patchReq = http.expectOne('/api/taquillero/turnos/1/estado');
+    const patchReq = http.expectOne('/api/taquillero/jornadas/1/estado');
     expect(patchReq.request.method).toBe('PATCH');
     expect(patchReq.request.body).toEqual({ estado: 'CERRADO' });
-    patchReq.flush({ ...TURNO_MANANA, estado: 'CERRADO' });
+    patchReq.flush({ ...JORNADA_HOY, estado: 'CERRADO' });
     fixture.detectChanges();
-    const tarjeta = fixture.nativeElement.querySelector<HTMLElement>('[data-testid="turno-card-1"]')!;
+    const tarjeta = fixture.nativeElement.querySelector<HTMLElement>('[data-testid="jornada-card-1"]')!;
     expect(tarjeta.textContent).toContain('Cerrado');
-    expect(tarjeta.textContent).toContain('Reabrir turno');
+    expect(tarjeta.textContent).toContain('Reabrir jornada');
   });
 
-  it('deberia_programar_semana_en_lote_y_mostrar_resumen_creados_omitidos', () => {
+  it('deberia_programar_calendario_en_lote_con_atajo_30_dias_y_aforo_unico', () => {
     responderListadoInicial([]);
-    fixture.nativeElement.querySelector<HTMLButtonElement>('[data-testid="turnos-abrir-lote-btn"]')!.click();
+    fixture.nativeElement.querySelector<HTMLButtonElement>('[data-testid="jornadas-abrir-lote-btn"]')!.click();
     fixture.detectChanges();
-    const desde = fixture.nativeElement.querySelector<HTMLInputElement>('[data-testid="lote-fecha-desde"]')!;
+
+    fixture.nativeElement.querySelector<HTMLButtonElement>('[data-testid="lote-atajo-30"]')!.click();
+    fixture.detectChanges();
+
     const hasta = fixture.nativeElement.querySelector<HTMLInputElement>('[data-testid="lote-fecha-hasta"]')!;
-    desde.value = HOY; desde.dispatchEvent(new Event('input'));
-    hasta.value = HOY; hasta.dispatchEvent(new Event('input'));
-    const am = fixture.nativeElement.querySelector<HTMLInputElement>('[data-testid="lote-aforo-manana"]')!;
-    const at = fixture.nativeElement.querySelector<HTMLInputElement>('[data-testid="lote-aforo-tarde"]')!;
-    am.value = '100'; am.dispatchEvent(new Event('input'));
-    at.value = '80'; at.dispatchEvent(new Event('input'));
+    expect(hasta.value).toBe(sumarDias(HOY, 29));
+
+    const inputAforo = fixture.nativeElement.querySelector<HTMLInputElement>('[data-testid="lote-aforo-maximo"]')!;
+    inputAforo.value = '150';
+    inputAforo.dispatchEvent(new Event('input'));
     fixture.detectChanges();
+
     const form = fixture.nativeElement.querySelector<HTMLFormElement>('[data-testid="form-crear-lote"]')!;
     form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     fixture.detectChanges();
 
-    const post = http.expectOne('/api/taquillero/turnos/lote');
+    const post = http.expectOne('/api/taquillero/jornadas/lote');
     expect(post.request.method).toBe('POST');
-    expect(post.request.body).toEqual({ fechaDesde: HOY, fechaHasta: HOY, aforoManana: 100, aforoTarde: 80 });
-    post.flush({ creados: [], totalCreados: 2, totalOmitidos: 0 });
-    fixture.detectChanges();
-    http.expectOne(`/api/turnos?fecha=${HOY}`).flush([TURNO_MANANA]);
+    expect(post.request.body).toEqual({
+      fechaDesde: HOY,
+      fechaHasta: sumarDias(HOY, 29),
+      aforoMaximo: 150,
+    });
+    post.flush({ creadas: [JORNADA_HOY], totalCreados: 27, totalOmitidas: 3 });
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('[data-testid="turnos-exito-alert"]')?.textContent).toContain('2 turnos creados');
-    expect(fixture.nativeElement.querySelector('[data-testid="turnos-exito-alert"]')?.textContent).toContain('0 ya existentes omitidos');
+    http.expectOne(`/api/jornadas?fechaDesde=${HOY}&fechaHasta=${FIN_SEMANA}`).flush([JORNADA_HOY]);
+    fixture.detectChanges();
+
+    const alerta = fixture.nativeElement.querySelector('[data-testid="jornadas-exito-alert"]')?.textContent;
+    expect(alerta).toContain('27 jornadas creadas');
+    expect(alerta).toContain('3 ya existentes omitidas');
   });
 
   it('deberia_mostrar_control_de_puerta_y_validar_sin_qr_actualizando_kpis', () => {
@@ -170,10 +179,10 @@ describe('TaquilleroTurnosTabComponent', () => {
     fixture.nativeElement.querySelector<HTMLButtonElement>('[data-testid="control-puerta-btn-1"]')!.click();
     fixture.detectChanges();
 
-    const get = http.expectOne('/api/taquillero/turnos/1/asistentes');
+    const get = http.expectOne('/api/taquillero/jornadas/1/asistentes');
     expect(get.request.method).toBe('GET');
     get.flush({
-      turnoId: 1,
+      jornadaId: 1,
       aforoMaximo: 100,
       plazasOcupadas: 5,
       plazasLibres: 95,
@@ -206,9 +215,9 @@ describe('TaquilleroTurnosTabComponent', () => {
     const post = http.expectOne('/api/taquillero/reservas/21/validar-contingencia');
     expect(post.request.method).toBe('POST');
     expect(post.request.body).toEqual({});
-    post.flush({ reservaId: 21, turnoId: 1, plazas: 3, estado: 'VALIDADA', validadaEn: '2026-07-15T10:00:00Z' });
+    post.flush({ reservaId: 21, jornadaId: 1, plazas: 3, estado: 'VALIDADA', validadaEn: '2026-07-15T10:00:00Z' });
     fixture.detectChanges();
-    http.expectOne(`/api/turnos?fecha=${HOY}`).flush([TURNO_MANANA]);
+    http.expectOne(`/api/jornadas?fechaDesde=${HOY}&fechaHasta=${FIN_SEMANA}`).flush([JORNADA_HOY]);
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('[data-testid="kpi-validadas"]')?.textContent).toContain('5');

@@ -1,16 +1,7 @@
 import { Component, computed, input, output } from '@angular/core';
-import { Calendar, Check, LucideAngularModule, Sun, Sunset } from 'lucide-angular';
-import { FranjaTurno, formatearFechaIso, sumarDias } from '../../turnos/turnos.models';
+import { Calendar, CalendarRange, Check, LucideAngularModule } from 'lucide-angular';
+import { formatearFechaIso, sumarDias } from '../../jornadas/jornadas.models';
 
-export type FiltroFranja = 'TODAS' | FranjaTurno;
-
-interface DiaRapido {
-  iso: string;
-  etiqueta: string;
-  detalle: string;
-}
-
-const DIAS_CORTOS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
 function parsearFechaLocal(fechaIso: string): Date {
@@ -24,107 +15,76 @@ function parsearFechaLocal(fechaIso: string): Date {
   imports: [LucideAngularModule],
   template: `
     <section
-      aria-label="Filtros rápidos de fecha y franja"
+      aria-label="Filtros rápidos de semana y disponibilidad"
       class="rounded-[20px] border border-transparent bg-[var(--surface)] p-3 shadow-[var(--shadow-card)]"
     >
       <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div
-          class="flex items-center gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none]"
+          class="flex flex-wrap items-center gap-2"
           role="group"
-          aria-label="Seleccionar día"
+          aria-label="Seleccionar semana"
         >
-          @for (dia of diasRapidos(); track dia.iso) {
-            <button
-              type="button"
-              [attr.data-fecha]="dia.iso"
-              [attr.aria-pressed]="fecha() === dia.iso"
-              (click)="seleccionarFecha(dia.iso)"
-              [class]="clasesChipFecha(fecha() === dia.iso)"
-            >
-              <span class="font-semibold">{{ dia.etiqueta }}</span>
-              <span
-                [class]="
-                  fecha() === dia.iso
-                    ? 'tabular-nums text-[12px] text-white/85'
-                    : 'tabular-nums text-[12px] text-[var(--ink-muted)]'
-                "
-              >
-                {{ dia.detalle }}
-              </span>
-            </button>
-          }
+          <button
+            type="button"
+            data-testid="filtro-semana-actual"
+            [attr.aria-pressed]="esSemanaActual()"
+            (click)="seleccionarSemana(0)"
+            [class]="clasesChipFecha(esSemanaActual())"
+          >
+            Esta semana
+          </button>
 
-          <div class="relative shrink-0">
-            <label class="sr-only" for="quick-filter-date">Elegir otra fecha</label>
-            <lucide-icon
-              [img]="iconoCalendar"
-              [size]="16"
-              [strokeWidth]="2"
-              [absoluteStrokeWidth]="true"
+          <button
+            type="button"
+            data-testid="filtro-semana-siguiente"
+            [attr.aria-pressed]="esSemanaSiguiente()"
+            (click)="seleccionarSemana(7)"
+            [class]="clasesChipFecha(esSemanaSiguiente())"
+          >
+            Próx. semana
+          </button>
+
+          <div class="relative inline-flex shrink-0 items-center" data-testid="filtro-fecha-wrap">
+            <label class="sr-only" for="quick-filter-date">Elegir fecha de inicio</label>
+            <span
               aria-hidden="true"
-              class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--ink-muted)]"
-            />
+              class="pointer-events-none absolute left-3.5 z-10 inline-flex items-center transition-colors duration-150"
+              [class.text-[var(--primary)]]="esFechaPersonalizada()"
+              [class.text-[var(--ink-muted)]]="!esFechaPersonalizada()"
+            >
+              <lucide-icon [img]="iconoCalendar" [size]="16" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
+            </span>
             <input
               id="quick-filter-date"
               type="date"
-              [value]="fecha()"
+              [value]="fechaBase()"
               (change)="alCambiarFechaInput($event)"
-              aria-label="Elegir otra fecha"
-              class="min-h-11 cursor-pointer rounded-full border border-[var(--border-strong)] bg-[var(--surface)] pl-9 pr-3.5 text-[13px] font-semibold text-[var(--ink)] tabular-nums transition-colors duration-150 hover:border-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+              aria-label="Elegir fecha de inicio"
+              [class]="clasesInputFecha()"
             />
           </div>
         </div>
 
-        <div class="hidden h-7 w-px shrink-0 bg-[var(--border)] lg:block" aria-hidden="true"></div>
-
         <div
-          class="flex items-center gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none]"
+          class="flex flex-wrap items-center gap-2.5"
           role="group"
-          aria-label="Filtrar por franja y disponibilidad"
+          aria-label="Filtrar por disponibilidad"
         >
-          <button
-            type="button"
-            data-franja="TODAS"
-            [attr.aria-pressed]="franja() === 'TODAS'"
-            (click)="franjaChange.emit('TODAS')"
-            [class]="clasesChipFiltro(franja() === 'TODAS')"
-          >
-            Todas
-          </button>
-
-          <button
-            type="button"
-            data-franja="MANANA"
-            [attr.aria-pressed]="franja() === 'MANANA'"
-            (click)="franjaChange.emit('MANANA')"
-            [class]="clasesChipFiltro(franja() === 'MANANA')"
+          <span
+            class="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--surface-subtle)] px-3.5 tabular-nums text-[13px] font-semibold text-[var(--ink-muted)]"
+            data-testid="filtro-rango"
           >
             <lucide-icon
-              [img]="iconoSun"
-              [size]="16"
+              [img]="iconoRango"
+              [size]="15"
               [strokeWidth]="2"
               [absoluteStrokeWidth]="true"
               aria-hidden="true"
             />
-            <span>Mañana</span>
-          </button>
+            <span>{{ etiquetaRango() }}</span>
+          </span>
 
-          <button
-            type="button"
-            data-franja="TARDE"
-            [attr.aria-pressed]="franja() === 'TARDE'"
-            (click)="franjaChange.emit('TARDE')"
-            [class]="clasesChipFiltro(franja() === 'TARDE')"
-          >
-            <lucide-icon
-              [img]="iconoSunset"
-              [size]="16"
-              [strokeWidth]="2"
-              [absoluteStrokeWidth]="true"
-              aria-hidden="true"
-            />
-            <span>Tarde</span>
-          </button>
+          <div class="hidden h-6 w-px shrink-0 bg-[var(--border)] sm:block" aria-hidden="true"></div>
 
           <button
             type="button"
@@ -150,48 +110,58 @@ function parsearFechaLocal(fechaIso: string): Date {
   `,
 })
 export class QuickFilterStripComponent {
-  readonly fecha = input.required<string>();
-  readonly franja = input<FiltroFranja>('TODAS');
-  readonly soloConPlazas = input<boolean>(false);
   readonly fechaBase = input<string>(formatearFechaIso(new Date()));
+  readonly soloConPlazas = input<boolean>(false);
 
-  readonly fechaChange = output<string>();
-  readonly franjaChange = output<FiltroFranja>();
+  readonly fechaBaseChange = output<string>();
   readonly soloConPlazasChange = output<boolean>();
 
   readonly iconoCalendar = Calendar;
-  readonly iconoSun = Sun;
-  readonly iconoSunset = Sunset;
+  readonly iconoRango = CalendarRange;
   readonly iconoCheck = Check;
 
-  readonly diasRapidos = computed<DiaRapido[]>(() => {
-    const base = this.fechaBase();
-    return [0, 1, 2, 3, 4, 5].map((offset) => {
-      const iso = sumarDias(base, offset);
-      const fechaDate = parsearFechaLocal(iso);
-      const etiqueta =
-        offset === 0 ? 'Hoy' : offset === 1 ? 'Mañana' : DIAS_CORTOS[fechaDate.getDay()];
-      const detalle = `${fechaDate.getDate()} ${MESES_CORTOS[fechaDate.getMonth()]}`;
-      return { iso, etiqueta, detalle };
-    });
+  private readonly hoy = formatearFechaIso(new Date());
+
+  readonly esSemanaActual = computed(() => this.fechaBase() === this.hoy);
+
+  readonly esSemanaSiguiente = computed(() => this.fechaBase() === sumarDias(this.hoy, 7));
+
+  readonly esFechaPersonalizada = computed(() => !this.esSemanaActual() && !this.esSemanaSiguiente());
+
+  readonly etiquetaRango = computed(() => {
+    const desde = parsearFechaLocal(this.fechaBase());
+    const hasta = parsearFechaLocal(sumarDias(this.fechaBase(), 6));
+    const inicio = `${desde.getDate()} ${MESES_CORTOS[desde.getMonth()]}`;
+    const fin = `${hasta.getDate()} ${MESES_CORTOS[hasta.getMonth()]}`;
+    const anio = desde.getFullYear() === hasta.getFullYear() ? '' : ` ${hasta.getFullYear()}`;
+    return `${inicio} – ${fin}${anio}`;
   });
 
-  seleccionarFecha(iso: string): void {
-    if (iso !== this.fecha()) {
-      this.fechaChange.emit(iso);
+  seleccionarSemana(offset: number): void {
+    const iso = offset === 0 ? this.hoy : sumarDias(this.hoy, offset);
+    if (iso !== this.fechaBase()) {
+      this.fechaBaseChange.emit(iso);
     }
   }
 
   alCambiarFechaInput(event: Event): void {
     const valor = (event.target as HTMLInputElement).value;
-    if (/^\d{4}-\d{2}-\d{2}$/.test(valor)) {
-      this.fechaChange.emit(valor);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(valor) && valor !== this.fechaBase()) {
+      this.fechaBaseChange.emit(valor);
     }
+  }
+
+  clasesInputFecha(): string {
+    const base =
+      'ui-date-input relative min-h-11 cursor-pointer rounded-full border pl-10 pr-4 text-[13px] font-semibold tabular-nums transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]';
+    return this.esFechaPersonalizada()
+      ? `${base} border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary)]`
+      : `${base} border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--primary)]`;
   }
 
   clasesChipFecha(activo: boolean): string {
     const base =
-      'inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[13px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]';
+      'inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[13px] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]';
     return activo
       ? `${base} border-[var(--primary)] bg-[var(--primary)] text-white`
       : `${base} border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--ink)] hover:border-[var(--border-strong)] hover:bg-[var(--primary-soft)]`;

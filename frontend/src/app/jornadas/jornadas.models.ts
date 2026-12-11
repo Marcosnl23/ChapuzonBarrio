@@ -1,22 +1,18 @@
-export type FranjaTurno = 'MANANA' | 'TARDE';
+export type EstadoJornada = 'ABIERTO' | 'CERRADO';
 
-export type EstadoTurno = 'ABIERTO' | 'CERRADO';
-
-export interface TurnoResponse {
+export interface JornadaResponse {
   id: number;
   fecha: string;
-  franja: FranjaTurno;
   horaInicio: string;
   horaFin: string;
   aforoMaximo: number;
   plazasOcupadas: number;
   plazasLibres: number;
-  estado: EstadoTurno;
+  estado: EstadoJornada;
 }
 
-export interface CrearTurnoRequest {
+export interface CrearJornadaRequest {
   fecha: string;
-  franja: FranjaTurno;
   aforoMaximo: number;
   horaInicio?: string | null;
   horaFin?: string | null;
@@ -27,24 +23,21 @@ export interface ActualizarAforoRequest {
 }
 
 export interface ActualizarEstadoRequest {
-  estado: EstadoTurno;
+  estado: EstadoJornada;
 }
 
-export interface CrearTurnosLoteRequest {
+export interface CrearJornadasLoteRequest {
   fechaDesde: string;
   fechaHasta: string;
-  aforoManana: number;
-  aforoTarde: number;
-  horaInicioManana?: string | null;
-  horaFinManana?: string | null;
-  horaInicioTarde?: string | null;
-  horaFinTarde?: string | null;
+  aforoMaximo: number;
+  horaInicio?: string | null;
+  horaFin?: string | null;
 }
 
-export interface TurnosLoteResponse {
-  creados: TurnoResponse[];
+export interface JornadasLoteResponse {
+  creadas: JornadaResponse[];
   totalCreados: number;
-  totalOmitidos: number;
+  totalOmitidas: number;
 }
 
 /**

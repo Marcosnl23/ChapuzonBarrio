@@ -1,29 +1,28 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { JornadaResponse, formatearFechaIso, sumarDias } from '../jornadas/jornadas.models';
 import { ReservaResponse } from '../reservas/reservas.models';
-import { TurnoResponse, formatearFechaIso } from '../turnos/turnos.models';
 import { TaquilleroVentasTabComponent } from './taquillero-ventas-tab.component';
 
 const HOY = formatearFechaIso(new Date());
+const DIA_SIGUIENTE = sumarDias(HOY, 1);
 
-const TURNO_ABIERTO: TurnoResponse = {
+const JORNADA_ABIERTA: JornadaResponse = {
   id: 1,
   fecha: HOY,
-  franja: 'MANANA',
   horaInicio: '10:00:00',
-  horaFin: '14:30:00',
+  horaFin: '20:30:00',
   aforoMaximo: 100,
   plazasOcupadas: 50,
   plazasLibres: 50,
   estado: 'ABIERTO',
 };
 
-const TURNO_CERRADO: TurnoResponse = {
+const JORNADA_CERRADA: JornadaResponse = {
   id: 2,
   fecha: HOY,
-  franja: 'TARDE',
-  horaInicio: '15:30:00',
+  horaInicio: '10:00:00',
   horaFin: '20:30:00',
   aforoMaximo: 100,
   plazasOcupadas: 10,
@@ -50,26 +49,39 @@ describe('TaquilleroVentasTabComponent', () => {
     http.verify();
   });
 
-  function responderListado(turnos: TurnoResponse[] = [TURNO_ABIERTO, TURNO_CERRADO]): void {
-    const req = http.expectOne(`/api/turnos?fecha=${HOY}`);
-    req.flush(turnos);
+  function responderListado(jornadas: JornadaResponse[] = [JORNADA_ABIERTA]): void {
+    const req = http.expectOne(`/api/jornadas?fecha=${HOY}`);
+    req.flush(jornadas);
     fixture.detectChanges();
   }
 
-  it('deberia_seleccionar_solo_turnos_abiertos_con_plazas_y_deshabilitar_cerrados', () => {
+  it('deberia_cargar_directamente_la_jornada_del_dia_y_deshabilitar_venta_si_esta_cerrada', () => {
+    responderListado([JORNADA_CERRADA]);
+
+    const card = fixture.nativeElement.querySelector<HTMLElement>('[data-testid="venta-jornada-card"]')!;
+    const alerta = fixture.nativeElement.querySelector<HTMLElement>('[data-testid="venta-no-disponible"]')!;
+    const btnRegistrar = fixture.nativeElement.querySelector<HTMLButtonElement>('[data-testid="venta-registrar-btn"]')!;
+
+    expect(card.textContent).toContain('Cerrado');
+    expect(alerta.textContent).toContain('cerrada');
+    expect(btnRegistrar.disabled).toBe(true);
+    expect(fixture.nativeElement.querySelector('[role="radiogroup"]')).toBeNull();
+  });
+
+  it('deberia_cambiar_a_dia_siguiente_con_el_boton_y_consultar_su_jornada', () => {
     responderListado();
 
-    const btnAbierto = fixture.nativeElement.querySelector<HTMLButtonElement>(
-      '[data-testid="venta-turno-1"]',
-    )!;
-    const btnCerrado = fixture.nativeElement.querySelector<HTMLButtonElement>(
-      '[data-testid="venta-turno-2"]',
-    )!;
+    const btnSiguiente = fixture.nativeElement.querySelector<HTMLButtonElement>('[data-testid="ventas-siguiente-btn"]')!;
+    expect(btnSiguiente.textContent?.trim()).toBe('Día siguiente');
+    btnSiguiente.click();
+    fixture.detectChanges();
 
-    expect(btnAbierto.disabled).toBe(false);
-    expect(btnAbierto.getAttribute('aria-checked')).toBe('true');
-    expect(btnCerrado.disabled).toBe(true);
-    expect(btnCerrado.textContent).toContain('Cerrado');
+    const req = http.expectOne(`/api/jornadas?fecha=${DIA_SIGUIENTE}`);
+    req.flush([]);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[data-testid="ventas-sin-jornada"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector<HTMLButtonElement>('[data-testid="venta-registrar-btn"]')!.disabled).toBe(true);
   });
 
   it('deberia_registrar_venta_presencial_mostrar_pase_qr_y_recargar_aforo', async () => {
@@ -88,11 +100,11 @@ describe('TaquilleroVentasTabComponent', () => {
 
     const postReq = http.expectOne('/api/taquillero/ventas');
     expect(postReq.request.method).toBe('POST');
-    expect(postReq.request.body).toEqual({ turnoId: 1, plazas: 2 });
+    expect(postReq.request.body).toEqual({ jornadaId: 1, plazas: 2 });
 
     const venta: ReservaResponse = {
       id: 99,
-      turnoId: 1,
+      jornadaId: 1,
       usuarioId: null,
       bonoId: null,
       origen: 'TAQUILLA',
@@ -104,10 +116,9 @@ describe('TaquilleroVentasTabComponent', () => {
     };
     postReq.flush(venta, { status: 201, statusText: 'Created' });
 
-    const recargaReq = http.expectOne(`/api/turnos?fecha=${HOY}`);
+    const recargaReq = http.expectOne(`/api/jornadas?fecha=${HOY}`);
     recargaReq.flush([
-      { ...TURNO_ABIERTO, plazasOcupadas: 52, plazasLibres: 48 },
-      TURNO_CERRADO,
+      { ...JORNADA_ABIERTA, plazasOcupadas: 52, plazasLibres: 48 },
     ]);
 
     await new Promise((resolve) => setTimeout(resolve, 25));
@@ -125,7 +136,7 @@ describe('TaquilleroVentasTabComponent', () => {
     expect(fixture.nativeElement.querySelector('[data-testid="venta-qr-svg"] svg')).not.toBeNull();
   });
 
-  it('deberia_mostrar_error_409_y_refrescar_turnos_cuando_no_quedan_plazas', () => {
+  it('deberia_mostrar_error_409_y_refrescar_jornada_cuando_no_quedan_plazas', () => {
     responderListado();
 
     fixture.nativeElement
@@ -134,18 +145,17 @@ describe('TaquilleroVentasTabComponent', () => {
     fixture.detectChanges();
 
     http.expectOne('/api/taquillero/ventas').flush(
-      { error: 'No quedan plazas suficientes para este turno' },
+      { error: 'No quedan plazas suficientes para esta jornada' },
       { status: 409, statusText: 'Conflict' },
     );
 
-    http.expectOne(`/api/turnos?fecha=${HOY}`).flush([
-      { ...TURNO_ABIERTO, plazasOcupadas: 100, plazasLibres: 0 },
-      TURNO_CERRADO,
+    http.expectOne(`/api/jornadas?fecha=${HOY}`).flush([
+      { ...JORNADA_ABIERTA, plazasOcupadas: 100, plazasLibres: 0 },
     ]);
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('[data-testid="venta-error-alert"]')?.textContent).toContain(
-      'No quedan plazas suficientes para este turno',
+      'No quedan plazas suficientes para esta jornada',
     );
     expect(fixture.nativeElement.querySelector('[data-testid="venta-qr-dialog"]')).toBeNull();
   });

@@ -1,33 +1,33 @@
-﻿import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 import { BonoResponse } from '../bonos/bonos.models';
+import { JornadaResponse, formatearFechaIso, sumarDias } from '../jornadas/jornadas.models';
 import { ReservaResponse } from '../reservas/reservas.models';
-import { TurnoResponse, formatearFechaIso, sumarDias } from '../turnos/turnos.models';
 import { VecinoHomeComponent } from './vecino-home.component';
 
 const HOY = formatearFechaIso(new Date());
-const MANANA = sumarDias(HOY, 1);
+const FIN_SEMANA_ACTUAL = sumarDias(HOY, 6);
+const SEMANA_SIGUIENTE = sumarDias(HOY, 7);
+const FIN_SEMANA_SIGUIENTE = sumarDias(SEMANA_SIGUIENTE, 6);
 
-const TURNO_MANANA: TurnoResponse = {
+const JORNADA_HOY: JornadaResponse = {
   id: 10,
   fecha: HOY,
-  franja: 'MANANA',
   horaInicio: '10:00',
-  horaFin: '14:30',
+  horaFin: '20:30',
   aforoMaximo: 100,
   plazasOcupadas: 58,
   plazasLibres: 42,
   estado: 'ABIERTO',
 };
 
-const TURNO_TARDE: TurnoResponse = {
+const JORNADA_ULTIMAS_PLAZAS: JornadaResponse = {
   id: 11,
-  fecha: HOY,
-  franja: 'TARDE',
-  horaInicio: '15:30',
+  fecha: sumarDias(HOY, 1),
+  horaInicio: '10:00',
   horaFin: '20:30',
   aforoMaximo: 100,
   plazasOcupadas: 88,
@@ -35,10 +35,21 @@ const TURNO_TARDE: TurnoResponse = {
   estado: 'ABIERTO',
 };
 
+const JORNADA_COMPLETA: JornadaResponse = {
+  id: 12,
+  fecha: sumarDias(HOY, 2),
+  horaInicio: '10:00',
+  horaFin: '20:30',
+  aforoMaximo: 100,
+  plazasOcupadas: 100,
+  plazasLibres: 0,
+  estado: 'ABIERTO',
+};
+
 const RESERVAS_DEMO: ReservaResponse[] = [
   {
     id: 1,
-    turnoId: 10,
+    jornadaId: 10,
     usuarioId: 2,
     bonoId: 5,
     origen: 'VECINO',
@@ -50,7 +61,7 @@ const RESERVAS_DEMO: ReservaResponse[] = [
   },
   {
     id: 2,
-    turnoId: 9,
+    jornadaId: 9,
     usuarioId: 2,
     bonoId: null,
     origen: 'VECINO',
@@ -118,22 +129,22 @@ describe('VecinoHomeComponent', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  it('deberia_cargar_turnos_de_hoy_mostrar_badges_y_reutilizar_componentes_shared_sin_logout_duplicado', () => {
+  it('deberia_cargar_jornadas_de_7_dias_mostrar_badges_y_reutilizar_componentes_shared_sin_logout_duplicado', () => {
     montar();
 
     http.expectOne('/api/vecino/reservas').flush(RESERVAS_DEMO);
     http.expectOne('/api/vecino/bonos').flush(BONOS_DEMO);
-    http.expectOne(`/api/turnos?fecha=${HOY}`).flush([TURNO_MANANA, TURNO_TARDE]);
+    http
+      .expectOne(`/api/jornadas?fechaDesde=${HOY}&fechaHasta=${FIN_SEMANA_ACTUAL}`)
+      .flush([JORNADA_HOY, JORNADA_ULTIMAS_PLAZAS]);
     fixture.detectChanges();
 
     expect(root().querySelector('app-quick-filter-strip')).not.toBeNull();
-    expect(root().querySelectorAll('app-turno-card').length).toBe(2);
+    expect(root().querySelectorAll('app-jornada-card').length).toBe(2);
     expect(root().querySelector('[data-testid="btn-cerrar-sesion"]')).toBeNull();
 
-    const tarjetas = root().querySelectorAll('[data-testid="tarjeta-turno-vecino"]');
-    expect(tarjetas[0].textContent).toContain('Turno de mañana');
+    const tarjetas = root().querySelectorAll('[data-testid="tarjeta-jornada-vecino"]');
     expect(tarjetas[0].textContent).toContain('Abierto');
-    expect(tarjetas[1].textContent).toContain('Turno de tarde');
     expect(tarjetas[1].textContent).toContain('Últimas plazas');
 
     const tabs = root().querySelectorAll<HTMLButtonElement>('[role="tab"]');
@@ -143,47 +154,53 @@ describe('VecinoHomeComponent', () => {
     expect(tabs[2].textContent).toContain('8');
   });
 
-  it('deberia_filtrar_por_franja_y_navegar_al_detalle_con_fecha_y_estado', () => {
+  it('deberia_filtrar_con_plazas_y_navegar_al_detalle_con_fecha_y_estado', () => {
     montar();
 
     http.expectOne('/api/vecino/reservas').flush([]);
     http.expectOne('/api/vecino/bonos').flush([]);
-    http.expectOne(`/api/turnos?fecha=${HOY}`).flush([TURNO_MANANA, TURNO_TARDE]);
+    http
+      .expectOne(`/api/jornadas?fechaDesde=${HOY}&fechaHasta=${FIN_SEMANA_ACTUAL}`)
+      .flush([JORNADA_COMPLETA, JORNADA_ULTIMAS_PLAZAS]);
     fixture.detectChanges();
 
-    root().querySelector<HTMLButtonElement>('[data-franja="TARDE"]')!.click();
+    root().querySelector<HTMLButtonElement>('[data-filtro-plazas]')!.click();
     fixture.detectChanges();
 
-    const tarjetas = root().querySelectorAll('[data-testid="tarjeta-turno-vecino"]');
+    const tarjetas = root().querySelectorAll('[data-testid="tarjeta-jornada-vecino"]');
     expect(tarjetas.length).toBe(1);
-    expect(tarjetas[0].textContent).toContain('Turno de tarde');
+    expect(tarjetas[0].textContent).toContain('Últimas plazas');
 
     const navegar = vi.spyOn(router, 'navigate');
-    root().querySelector<HTMLButtonElement>('[data-turno-cta]')!.click();
+    root().querySelector<HTMLButtonElement>('[data-jornada-cta]')!.click();
 
-    expect(navegar).toHaveBeenCalledWith(['/vecino/turnos', 11], {
-      queryParams: { fecha: HOY },
-      state: { turno: TURNO_TARDE },
+    expect(navegar).toHaveBeenCalledWith(['/vecino/jornadas', 11], {
+      queryParams: { fecha: JORNADA_ULTIMAS_PLAZAS.fecha },
+      state: { jornada: JORNADA_ULTIMAS_PLAZAS },
     });
   });
 
-  it('deberia_cambiar_de_dia_y_mostrar_estado_vacio_si_no_hay_turnos_publicados', () => {
+  it('deberia_cambiar_de_semana_y_mostrar_estado_vacio_si_no_hay_jornadas_publicadas', () => {
     montar();
 
     http.expectOne('/api/vecino/reservas').flush([]);
     http.expectOne('/api/vecino/bonos').flush([]);
-    http.expectOne(`/api/turnos?fecha=${HOY}`).flush([TURNO_MANANA]);
+    http
+      .expectOne(`/api/jornadas?fechaDesde=${HOY}&fechaHasta=${FIN_SEMANA_ACTUAL}`)
+      .flush([JORNADA_HOY]);
     fixture.detectChanges();
 
-    const chipManana = root().querySelector<HTMLButtonElement>(`[data-fecha="${MANANA}"]`)!;
-    chipManana.click();
+    const chipProxima = root().querySelector<HTMLButtonElement>('[data-testid="filtro-semana-siguiente"]')!;
+    chipProxima.click();
     fixture.detectChanges();
 
-    http.expectOne(`/api/turnos?fecha=${MANANA}`).flush([]);
+    http
+      .expectOne(`/api/jornadas?fechaDesde=${SEMANA_SIGUIENTE}&fechaHasta=${FIN_SEMANA_SIGUIENTE}`)
+      .flush([]);
     fixture.detectChanges();
 
-    const vacio = root().querySelector<HTMLElement>('[data-testid="turnos-estado-vacio"]')!;
-    expect(vacio.textContent).toContain('No hay turnos publicados para esta fecha');
+    const vacio = root().querySelector<HTMLElement>('[data-testid="jornadas-estado-vacio"]')!;
+    expect(vacio.textContent).toContain('No hay jornadas publicadas para esta semana');
   });
 
   it('deberia_sincronizar_la_pestana_activa_con_query_param_tab_y_montar_subcomponentes', () => {

@@ -1,12 +1,8 @@
 import { Component, computed, effect, input, output, signal } from '@angular/core';
 import { ArrowLeft, ChevronRight, Clock, LucideAngularModule } from 'lucide-angular';
-import { TurnoResponse } from '../../turnos/turnos.models';
+import { JornadaResponse } from '../../jornadas/jornadas.models';
+import { FotoJornada, galeriaJornada } from '../jornada-foto.util';
 import { BadgeComponent, ButtonDirective, UiBadgeTone } from '../ui';
-
-interface FotoGaleria {
-  src: string;
-  alt: string;
-}
 
 const FORMATO_FECHA_LARGA = new Intl.DateTimeFormat('es-ES', {
   weekday: 'long',
@@ -28,8 +24,12 @@ function parsearFechaLocal(fechaIso: string): Date {
   return new Date(anio, mes - 1, dia);
 }
 
+function formatearHora(hora: string): string {
+  return hora.slice(0, 5);
+}
+
 @Component({
-  selector: 'app-turno-detail-header',
+  selector: 'app-jornada-detail-header',
   standalone: true,
   imports: [BadgeComponent, ButtonDirective, LucideAngularModule],
   template: `
@@ -41,51 +41,49 @@ function parsearFechaLocal(fechaIso: string): Date {
           variant="ghost"
           size="sm"
           class="-ms-2"
-          data-testid="btn-volver-turnos"
+          data-testid="btn-volver-jornadas"
           (click)="volver.emit()"
         >
           <lucide-icon [img]="arrowLeftIcon" [size]="16" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
-          <span>Volver a turnos</span>
+          <span>Volver a jornadas</span>
         </button>
 
         <nav aria-label="Ruta de navegación" class="flex flex-wrap items-center gap-1.5 text-[13px] font-medium text-[var(--ink-muted)]">
-          <span>Turnos</span>
+          <span>Jornadas</span>
           <lucide-icon [img]="chevronRightIcon" [size]="14" [strokeWidth]="2" [absoluteStrokeWidth]="true" aria-hidden="true" />
-          <span>{{ fechaLarga() }}</span>
-          <lucide-icon [img]="chevronRightIcon" [size]="14" [strokeWidth]="2" [absoluteStrokeWidth]="true" aria-hidden="true" />
-          <span class="font-semibold text-[var(--ink)]">{{ tituloFranja() }}</span>
+          <span class="font-semibold text-[var(--ink)]">{{ fechaLarga() }}</span>
         </nav>
       </div>
 
       <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div class="grid gap-2">
           <h1 class="text-[clamp(1.625rem,3.2vw,2.25rem)] font-extrabold leading-[1.08] tracking-[-0.03em] text-[var(--ink)]">
-            {{ tituloFranja() }} · {{ fechaCorta() }}
+            Jornada · {{ fechaCorta() }}
           </h1>
 
           <div class="flex flex-wrap items-center gap-3">
             <ui-badge [tone]="estadoVisual().tone" [dot]="true">{{ estadoVisual().label }}</ui-badge>
             <span class="inline-flex items-center gap-1.5 text-[15px] font-medium tabular-nums text-[var(--ink-muted)]">
               <lucide-icon [img]="clockIcon" [size]="16" [strokeWidth]="1.5" [absoluteStrokeWidth]="true" />
-              <span>{{ turno().horaInicio }} – {{ turno().horaFin }}</span>
+              <span>{{ horario() }}</span>
             </span>
           </div>
         </div>
 
         <div
           class="inline-flex flex-col items-start rounded-[16px] border border-[var(--border)] bg-[var(--surface)] px-5 py-3.5 shadow-[var(--shadow-card)] sm:items-end"
-          data-testid="turno-kpi-plazas"
+          data-testid="jornada-kpi-plazas"
         >
           <p class="tabular-nums leading-none">
             <span class="text-[1.75rem] font-extrabold tracking-[-0.03em] text-[var(--ink)]">
-              {{ turno().plazasLibres }}
+              {{ jornada().plazasLibres }}
             </span>
             <span class="text-[1.0625rem] font-semibold text-[var(--ink-muted)]">
-              / {{ turno().aforoMaximo }}
+              / {{ jornada().aforoMaximo }}
             </span>
           </p>
           <span class="mt-1 text-[13px] font-semibold text-[var(--ink-muted)]">
-            {{ turno().plazasLibres === 1 ? 'plaza libre' : 'plazas libres' }}
+            {{ jornada().plazasLibres === 1 ? 'plaza libre' : 'plazas libres' }}
           </span>
         </div>
       </div>
@@ -105,7 +103,7 @@ function parsearFechaLocal(fechaIso: string): Date {
             />
           } @else {
             <div class="flex h-full w-full items-center justify-center p-6 text-center text-[15px] font-semibold text-[var(--primary-hover)]">
-              {{ tituloFranja() }} · Piscina municipal ChapuzónBarrio
+              Jornada del {{ fechaCorta() }} · Piscina municipal ChapuzónBarrio
             </div>
           }
         </div>
@@ -144,8 +142,8 @@ function parsearFechaLocal(fechaIso: string): Date {
     </header>
   `,
 })
-export class TurnoDetailHeaderComponent {
-  readonly turno = input.required<TurnoResponse>();
+export class JornadaDetailHeaderComponent {
+  readonly jornada = input.required<JornadaResponse>();
   readonly volver = output<void>();
 
   readonly fotoActivaIndex = signal(0);
@@ -155,20 +153,20 @@ export class TurnoDetailHeaderComponent {
   readonly chevronRightIcon = ChevronRight;
   readonly clockIcon = Clock;
 
-  readonly tituloFranja = computed(() =>
-    this.turno().franja === 'MANANA' ? 'Turno de mañana' : 'Turno de tarde',
-  );
-
   readonly fechaLarga = computed(() =>
-    capitalizarPrimera(FORMATO_FECHA_LARGA.format(parsearFechaLocal(this.turno().fecha))),
+    capitalizarPrimera(FORMATO_FECHA_LARGA.format(parsearFechaLocal(this.jornada().fecha))),
   );
 
   readonly fechaCorta = computed(() =>
-    FORMATO_FECHA_CORTA.format(parsearFechaLocal(this.turno().fecha)),
+    FORMATO_FECHA_CORTA.format(parsearFechaLocal(this.jornada().fecha)),
+  );
+
+  readonly horario = computed(
+    () => `${formatearHora(this.jornada().horaInicio)} – ${formatearHora(this.jornada().horaFin)}`,
   );
 
   readonly estadoVisual = computed<{ tone: UiBadgeTone; label: string }>(() => {
-    const actual = this.turno();
+    const actual = this.jornada();
     if (actual.estado === 'CERRADO') {
       return { tone: 'closed', label: 'Cerrado' };
     }
@@ -181,35 +179,13 @@ export class TurnoDetailHeaderComponent {
     return { tone: 'open', label: 'Abierto' };
   });
 
-  readonly fotos = computed<FotoGaleria[]>(() => {
-    const esManana = this.turno().franja === 'MANANA';
-    return [
-      {
-        src: esManana ? '/images/pool-turno-manana.jpg' : '/images/pool-turno-tarde.jpg',
-        alt: esManana
-          ? 'Piscina municipal iluminada durante el turno de mañana'
-          : 'Piscina municipal con luz cálida de tarde',
-      },
-      {
-        src: '/images/pool-gallery-1.jpg',
-        alt: 'Vaso principal de la piscina municipal al aire libre',
-      },
-      {
-        src: '/images/pool-gallery-2.jpg',
-        alt: 'Zona de descanso y solárium junto al agua',
-      },
-      {
-        src: '/images/pool-gallery-3.jpg',
-        alt: 'Calles de nado con agua limpia y despejada',
-      },
-    ];
-  });
+  readonly fotos = computed<FotoJornada[]>(() => galeriaJornada(this.jornada().fecha));
 
   readonly fotoActiva = computed(() => this.fotos()[this.fotoActivaIndex()] ?? this.fotos()[0]);
 
   constructor() {
     effect(() => {
-      this.turno().id;
+      this.jornada().id;
       this.fotoActivaIndex.set(0);
     });
   }

@@ -16,6 +16,7 @@ let nextDialogId = 0;
   selector: 'ui-dialog',
   standalone: true,
   imports: [LucideAngularModule],
+  host: { '[attr.title]': 'null' },
   template: `
     @if (open()) {
       <div
@@ -30,7 +31,7 @@ let nextDialogId = 0;
           tabindex="-1"
           [attr.aria-labelledby]="titleId"
           [attr.aria-describedby]="description() ? descriptionId : null"
-          class="relative w-full max-w-lg rounded-[24px] border border-transparent bg-[var(--surface)] shadow-[var(--shadow-modal)] outline-none"
+          class="relative flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-[24px] border border-transparent bg-[var(--surface)] shadow-[var(--shadow-modal)] outline-none"
           (click)="$event.stopPropagation()"
         >
           <button
@@ -43,7 +44,7 @@ let nextDialogId = 0;
             <lucide-icon [img]="closeIcon" [size]="20" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
           </button>
 
-          <div class="px-6 pb-2 pt-6 pr-16">
+          <div class="shrink-0 px-5 pb-2 pt-5 pr-14 sm:px-6 sm:pt-6 sm:pr-16">
             <h2 [id]="titleId" class="text-[17px] font-bold tracking-[-0.015em] text-[var(--ink)]">
               {{ title() }}
             </h2>
@@ -54,7 +55,10 @@ let nextDialogId = 0;
             }
           </div>
 
-          <div class="max-h-[70vh] overflow-y-auto overscroll-contain px-6 pb-6 pt-3">
+          <div
+            data-testid="ui-dialog-body"
+            class="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-5 pb-5 pt-3 sm:px-6 sm:pb-6"
+          >
             <ng-content />
           </div>
         </div>

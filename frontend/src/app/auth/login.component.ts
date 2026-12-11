@@ -87,7 +87,7 @@ const CREDENCIALES_DEMO: Record<Rol, { email: string; password: string }> = {
                 Bienvenido a ChapuzónBarrio
               </h1>
               <p class="mt-2 hidden max-w-[34ch] text-[0.9375rem] leading-[1.5] text-white/90 min-[900px]:block">
-                Tu piscina municipal, sin colas ni cartulinas. Reserva tu turno y entra con tu pase QR.
+                Tu piscina municipal, sin colas ni cartulinas. Reserva tu jornada y entra con tu pase QR.
               </p>
             </div>
 
@@ -100,7 +100,7 @@ const CREDENCIALES_DEMO: Record<Rol, { email: string; password: string }> = {
                   [absoluteStrokeWidth]="true"
                   aria-hidden="true"
                 />
-                <span>Aforo real por turno de mañana y tarde</span>
+                <span>Aforo real por jornada diaria</span>
               </li>
               <li class="flex items-center gap-2.5">
                 <lucide-icon
@@ -125,7 +125,7 @@ const CREDENCIALES_DEMO: Record<Rol, { email: string; password: string }> = {
               Accede a tu cuenta
             </h2>
             <p class="mt-1.5 text-[0.9375rem] text-[var(--ink-muted)]">
-              Reserva turno y entra con tu pase QR sin hacer cola.
+              Reserva tu jornada y entra con tu pase QR sin hacer cola.
             </p>
           </div>
 
@@ -246,10 +246,10 @@ const CREDENCIALES_DEMO: Record<Rol, { email: string; password: string }> = {
               </a>
             </p>
             <a
-              routerLink="/turnos"
+              routerLink="/jornadas"
               class="inline-flex min-h-11 w-fit items-center gap-1.5 text-[13px] font-semibold text-[var(--primary)] transition-colors duration-150 hover:text-[var(--primary-hover)]"
             >
-              <span>Consultar turnos de hoy sin entrar</span>
+              <span>Consultar jornadas disponibles sin entrar</span>
               <lucide-icon
                 [img]="iconoArrowRight"
                 [size]="16"
@@ -357,13 +357,13 @@ export class LoginComponent {
       return null;
     }
 
-    if (rol === 'VECINO' && (candidato.startsWith('/vecino') || candidato.startsWith('/turnos'))) {
+    if (rol === 'VECINO' && (candidato.startsWith('/vecino') || candidato.startsWith('/jornadas'))) {
       return candidato;
     }
 
     if (
       rol === 'TAQUILLERO' &&
-      (candidato.startsWith('/taquillero') || candidato.startsWith('/turnos'))
+      (candidato.startsWith('/taquillero') || candidato.startsWith('/jornadas'))
     ) {
       return candidato;
     }

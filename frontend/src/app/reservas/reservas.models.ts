@@ -4,11 +4,9 @@ export type ModalidadPago = 'BONO' | 'PAGADO_TAQUILLA';
 
 export type EstadoReserva = 'ACTIVA' | 'VALIDADA' | 'CANCELADA';
 
-import type { FranjaTurno } from '../turnos/turnos.models';
-
 export interface ReservaResponse {
   id: number;
-  turnoId: number;
+  jornadaId: number;
   usuarioId: number | null;
   bonoId: number | null;
   origen: OrigenReserva;
@@ -18,14 +16,13 @@ export interface ReservaResponse {
   tokenQr: string;
   creadoEn: string;
   fecha?: string | null;
-  franja?: FranjaTurno | null;
   horaInicio?: string | null;
   horaFin?: string | null;
   emailVecino?: string | null;
 }
 
 export interface CrearReservaVecinoRequest {
-  turnoId: number;
+  jornadaId: number;
   plazas: number;
   bonoId?: number | null;
   usarBonoAutomatico?: boolean;
@@ -38,7 +35,7 @@ export interface CancelacionReservaResponse {
 }
 
 export interface CrearVentaTaquillaRequest {
-  turnoId: number;
+  jornadaId: number;
   plazas: number;
 }
 
@@ -48,12 +45,11 @@ export interface ValidarQrRequest {
 
 export interface ValidacionQrResponse {
   reservaId: number;
-  turnoId: number;
+  jornadaId: number;
   plazas: number;
   estado: EstadoReserva;
   validadaEn: string;
   fecha?: string | null;
-  franja?: FranjaTurno | null;
   horaInicio?: string | null;
   horaFin?: string | null;
   emailVecino?: string | null;
@@ -69,8 +65,8 @@ export interface AsistenteReservaItem {
   emailVecino?: string | null;
 }
 
-export interface AsistentesTurnoResponse {
-  turnoId: number;
+export interface AsistentesJornadaResponse {
+  jornadaId: number;
   aforoMaximo: number;
   plazasOcupadas: number;
   plazasLibres: number;
@@ -138,7 +134,7 @@ export function limpiarPasesActivosCache(): void {
 const PATRON_FECHA_ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
- * Extrae la fecha del payload `v1:<reservaId>:<turnoId>:<fechaISO>:<plazas>`
+ * Extrae la fecha del payload `v1:<reservaId>:<jornadaId>:<fechaISO>:<plazas>`
  * codificado en base64url en el primer segmento del token QR.
  *
  * Solo sirve para mostrar información en la interfaz: nunca valida la firma,

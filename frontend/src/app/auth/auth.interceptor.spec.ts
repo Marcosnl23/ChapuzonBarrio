@@ -59,9 +59,9 @@ describe('authInterceptor', () => {
     inyectar();
     iniciarSesion();
 
-    cliente.get('/api/turnos').subscribe();
+    cliente.get('/api/jornadas').subscribe();
 
-    const peticion = http.expectOne('/api/turnos');
+    const peticion = http.expectOne('/api/jornadas');
     expect(peticion.request.headers.get('Authorization')).toBe('Bearer jwt-de-prueba');
     peticion.flush({});
   });
@@ -70,9 +70,9 @@ describe('authInterceptor', () => {
     inyectar();
     iniciarSesion();
 
-    cliente.get('/api/turnos', { headers: { Authorization: 'Bearer cabecera-propia' } }).subscribe();
+    cliente.get('/api/jornadas', { headers: { Authorization: 'Bearer cabecera-propia' } }).subscribe();
 
-    const peticion = http.expectOne('/api/turnos');
+    const peticion = http.expectOne('/api/jornadas');
     expect(peticion.request.headers.get('Authorization')).toBe('Bearer cabecera-propia');
     peticion.flush({});
   });

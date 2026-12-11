@@ -7,12 +7,12 @@ import {
   Copy,
   LucideAngularModule,
   QrCode,
-  Sun,
-  Sunset,
   Ticket,
   Users,
 } from 'lucide-angular';
 import * as QRCode from 'qrcode';
+import { JornadaResponse, formatearFechaIso, sumarDias } from '../jornadas/jornadas.models';
+import { JornadasService } from '../jornadas/jornadas.service';
 import { ReservaResponse } from '../reservas/reservas.models';
 import { ReservasService } from '../reservas/reservas.service';
 import { extraerMensajeError } from '../shared/api-error.util';
@@ -29,8 +29,21 @@ import {
   SkeletonComponent,
   UiBadgeTone,
 } from '../shared/ui';
-import { FranjaTurno, TurnoResponse, formatearFechaIso, sumarDias } from '../turnos/turnos.models';
-import { TurnosService } from '../turnos/turnos.service';
+
+const FORMATO_FECHA_LARGA = new Intl.DateTimeFormat('es-ES', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+});
+
+function parsearFechaLocal(fechaIso: string): Date {
+  const [anio, mes, dia] = fechaIso.split('-').map(Number);
+  return new Date(anio, mes - 1, dia);
+}
+
+function capitalizarPrimera(texto: string): string {
+  return texto.length > 0 ? texto.charAt(0).toUpperCase() + texto.slice(1) : texto;
+}
 
 @Component({
   selector: 'app-taquillero-ventas-tab',
@@ -65,7 +78,7 @@ import { TurnosService } from '../turnos/turnos.service';
       <ui-card padding="md" radius="xl">
         <div class="flex flex-wrap items-end gap-3">
           <div class="w-48">
-            <ui-field label="Fecha del turno" forId="taquillero-ventas-fecha">
+            <ui-field label="Fecha de la jornada" forId="taquillero-ventas-fecha">
               <lucide-icon
                 uiFieldIcon
                 [img]="calendarIcon"
@@ -77,7 +90,7 @@ import { TurnosService } from '../turnos/turnos.service';
                 id="taquillero-ventas-fecha"
                 type="date"
                 uiInput
-                class="pl-10 tabular-nums"
+                class="ui-date-input relative pl-10 tabular-nums"
                 [value]="fecha()"
                 (input)="cambiarFecha($any($event.target).value)"
                 (change)="cambiarFecha($any($event.target).value)"
@@ -101,102 +114,100 @@ import { TurnosService } from '../turnos/turnos.service';
               type="button"
               uiButton
               size="md"
-              [variant]="fecha() === manana ? 'primary' : 'secondary'"
-              (click)="cambiarFecha(manana)"
-              data-testid="ventas-manana-btn"
+              [variant]="fecha() === diaSiguiente ? 'primary' : 'secondary'"
+              (click)="cambiarFecha(diaSiguiente)"
+              data-testid="ventas-siguiente-btn"
             >
-              Mañana
+              Día siguiente
             </button>
           </div>
         </div>
       </ui-card>
 
       @if (errorCarga()) {
-        <ui-alert tone="error" title="No se pudieron cargar los turnos" data-testid="ventas-error-carga">
+        <ui-alert tone="error" title="No se pudo cargar la jornada" data-testid="ventas-error-carga">
           {{ errorCarga() }}
         </ui-alert>
       }
 
       <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1.2fr_0.8fr]">
         <div class="grid gap-4">
-          <h3 class="text-[15px] font-bold text-[var(--ink)]">1. Selecciona un turno disponible</h3>
+          <h3 class="text-[15px] font-bold text-[var(--ink)]">1. Jornada del día</h3>
 
           @if (cargando()) {
             <div class="grid gap-4" data-testid="ventas-skeletons">
               <ui-skeleton variant="card" />
-              <ui-skeleton variant="card" />
             </div>
-          } @else if (turnos().length === 0) {
+          } @else if (!jornada()) {
             <ui-card padding="lg" radius="xl">
-              <div class="grid justify-items-center gap-2 py-6 text-center" data-testid="ventas-sin-turnos">
+              <div class="grid justify-items-center gap-2 py-6 text-center" data-testid="ventas-sin-jornada">
                 <p class="text-[16px] font-bold text-[var(--ink)]">
-                  No hay turnos publicados para esta fecha
+                  No hay jornada publicada para esta fecha
                 </p>
                 <p class="max-w-sm text-[14px] text-[var(--ink-muted)]">
-                  Crea primero un turno en la pestaña «Turnos y aforo» para poder vender entradas.
+                  Crea primero una jornada en la pestaña «Jornadas y aforo» para poder vender entradas.
                 </p>
               </div>
             </ui-card>
           } @else {
-            <div class="grid gap-3.5" role="radiogroup" aria-label="Turnos disponibles para venta">
-              @for (turno of turnos(); track turno.id) {
-                <button
-                  type="button"
-                  role="radio"
-                  [attr.aria-checked]="turnoSeleccionadoId() === turno.id"
-                  [disabled]="!esSeleccionable(turno)"
-                  (click)="seleccionarTurno(turno)"
-                  [attr.data-testid]="'venta-turno-' + turno.id"
-                  [class]="clasesTurnoCard(turno)"
-                >
-                  <div class="grid gap-3.5">
-                    <div class="flex flex-wrap items-start justify-between gap-3">
-                      <div class="flex items-start gap-3">
-                        <span
-                          class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[var(--primary-soft)] text-[var(--primary)]"
-                          aria-hidden="true"
+            @if (jornada(); as actual) {
+              <ui-card padding="lg" radius="xl" data-testid="venta-jornada-card">
+                <div class="grid gap-4">
+                  <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div class="flex items-start gap-3">
+                      <span
+                        class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[var(--primary-soft)] text-[var(--primary)]"
+                        aria-hidden="true"
+                      >
+                        <lucide-icon
+                          [img]="calendarIcon"
+                          [size]="20"
+                          [strokeWidth]="2"
+                          [absoluteStrokeWidth]="true"
+                        />
+                      </span>
+                      <div>
+                        <p class="text-[17px] font-bold tracking-[-0.015em] text-[var(--ink)]">
+                          {{ tituloFecha(actual.fecha) }}
+                        </p>
+                        <p
+                          class="mt-0.5 flex items-center gap-1.5 tabular-nums text-[14px] text-[var(--ink-muted)]"
                         >
                           <lucide-icon
-                            [img]="turno.franja === 'MANANA' ? sunIcon : sunsetIcon"
-                            [size]="20"
-                            [strokeWidth]="2"
+                            [img]="clockIcon"
+                            [size]="14"
+                            [strokeWidth]="1.75"
                             [absoluteStrokeWidth]="true"
                           />
-                        </span>
-                        <div>
-                          <p class="text-[17px] font-bold tracking-[-0.015em] text-[var(--ink)]">
-                            {{ etiquetaFranja(turno.franja) }}
-                          </p>
-                          <p
-                            class="mt-0.5 flex items-center gap-1.5 tabular-nums text-[14px] text-[var(--ink-muted)]"
-                          >
-                            <lucide-icon
-                              [img]="clockIcon"
-                              [size]="14"
-                              [strokeWidth]="1.75"
-                              [absoluteStrokeWidth]="true"
-                            />
-                            <span>
-                              {{ formatearHora(turno.horaInicio) }} – {{ formatearHora(turno.horaFin) }}
-                            </span>
-                          </p>
-                        </div>
+                          <span>
+                            {{ formatearHora(actual.horaInicio) }} – {{ formatearHora(actual.horaFin) }}
+                          </span>
+                        </p>
                       </div>
-
-                      <ui-badge [tone]="tonoBadge(turno)" [dot]="true">
-                        {{ etiquetaBadge(turno) }}
-                      </ui-badge>
                     </div>
 
-                    <ui-aforo-bar
-                      [ocupadas]="turno.plazasOcupadas"
-                      [maximo]="turno.aforoMaximo"
-                      [estado]="turno.estado"
-                    />
+                    <ui-badge [tone]="tonoBadge(actual)" [dot]="true">
+                      {{ etiquetaBadge(actual) }}
+                    </ui-badge>
                   </div>
-                </button>
-              }
-            </div>
+
+                  <div class="flex flex-wrap items-baseline justify-between gap-2 text-[13px]">
+                    <span class="tabular-nums font-semibold text-[var(--ink-muted)]">
+                      {{ actual.plazasOcupadas }} / {{ actual.aforoMaximo }} ocupadas
+                    </span>
+                    <span class="tabular-nums font-bold text-[var(--ink)]">
+                      {{ actual.plazasLibres }} {{ actual.plazasLibres === 1 ? 'libre' : 'libres' }}
+                    </span>
+                  </div>
+
+                  <ui-aforo-bar
+                    [ocupadas]="actual.plazasOcupadas"
+                    [maximo]="actual.aforoMaximo"
+                    [estado]="actual.estado"
+                  />
+                </div>
+              </ui-card>
+            }
           }
         </div>
 
@@ -207,7 +218,7 @@ import { TurnosService } from '../turnos/turnos.service';
                 2. Emisión de entradas
               </h3>
               <p class="mt-0.5 text-[14px] text-[var(--ink-muted)]">
-                Máximo 4 plazas por operación, sujeto al aforo libre del turno.
+                Máximo 4 plazas por operación, sujeto al aforo libre de la jornada.
               </p>
             </div>
 
@@ -217,30 +228,40 @@ import { TurnosService } from '../turnos/turnos.service';
               </ui-alert>
             }
 
-            @if (turnoSeleccionado(); as seleccionado) {
+            @if (jornadaDisponible(); as disponible) {
               <div class="grid gap-2 rounded-[12px] bg-[var(--surface-subtle)] p-4">
                 <div class="flex items-center justify-between gap-2">
                   <span class="text-[14px] font-bold text-[var(--ink)]">
-                    {{ etiquetaFranja(seleccionado.franja) }}
+                    Jornada única diaria
                   </span>
                   <span class="tabular-nums text-[13px] font-semibold text-[var(--ink-muted)]">
-                    {{ seleccionado.fecha }}
+                    {{ disponible.fecha }}
                   </span>
                 </div>
                 <div class="flex items-center justify-between gap-2 text-[13px] text-[var(--ink-muted)]">
                   <span class="tabular-nums">
-                    {{ formatearHora(seleccionado.horaInicio) }} – {{ formatearHora(seleccionado.horaFin) }}
+                    {{ formatearHora(disponible.horaInicio) }} – {{ formatearHora(disponible.horaFin) }}
                   </span>
                   <span class="flex items-center gap-1 tabular-nums font-semibold text-[var(--ink)]">
                     <lucide-icon [img]="usersIcon" [size]="14" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
-                    {{ seleccionado.plazasLibres }} libres
+                    {{ disponible.plazasLibres }} libres
                   </span>
                 </div>
               </div>
             } @else {
-              <ui-alert tone="info" data-testid="venta-sin-seleccion">
-                No hay ningún turno abierto con plazas libres seleccionado para esta fecha.
-              </ui-alert>
+              @if (jornada(); as actual) {
+                <ui-alert tone="warning" data-testid="venta-no-disponible">
+                  {{
+                    actual.estado === 'CERRADO'
+                      ? 'La jornada está cerrada y no admite nuevas ventas en taquilla.'
+                      : 'La jornada ha completado su aforo y no quedan plazas libres.'
+                  }}
+                </ui-alert>
+              } @else {
+                <ui-alert tone="info" data-testid="venta-sin-seleccion">
+                  No hay ninguna jornada publicada para esta fecha.
+                </ui-alert>
+              }
             }
 
             <div class="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-4">
@@ -254,7 +275,7 @@ import { TurnosService } from '../turnos/turnos.service';
               <ui-plazas-stepper
                 [value]="plazas()"
                 [max]="maxPlazas()"
-                [disabled]="!turnoSeleccionado() || vendiendo()"
+                [disabled]="!jornadaDisponible() || vendiendo()"
                 (valueChange)="plazas.set($event)"
               />
             </div>
@@ -266,7 +287,7 @@ import { TurnosService } from '../turnos/turnos.service';
               size="lg"
               class="w-full"
               [loading]="vendiendo()"
-              [disabled]="!turnoSeleccionado() || vendiendo()"
+              [disabled]="!jornadaDisponible() || vendiendo()"
               (click)="registrarVenta()"
               data-testid="venta-registrar-btn"
             >
@@ -284,7 +305,7 @@ import { TurnosService } from '../turnos/turnos.service';
         (closed)="cerrarDialogoQr()"
       >
         @if (ventaEmitida(); as venta) {
-          <div class="grid gap-5" data-testid="venta-qr-dialog">
+          <div class="flex min-w-0 flex-col gap-5" data-testid="venta-qr-dialog">
             <div class="flex flex-col items-center gap-3 rounded-[16px] bg-[var(--surface-subtle)] p-5">
               @if (qrSvg(); as svg) {
                 <div
@@ -318,7 +339,7 @@ import { TurnosService } from '../turnos/turnos.service';
               </div>
             </dl>
 
-            <div class="grid gap-1.5">
+            <div class="flex min-w-0 flex-col gap-1.5">
               <p class="text-[12px] font-semibold text-[var(--ink-muted)]">Código token QR</p>
               <code
                 class="block break-all rounded-[12px] border border-[var(--border)] bg-[var(--background)] px-3.5 py-2.5 font-mono text-[13px] font-medium text-[var(--ink)]"
@@ -363,7 +384,7 @@ import { TurnosService } from '../turnos/turnos.service';
   `,
 })
 export class TaquilleroVentasTabComponent implements OnInit, OnDestroy {
-  private readonly turnosService = inject(TurnosService);
+  private readonly jornadasService = inject(JornadasService);
   private readonly reservasService = inject(ReservasService);
   private readonly sanitizer = inject(DomSanitizer);
 
@@ -374,18 +395,15 @@ export class TaquilleroVentasTabComponent implements OnInit, OnDestroy {
   readonly qrIcon = QrCode;
   readonly copyIcon = Copy;
   readonly checkIcon = Check;
-  readonly sunIcon = Sun;
-  readonly sunsetIcon = Sunset;
 
   readonly hoy = formatearFechaIso(new Date());
-  readonly manana = sumarDias(this.hoy, 1);
+  readonly diaSiguiente = sumarDias(this.hoy, 1);
 
   readonly fecha = signal(this.hoy);
-  readonly turnos = signal<TurnoResponse[]>([]);
+  readonly jornada = signal<JornadaResponse | null>(null);
   readonly cargando = signal(false);
   readonly errorCarga = signal<string | null>(null);
 
-  readonly turnoSeleccionadoId = signal<number | null>(null);
   readonly plazas = signal(1);
   readonly vendiendo = signal(false);
   readonly errorVenta = signal<string | null>(null);
@@ -396,25 +414,24 @@ export class TaquilleroVentasTabComponent implements OnInit, OnDestroy {
 
   private temporizadorCopiado: ReturnType<typeof setTimeout> | null = null;
 
-  readonly turnoSeleccionado = computed(() => {
-    const id = this.turnoSeleccionadoId();
-    if (id === null) {
+  readonly jornadaDisponible = computed(() => {
+    const actual = this.jornada();
+    if (!actual || actual.estado !== 'ABIERTO' || actual.plazasLibres <= 0) {
       return null;
     }
-    const encontrado = this.turnos().find((turno) => turno.id === id) ?? null;
-    return encontrado && this.esSeleccionable(encontrado) ? encontrado : null;
+    return actual;
   });
 
   readonly maxPlazas = computed(() => {
-    const seleccionado = this.turnoSeleccionado();
-    if (!seleccionado) {
+    const disponible = this.jornadaDisponible();
+    if (!disponible) {
       return 1;
     }
-    return Math.max(1, Math.min(4, seleccionado.plazasLibres));
+    return Math.max(1, Math.min(4, disponible.plazasLibres));
   });
 
   ngOnInit(): void {
-    this.cargarTurnos();
+    this.cargarJornada();
   }
 
   ngOnDestroy(): void {
@@ -430,64 +447,50 @@ export class TaquilleroVentasTabComponent implements OnInit, OnDestroy {
     }
     this.fecha.set(nuevaFecha);
     this.errorVenta.set(null);
-    this.cargarTurnos();
+    this.cargarJornada();
   }
 
-  cargarTurnos(): void {
+  cargarJornada(): void {
     this.cargando.set(true);
     this.errorCarga.set(null);
 
-    this.turnosService.listarPorFecha(this.fecha()).subscribe({
+    this.jornadasService.listarPorFecha(this.fecha()).subscribe({
       next: (lista) => {
-        this.turnos.set(lista);
+        const encontrada = lista[0] ?? null;
+        this.jornada.set(encontrada);
         this.cargando.set(false);
-        this.sincronizarSeleccion(lista);
+        this.ajustarPlazas(encontrada);
       },
       error: (err: unknown) => {
         this.cargando.set(false);
-        this.errorCarga.set(extraerMensajeError(err, 'No se han podido cargar los turnos del día.'));
+        this.jornada.set(null);
+        this.errorCarga.set(extraerMensajeError(err, 'No se ha podido cargar la jornada del día.'));
       },
     });
   }
 
-  esSeleccionable(turno: TurnoResponse): boolean {
-    return turno.estado === 'ABIERTO' && turno.plazasLibres > 0;
-  }
-
-  seleccionarTurno(turno: TurnoResponse): void {
-    if (!this.esSeleccionable(turno)) {
-      return;
-    }
-    this.turnoSeleccionadoId.set(turno.id);
-    this.errorVenta.set(null);
-    const tope = Math.max(1, Math.min(4, turno.plazasLibres));
-    if (this.plazas() > tope) {
-      this.plazas.set(tope);
-    }
-  }
-
   registrarVenta(): void {
-    const turno = this.turnoSeleccionado();
-    if (!turno) {
+    const disponible = this.jornadaDisponible();
+    if (!disponible) {
       return;
     }
 
     this.vendiendo.set(true);
     this.errorVenta.set(null);
 
-    this.reservasService.venderEnTaquilla({ turnoId: turno.id, plazas: this.plazas() }).subscribe({
+    this.reservasService.venderEnTaquilla({ jornadaId: disponible.id, plazas: this.plazas() }).subscribe({
       next: (reserva) => {
         this.vendiendo.set(false);
         this.ventaEmitida.set(reserva);
         this.copiado.set(false);
         void this.generarQrSvg(reserva.tokenQr);
         this.plazas.set(1);
-        this.cargarTurnos();
+        this.cargarJornada();
       },
       error: (err: unknown) => {
         this.vendiendo.set(false);
         this.errorVenta.set(extraerMensajeError(err, 'No se ha podido registrar la venta presencial.'));
-        this.cargarTurnos();
+        this.cargarJornada();
       },
     });
   }
@@ -516,63 +519,45 @@ export class TaquilleroVentasTabComponent implements OnInit, OnDestroy {
     }
   }
 
-  etiquetaFranja(franja: FranjaTurno): string {
-    return franja === 'MANANA' ? 'Turno de mañana' : 'Turno de tarde';
+  tituloFecha(fechaIso: string): string {
+    const fecha = parsearFechaLocal(fechaIso);
+    if (Number.isNaN(fecha.getTime())) {
+      return `Jornada · ${fechaIso}`;
+    }
+    return capitalizarPrimera(FORMATO_FECHA_LARGA.format(fecha));
   }
 
   formatearHora(hora: string): string {
     return hora.length >= 5 ? hora.slice(0, 5) : hora;
   }
 
-  tonoBadge(turno: TurnoResponse): UiBadgeTone {
-    if (turno.estado === 'CERRADO' || turno.plazasLibres === 0) {
+  tonoBadge(jornada: JornadaResponse): UiBadgeTone {
+    if (jornada.estado === 'CERRADO' || jornada.plazasLibres === 0) {
       return 'closed';
     }
-    const ratioLibre = turno.aforoMaximo > 0 ? turno.plazasLibres / turno.aforoMaximo : 0;
+    const ratioLibre = jornada.aforoMaximo > 0 ? jornada.plazasLibres / jornada.aforoMaximo : 0;
     return ratioLibre <= 0.2 ? 'warning' : 'open';
   }
 
-  etiquetaBadge(turno: TurnoResponse): string {
-    if (turno.estado === 'CERRADO') {
+  etiquetaBadge(jornada: JornadaResponse): string {
+    if (jornada.estado === 'CERRADO') {
       return 'Cerrado';
     }
-    if (turno.plazasLibres === 0) {
+    if (jornada.plazasLibres === 0) {
       return 'Completo';
     }
-    const ratioLibre = turno.aforoMaximo > 0 ? turno.plazasLibres / turno.aforoMaximo : 0;
+    const ratioLibre = jornada.aforoMaximo > 0 ? jornada.plazasLibres / jornada.aforoMaximo : 0;
     return ratioLibre <= 0.2 ? 'Últimas plazas' : 'Abierto';
   }
 
-  clasesTurnoCard(turno: TurnoResponse): string {
-    const base =
-      'w-full rounded-[20px] border-2 p-5 text-left shadow-[var(--shadow-card)] transition-[border-color,background-color,box-shadow] duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-65';
-    const seleccionado = this.turnoSeleccionadoId() === turno.id;
-    const estadoVisual = seleccionado
-      ? 'border-[var(--primary)] bg-[var(--primary-soft)]'
-      : 'border-transparent bg-[var(--surface)]';
-    const hover = this.esSeleccionable(turno) ? 'hover:shadow-[var(--shadow-card-hover)]' : '';
-    return `${base} ${estadoVisual} ${hover}`;
-  }
-
-  private sincronizarSeleccion(lista: TurnoResponse[]): void {
-    const actual = lista.find((turno) => turno.id === this.turnoSeleccionadoId());
-    if (actual && this.esSeleccionable(actual)) {
-      const tope = Math.max(1, Math.min(4, actual.plazasLibres));
-      if (this.plazas() > tope) {
-        this.plazas.set(tope);
-      }
+  private ajustarPlazas(actual: JornadaResponse | null): void {
+    if (!actual || actual.estado !== 'ABIERTO' || actual.plazasLibres <= 0) {
+      this.plazas.set(1);
       return;
     }
-
-    const primeroDisponible = lista.find((turno) => this.esSeleccionable(turno)) ?? null;
-    this.turnoSeleccionadoId.set(primeroDisponible ? primeroDisponible.id : null);
-    if (primeroDisponible) {
-      const tope = Math.max(1, Math.min(4, primeroDisponible.plazasLibres));
-      if (this.plazas() > tope) {
-        this.plazas.set(tope);
-      }
-    } else {
-      this.plazas.set(1);
+    const tope = Math.max(1, Math.min(4, actual.plazasLibres));
+    if (this.plazas() > tope) {
+      this.plazas.set(tope);
     }
   }
 

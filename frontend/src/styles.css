@@ -184,3 +184,17 @@
     animation-duration: 1.4s !important;
   }
 }
+
+/* Oculta el icono nativo duplicado en WebKit/Chromium y permite abrir el calendario pulsando cualquier zona del campo. */
+.ui-date-input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: transparent;
+  opacity: 0;
+  cursor: pointer;
+}

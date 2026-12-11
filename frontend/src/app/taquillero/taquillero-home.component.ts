@@ -1,4 +1,4 @@
-﻿import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Calendar, LucideAngularModule, ShieldCheck } from 'lucide-angular';
@@ -6,18 +6,18 @@ import { AuthService } from '../auth/auth.service';
 import { QrValidatorPanelComponent } from '../shared/patterns/qr-validator-panel.component';
 import { BadgeComponent, TabsComponent, UiTabItem } from '../shared/ui';
 import { TaquilleroBonosTabComponent } from './taquillero-bonos-tab.component';
-import { TaquilleroTurnosTabComponent } from './taquillero-turnos-tab.component';
+import { TaquilleroJornadasTabComponent } from './taquillero-jornadas-tab.component';
 import { TaquilleroVentasTabComponent } from './taquillero-ventas-tab.component';
 
-export type TaquilleroTabId = 'turnos' | 'taquilla' | 'qr' | 'bonos';
+export type TaquilleroTabId = 'jornadas' | 'taquilla' | 'qr' | 'bonos';
 
-const TABS_VALIDAS: ReadonlySet<TaquilleroTabId> = new Set(['turnos', 'taquilla', 'qr', 'bonos']);
+const TABS_VALIDAS: ReadonlySet<TaquilleroTabId> = new Set(['jornadas', 'taquilla', 'qr', 'bonos']);
 
 function normalizarTab(valor: string | null): TaquilleroTabId {
   if (valor && TABS_VALIDAS.has(valor as TaquilleroTabId)) {
     return valor as TaquilleroTabId;
   }
-  return 'turnos';
+  return 'jornadas';
 }
 
 function formatearFechaHoy(): string {
@@ -37,7 +37,7 @@ function formatearFechaHoy(): string {
     LucideAngularModule,
     BadgeComponent,
     TabsComponent,
-    TaquilleroTurnosTabComponent,
+    TaquilleroJornadasTabComponent,
     TaquilleroVentasTabComponent,
     QrValidatorPanelComponent,
     TaquilleroBonosTabComponent,
@@ -73,7 +73,7 @@ function formatearFechaHoy(): string {
               Panel de taquilla
             </h1>
             <p class="text-[15px] text-[var(--ink-muted)]">
-              Control operativo de turnos, venta presencial, validación de pases QR y emisión de bonos.
+              Control operativo de jornadas, venta presencial, validación de pases QR y emisión de bonos.
             </p>
           </div>
 
@@ -109,8 +109,8 @@ function formatearFechaHoy(): string {
         class="min-w-0"
       >
         @switch (tabActiva()) {
-          @case ('turnos') {
-            <app-taquillero-turnos-tab />
+          @case ('jornadas') {
+            <app-taquillero-jornadas-tab />
           }
           @case ('taquilla') {
             <app-taquillero-ventas-tab />
@@ -139,7 +139,7 @@ export class TaquilleroHomeComponent {
   readonly nombre = computed(() => this.usuario()?.nombre ?? 'taquillero');
 
   readonly tabs: UiTabItem[] = [
-    { id: 'turnos', label: 'Turnos y aforo' },
+    { id: 'jornadas', label: 'Jornadas y aforo' },
     { id: 'taquilla', label: 'Taquilla' },
     { id: 'qr', label: 'Validar QR' },
     { id: 'bonos', label: 'Bonos' },

@@ -1,13 +1,14 @@
-﻿import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
-import { formatearFechaIso } from '../turnos/turnos.models';
+import { JornadaResponse, formatearFechaIso, sumarDias } from '../jornadas/jornadas.models';
 import { TaquilleroHomeComponent } from './taquillero-home.component';
 
 const HOY = formatearFechaIso(new Date());
+const FIN_SEMANA = sumarDias(HOY, 6);
 
 describe('TaquilleroHomeComponent', () => {
   let fixture: ComponentFixture<TaquilleroHomeComponent>;
@@ -50,10 +51,10 @@ describe('TaquilleroHomeComponent', () => {
     vi.restoreAllMocks();
   });
 
-  it('deberia_renderizar_el_panel_en_turnos_por_defecto_sin_boton_logout_duplicado', () => {
+  it('deberia_renderizar_el_panel_en_jornadas_por_defecto_sin_boton_logout_duplicado', () => {
     crearComponente();
 
-    http.expectOne(`/api/turnos?fecha=${HOY}`).flush([]);
+    http.expectOne(`/api/jornadas?fechaDesde=${HOY}&fechaHasta=${FIN_SEMANA}`).flush([]);
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('Panel de taquilla');
@@ -61,7 +62,7 @@ describe('TaquilleroHomeComponent', () => {
     const tabs = fixture.nativeElement.querySelectorAll<HTMLButtonElement>('[role="tab"]');
     expect(tabs.length).toBe(4);
     expect(tabs[0].getAttribute('aria-selected')).toBe('true');
-    expect(fixture.nativeElement.querySelector('app-taquillero-turnos-tab')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('app-taquillero-jornadas-tab')).not.toBeNull();
   });
 
   it('deberia_sincronizar_la_pestana_activa_con_el_query_param_tab', () => {

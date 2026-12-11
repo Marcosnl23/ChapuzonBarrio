@@ -53,21 +53,20 @@ describe('QrValidatorPanelComponent', () => {
     fixture.detectChanges();
   }
 
-  it('deberia_mostrar_acceso_permitido_con_contexto_de_turno_y_email_vecino', () => {
+  it('deberia_mostrar_acceso_permitido_con_contexto_de_jornada_y_email_vecino', () => {
     escribirTokenYValidar('v1-token-valido.firma');
 
     const req = http.expectOne('/api/taquillero/accesos/validar');
     expect(req.request.method).toBe('POST');
     const respuesta: ValidacionQrResponse = {
       reservaId: 42,
-      turnoId: 7,
+      jornadaId: 7,
       plazas: 3,
       estado: 'VALIDADA',
       validadaEn: '2026-07-15T10:15:30Z',
       fecha: '2026-07-15',
-      franja: 'MANANA',
       horaInicio: '10:00',
-      horaFin: '14:30',
+      horaFin: '20:30',
       emailVecino: 'vecino@demo.es',
     };
     req.flush(respuesta);
@@ -80,9 +79,7 @@ describe('QrValidatorPanelComponent', () => {
     expect(tarjeta?.textContent).toContain('3');
 
     const contexto = fixture.nativeElement.querySelector<HTMLElement>('[data-testid="qr-veredicto-contexto"]');
-    expect(contexto?.textContent).toContain('Turno de ma');
-    expect(contexto?.textContent).toContain('10:00');
-    expect(contexto?.textContent).toContain('2026-07-15');
+    expect(contexto?.textContent).toContain('Jornada · 2026-07-15 · 10:00–20:30');
 
     const email = fixture.nativeElement.querySelector<HTMLElement>('[data-testid="qr-veredicto-email"]');
     expect(email?.textContent).toContain('vecino@demo.es');
@@ -97,7 +94,7 @@ describe('QrValidatorPanelComponent', () => {
 
     const respuesta: ValidacionQrResponse = {
       reservaId: 42,
-      turnoId: 7,
+      jornadaId: 7,
       plazas: 3,
       estado: 'VALIDADA',
       validadaEn: '2026-07-15T10:15:30Z',
@@ -111,7 +108,7 @@ describe('QrValidatorPanelComponent', () => {
     expect(tarjeta).not.toBeNull();
     expect(tarjeta?.textContent).toContain('Acceso permitido');
     expect(tarjeta?.textContent).toContain('#42');
-    expect(tarjeta?.textContent).toContain('Turno #7');
+    expect(tarjeta?.textContent).toContain('Jornada #7');
     expect(tarjeta?.textContent).toContain('3');
     expect(tarjeta?.textContent).toContain('plazas');
   });
@@ -205,7 +202,7 @@ describe('QrValidatorPanelComponent', () => {
     escribirTokenYValidar('v1-token-ok.firma');
     http.expectOne('/api/taquillero/accesos/validar').flush({
       reservaId: 10,
-      turnoId: 3,
+      jornadaId: 3,
       plazas: 1,
       estado: 'VALIDADA',
       validadaEn: '2026-07-15T11:00:00Z',

@@ -55,7 +55,7 @@ describe('AppComponent y enrutado principal', () => {
   }
 
   it('deberia_ocultar_navbar_y_footer_en_login', async () => {
-    await router.navigateByUrl('/login?returnUrl=%2Fvecino%2Fturnos%2F3');
+    await router.navigateByUrl('/login?returnUrl=%2Fvecino%2Fjornadas%2F3');
     fixture.detectChanges();
 
     const root = fixture.nativeElement as HTMLElement;
@@ -76,19 +76,19 @@ describe('AppComponent y enrutado principal', () => {
     expect(root.querySelector('main')?.classList.contains('min-h-screen')).toBe(true);
   });
 
-  it('deberia_mostrar_navbar_y_footer_con_credito_unsplash_en_turnos', async () => {
-    await router.navigateByUrl('/turnos');
+  it('deberia_mostrar_navbar_y_footer_con_credito_unsplash_en_jornadas', async () => {
+    await router.navigateByUrl('/jornadas');
     fixture.detectChanges();
 
-    const peticionTurnos = http.expectOne((req) => req.url === '/api/turnos');
-    peticionTurnos.flush([]);
+    const peticionJornadas = http.expectOne((req) => req.url === '/api/jornadas');
+    peticionJornadas.flush([]);
     fixture.detectChanges();
 
     const root = fixture.nativeElement as HTMLElement;
     const footer = root.querySelector('footer');
     const main = root.querySelector('main');
 
-    expect(router.url).toBe('/turnos');
+    expect(router.url).toBe('/jornadas');
     expect(root.querySelector('app-navbar')).not.toBeNull();
     expect(main?.classList.contains('max-w-[1200px]')).toBe(true);
     expect(footer?.textContent?.trim()).toBe(
@@ -96,16 +96,16 @@ describe('AppComponent y enrutado principal', () => {
     );
   });
 
-  it('deberia_redirigir_la_raiz_y_rutas_desconocidas_a_turnos_sin_sesion', async () => {
+  it('deberia_redirigir_la_raiz_y_rutas_desconocidas_a_jornadas_sin_sesion', async () => {
     await router.navigateByUrl('/');
     fixture.detectChanges();
-    http.match((req) => req.url === '/api/turnos').forEach((req) => req.flush([]));
-    expect(router.url).toBe('/turnos');
+    http.match((req) => req.url === '/api/jornadas').forEach((req) => req.flush([]));
+    expect(router.url).toBe('/jornadas');
 
     await router.navigateByUrl('/ruta-inexistente');
     fixture.detectChanges();
-    http.match((req) => req.url === '/api/turnos').forEach((req) => req.flush([]));
-    expect(router.url).toBe('/turnos');
+    http.match((req) => req.url === '/api/jornadas').forEach((req) => req.flush([]));
+    expect(router.url).toBe('/jornadas');
   });
 
   it('deberia_redirigir_la_raiz_al_panel_del_rol_cuando_hay_sesion_activa', async () => {
@@ -127,7 +127,7 @@ describe('AppComponent y enrutado principal', () => {
     await router.navigateByUrl('/vecino');
     expect(router.url).toBe('/login');
 
-    await router.navigateByUrl('/vecino/turnos/7?fecha=2026-07-15');
+    await router.navigateByUrl('/vecino/jornadas/7?fecha=2026-07-15');
     expect(router.url).toBe('/login');
 
     await router.navigateByUrl('/taquillero');
@@ -137,9 +137,9 @@ describe('AppComponent y enrutado principal', () => {
     await router.navigateByUrl('/taquillero');
     expect(router.url).toBe('/login');
 
-    await router.navigateByUrl('/vecino/turnos/7?fecha=2026-07-15');
+    await router.navigateByUrl('/vecino/jornadas/7?fecha=2026-07-15');
     fixture.detectChanges();
-    expect(router.url).toBe('/vecino/turnos/7?fecha=2026-07-15');
+    expect(router.url).toBe('/vecino/jornadas/7?fecha=2026-07-15');
     expect(fixture.nativeElement.querySelector('app-navbar')).not.toBeNull();
   });
 });

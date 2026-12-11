@@ -16,7 +16,7 @@ let nextFieldId = 0;
       </label>
 
       <div class="relative flex items-center">
-        <span class="pointer-events-none absolute left-3.5 flex items-center text-[var(--ink-muted)]">
+        <span class="pointer-events-none absolute left-3.5 z-10 flex items-center text-[var(--ink-muted)]">
           <ng-content select="[uiFieldIcon]" />
         </span>
         <div class="w-full">
