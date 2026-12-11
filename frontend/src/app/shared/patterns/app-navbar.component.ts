@@ -18,7 +18,7 @@ import { BadgeComponent, ButtonDirective } from '../ui';
   standalone: true,
   imports: [RouterLink, RouterLinkActive, LucideAngularModule, BadgeComponent, ButtonDirective],
   template: `
-    <header class="sticky top-0 z-30 h-[68px] w-full bg-[var(--surface)] shadow-[var(--shadow-nav)]">
+    <header class="sticky top-0 z-30 h-[68px] w-full overflow-x-clip bg-[var(--surface)] shadow-[var(--shadow-nav)]">
       <nav
         class="container-page flex h-full items-center justify-between gap-2 sm:gap-3"
         aria-label="Navegación principal"
@@ -37,7 +37,7 @@ import { BadgeComponent, ButtonDirective } from '../ui';
               aria-hidden="true"
             />
           </span>
-          <span class="truncate text-[0.9375rem] font-extrabold tracking-[-0.02em] sm:text-[1.0625rem]">
+          <span class="hidden truncate text-[0.9375rem] font-extrabold tracking-[-0.02em] sm:inline sm:text-[1.0625rem]">
             ChapuzónBarrio
           </span>
         </a>

@@ -13,7 +13,7 @@ export interface UiTabItem {
   template: `
     <div
       role="tablist"
-      class="flex items-end gap-1 overflow-x-auto border-b border-[var(--border)]"
+      class="no-scrollbar flex items-end gap-2 overflow-x-auto border-b border-[var(--border)] sm:gap-3"
       (keydown)="onKeydown($event)"
     >
       @for (item of items(); track item.id) {

@@ -14,7 +14,7 @@ function esRutaAuth(url: string): boolean {
   standalone: true,
   imports: [RouterOutlet, AppNavbarComponent],
   template: `
-    <div [class]="esVistaAuth() ? '' : 'flex min-h-screen flex-col bg-[var(--background)]'">
+    <div [class]="esVistaAuth() ? '' : 'flex min-h-screen flex-col overflow-x-clip bg-[var(--background)]'">
       @if (!esVistaAuth()) {
         <app-navbar />
       }
