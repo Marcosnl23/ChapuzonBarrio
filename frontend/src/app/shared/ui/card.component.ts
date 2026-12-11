@@ -19,7 +19,7 @@ const RADIUS_CLASSES: Record<UiCardRadius, string> = {
 @Component({
   selector: 'ui-card',
   standalone: true,
-  host: { class: 'block' },
+  host: { class: 'block min-w-0' },
   template: `
     <div
       [class]="classes()"

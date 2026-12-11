@@ -9,6 +9,7 @@ export interface UiTabItem {
 @Component({
   selector: 'ui-tabs',
   standalone: true,
+  host: { class: 'block min-w-0 max-w-full' },
   template: `
     <div
       role="tablist"

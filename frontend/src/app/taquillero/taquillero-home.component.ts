@@ -45,7 +45,7 @@ function formatearFechaHoy(): string {
   template: `
     <div class="container-page grid gap-6 py-6 sm:py-8">
       <header
-        class="grid gap-5 rounded-[20px] border border-transparent bg-[var(--surface)] p-5 shadow-[var(--shadow-card)] sm:p-6"
+        class="grid min-w-0 gap-5 rounded-[20px] border border-transparent bg-[var(--surface)] p-5 shadow-[var(--shadow-card)] sm:p-6"
         aria-labelledby="taquillero-titulo"
       >
         <div class="flex flex-wrap items-start justify-between gap-4">

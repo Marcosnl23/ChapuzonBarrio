@@ -77,7 +77,7 @@ function capitalizarPrimera(texto: string): string {
     SkeletonComponent,
   ],
   template: `
-    <section class="grid gap-6" aria-labelledby="taquillero-jornadas-titulo">
+    <section class="grid min-w-0 gap-6" aria-labelledby="taquillero-jornadas-titulo">
       <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2
@@ -120,7 +120,7 @@ function capitalizarPrimera(texto: string): string {
       <ui-card padding="md" radius="xl">
         <div class="flex flex-wrap items-end justify-between gap-4">
           <div class="flex flex-wrap items-end gap-3">
-            <div class="w-48">
+            <div class="w-full sm:w-48">
               <ui-field label="Fecha de inicio (7 días)" forId="taquillero-jornadas-fecha">
                 <lucide-icon
                   uiFieldIcon
