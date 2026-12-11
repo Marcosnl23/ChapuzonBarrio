@@ -5,6 +5,8 @@ import { Router, RouterLink } from '@angular/router';
 import {
   ArrowRight,
   Clock,
+  Eye,
+  EyeOff,
   Lock,
   LucideAngularModule,
   Mail,
@@ -46,7 +48,7 @@ import { AuthService } from './auth.service';
         aria-labelledby="register-titulo"
         class="relative z-10 grid w-full max-w-[960px] grid-cols-1 gap-3 rounded-[28px] border border-transparent bg-[var(--surface)] p-3 shadow-[var(--shadow-modal)] min-[900px]:grid-cols-2"
       >
-        <div class="relative flex min-h-[140px] flex-col justify-between overflow-hidden rounded-[16px] bg-gradient-to-br from-[#0B5D73] to-[#08485A] p-5 text-white img-outline min-[900px]:min-h-[540px] min-[900px]:p-8">
+        <div class="relative flex min-h-[100px] flex-col justify-between overflow-hidden rounded-[16px] bg-gradient-to-br from-[#0B5D73] to-[#08485A] p-4 text-white img-outline min-[900px]:min-h-[540px] min-[900px]:p-8">
           @if (!fotoHeroOculta()) {
             <img
               src="/images/pool-auth-hero.jpg"
@@ -202,19 +204,37 @@ import { AuthService } from './auth.service';
                 [absoluteStrokeWidth]="true"
                 aria-hidden="true"
               />
-              <input
-                uiInput
-                shape="pill"
-                id="register-password"
-                type="password"
-                formControlName="password"
-                autocomplete="new-password"
-                placeholder="••••••••"
-                required
-                class="!pl-11"
-                [attr.aria-invalid]="campoInvalido('password')"
-                [attr.aria-describedby]="campoPassword.describedBy()"
-              />
+              <div class="relative w-full">
+                <input
+                  uiInput
+                  shape="pill"
+                  id="register-password"
+                  [type]="mostrarPassword() ? 'text' : 'password'"
+                  formControlName="password"
+                  autocomplete="new-password"
+                  placeholder="••••••••"
+                  required
+                  class="!pl-11 !pr-12"
+                  [attr.aria-invalid]="campoInvalido('password')"
+                  [attr.aria-describedby]="campoPassword.describedBy()"
+                />
+                <button
+                  type="button"
+                  data-testid="toggle-password-register"
+                  [attr.aria-label]="mostrarPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+                  [attr.aria-pressed]="mostrarPassword()"
+                  class="absolute right-1 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-[var(--ink-muted)] transition-colors duration-150 hover:text-[var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+                  (click)="mostrarPassword.set(!mostrarPassword())"
+                >
+                  <lucide-icon
+                    [img]="mostrarPassword() ? iconoEyeOff : iconoEye"
+                    [size]="18"
+                    [strokeWidth]="1.75"
+                    [absoluteStrokeWidth]="true"
+                    aria-hidden="true"
+                  />
+                </button>
+              </div>
             </ui-field>
 
             <button
@@ -269,9 +289,12 @@ export class RegisterComponent {
   readonly iconoUser = User;
   readonly iconoMail = Mail;
   readonly iconoLock = Lock;
+  readonly iconoEye = Eye;
+  readonly iconoEyeOff = EyeOff;
   readonly iconoArrowRight = ArrowRight;
 
   readonly enviando = signal(false);
+  readonly mostrarPassword = signal(false);
   readonly mensajeError = signal<string | null>(null);
   readonly fondoOculto = signal(false);
   readonly fotoHeroOculta = signal(false);

@@ -60,7 +60,7 @@ describe('JornadaCardComponent', () => {
     expect(badge.textContent?.trim()).toBe('Abierto');
     expect(fixture.nativeElement.textContent).toContain('15 de julio');
     expect(fixture.nativeElement.textContent).toContain('10:00 – 20:30');
-    expect(fixture.nativeElement.textContent).toContain('40 / 100 ocupadas');
+    expect(fixture.nativeElement.textContent).toContain('60 plazas libres');
     expect(boton.disabled).toBe(false);
     expect(boton.textContent?.trim()).toBe('Reservar');
 

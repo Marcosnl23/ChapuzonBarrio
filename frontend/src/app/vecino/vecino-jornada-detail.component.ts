@@ -77,7 +77,7 @@ function leerJornadaDesdeState(jornadaId: number): JornadaResponse | null {
     LucideAngularModule,
   ],
   template: `
-    <div class="container-page py-6 sm:py-8">
+    <div>
       @if (cargandoJornada()) {
         <div class="grid gap-6" aria-label="Cargando detalle de la jornada">
           <div class="flex items-center justify-between gap-4">
@@ -107,7 +107,7 @@ function leerJornadaDesdeState(jornadaId: number): JornadaResponse | null {
           <app-jornada-detail-header [jornada]="jornadaActual" (volver)="volverAJornadas()" />
 
           <div class="grid items-start gap-6 lg:grid-cols-[1.15fr_0.85fr]">
-            <div class="grid gap-5">
+            <div class="order-2 grid gap-5 lg:order-1">
               <ui-card padding="lg" radius="xl">
                 <div class="grid gap-4">
                   <div class="flex items-center gap-2.5">
@@ -192,15 +192,15 @@ function leerJornadaDesdeState(jornadaId: number): JornadaResponse | null {
               </ui-card>
             </div>
 
-            <div class="lg:sticky lg:top-6">
+            <div class="order-1 lg:order-2 lg:sticky lg:top-6">
               <ui-card padding="lg" radius="xl">
                 <form class="grid gap-5" (submit)="onSubmit($event)">
                   <div class="grid gap-1">
                     <h2 class="text-[1.25rem] font-bold tracking-[-0.02em] text-[var(--ink)]">
-                      Reservar en esta jornada
+                      Reservar entradas
                     </h2>
                     <p class="text-[14px] text-[var(--ink-muted)]">
-                      Elige el número de plazas y cómo quieres canjear tu entrada.
+                      Elige cuántas personas vais y cómo quieres pagar.
                     </p>
                   </div>
 
@@ -266,7 +266,6 @@ function leerJornadaDesdeState(jornadaId: number): JornadaResponse | null {
                             @if (bonoRecomendado(); as recomendado) {
                               <div class="flex flex-wrap items-center gap-2">
                                 <ui-badge tone="info" data-testid="badge-bono-recomendado">Recomendado · caduca antes</ui-badge>
-                                <span class="text-[12px] text-[var(--ink-muted)]">FEFO: #{{ recomendado.id }}</span>
                               </div>
                             }
                             <select
@@ -330,10 +329,10 @@ function leerJornadaDesdeState(jornadaId: number): JornadaResponse | null {
                       <div class="grid gap-0.5">
                         <span class="inline-flex items-center gap-1.5 text-[14px] font-semibold text-[var(--ink)]">
                           <lucide-icon [img]="creditCardIcon" [size]="15" [strokeWidth]="2" [absoluteStrokeWidth]="true" aria-hidden="true" />
-                          <span>Pago en taquilla (simulado)</span>
+                          <span>Pagar al llegar en taquilla</span>
                         </span>
                         <span class="text-[13px] text-[var(--ink-muted)]">
-                          Reserva plaza ahora y abona la entrada al llegar a la piscina. Sin cobro online.
+                          Reserva tu plaza ahora y págala en la entrada de la piscina.
                         </span>
                       </div>
                     </label>
@@ -509,7 +508,7 @@ export class VecinoJornadaDetailComponent implements OnInit {
 
   describirBono(bono: BonoResponse): string {
     const etiquetaTipo = this.etiquetaTipoBono(bono.tipo);
-    return `#${bono.id} · ${etiquetaTipo} · ${bono.usosRestantes}/${bono.usosTotales} usos · caduca ${formatearFechaLocal(bono.fechaCaducidad)}`;
+    return `${etiquetaTipo} · Te quedan ${bono.usosRestantes}/${bono.usosTotales} usos · Caduca ${formatearFechaLocal(bono.fechaCaducidad)}`;
   }
 
   claseModalidad(opcion: ModalidadSeleccionada): string {

@@ -2,6 +2,8 @@ import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
+import { AuthService } from './auth/auth.service';
+import { AppBottomNavComponent } from './shared/patterns/app-bottom-nav.component';
 import { AppNavbarComponent } from './shared/patterns/app-navbar.component';
 
 function esRutaAuth(url: string): boolean {
@@ -12,7 +14,7 @@ function esRutaAuth(url: string): boolean {
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, AppNavbarComponent],
+  imports: [RouterOutlet, AppNavbarComponent, AppBottomNavComponent],
   template: `
     <div [class]="esVistaAuth() ? '' : 'flex min-h-screen flex-col overflow-x-clip bg-[var(--background)]'">
       @if (!esVistaAuth()) {
@@ -23,24 +25,33 @@ function esRutaAuth(url: string): boolean {
         [class]="
           esVistaAuth()
             ? 'min-h-screen'
-            : 'mx-auto w-full max-w-[1200px] flex-1 px-4 py-6 sm:px-6 lg:px-8'
+            : 'mx-auto w-full max-w-[1200px] flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:px-8' +
+              (mostrarBottomNav() ? ' pb-24 md:pb-6' : '')
         "
       >
         <router-outlet />
       </main>
 
       @if (!esVistaAuth()) {
-        <footer class="border-t border-[var(--border)] bg-[var(--surface)] px-4 py-4 text-center text-[13px] text-[var(--ink-muted)]">
+        <footer
+          [class]="
+            'border-t border-[var(--border)] bg-[var(--surface)] px-4 py-4 text-center text-[13px] text-[var(--ink-muted)]' +
+            (mostrarBottomNav() ? ' mb-[60px] md:mb-0' : '')
+          "
+        >
           <p class="m-0">
             ChapuzónBarrio · Servicio municipal del barrio · Fotografías: Unsplash (licencia abierta)
           </p>
         </footer>
+
+        <app-bottom-nav />
       }
     </div>
   `,
 })
 export class AppComponent {
   private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
 
   private readonly urlActual = toSignal(
     this.router.events.pipe(
@@ -51,4 +62,8 @@ export class AppComponent {
   );
 
   readonly esVistaAuth = computed(() => esRutaAuth(this.urlActual()));
+  readonly mostrarBottomNav = computed(() => {
+    const rol = this.auth.usuario()?.rol;
+    return rol === 'VECINO' || rol === 'TAQUILLERO';
+  });
 }

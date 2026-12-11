@@ -37,21 +37,21 @@ import { BadgeComponent, ButtonDirective } from '../ui';
               aria-hidden="true"
             />
           </span>
-          <span class="hidden truncate text-[0.9375rem] font-extrabold tracking-[-0.02em] sm:inline sm:text-[1.0625rem]">
+          <span class="truncate text-[0.9375rem] font-extrabold tracking-[-0.02em] sm:text-[1.0625rem]">
             ChapuzónBarrio
           </span>
         </a>
 
         <div class="flex min-w-0 items-center gap-1.5 sm:gap-2">
           @if (rol() === 'VECINO') {
-            <div class="flex items-center gap-1" role="group" aria-label="Accesos de vecino">
+            <div class="hidden items-center gap-1 md:flex" role="group" aria-label="Accesos de vecino">
               <a
                 [routerLink]="['/vecino']"
                 [queryParams]="{ tab: 'jornadas' }"
                 routerLinkActive="bg-[var(--primary-soft)] text-[var(--primary)]"
                 [routerLinkActiveOptions]="opcionesLinkActivo"
-                aria-label="Jornadas"
-                class="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-2.5 text-[13px] font-semibold text-[var(--ink-muted)] transition-colors duration-150 hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)] md:px-3.5"
+                aria-label="Reservar"
+                class="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold text-[var(--ink-muted)] transition-colors duration-150 hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)]"
               >
                 <lucide-icon
                   [img]="iconoCalendar"
@@ -60,7 +60,7 @@ import { BadgeComponent, ButtonDirective } from '../ui';
                   [absoluteStrokeWidth]="true"
                   aria-hidden="true"
                 />
-                <span class="hidden md:inline">Jornadas</span>
+                <span>Reservar</span>
               </a>
 
               <a
@@ -68,8 +68,8 @@ import { BadgeComponent, ButtonDirective } from '../ui';
                 [queryParams]="{ tab: 'reservas' }"
                 routerLinkActive="bg-[var(--primary-soft)] text-[var(--primary)]"
                 [routerLinkActiveOptions]="opcionesLinkActivo"
-                aria-label="Reservas"
-                class="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-2.5 text-[13px] font-semibold text-[var(--ink-muted)] transition-colors duration-150 hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)] md:px-3.5"
+                aria-label="Mis entradas"
+                class="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold text-[var(--ink-muted)] transition-colors duration-150 hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)]"
               >
                 <lucide-icon
                   [img]="iconoTicket"
@@ -78,7 +78,7 @@ import { BadgeComponent, ButtonDirective } from '../ui';
                   [absoluteStrokeWidth]="true"
                   aria-hidden="true"
                 />
-                <span class="hidden md:inline">Reservas</span>
+                <span>Mis entradas</span>
               </a>
 
               <a
@@ -87,7 +87,7 @@ import { BadgeComponent, ButtonDirective } from '../ui';
                 routerLinkActive="bg-[var(--primary-soft)] text-[var(--primary)]"
                 [routerLinkActiveOptions]="opcionesLinkActivo"
                 aria-label="Bonos"
-                class="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-2.5 text-[13px] font-semibold text-[var(--ink-muted)] transition-colors duration-150 hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)] md:px-3.5"
+                class="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold text-[var(--ink-muted)] transition-colors duration-150 hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)]"
               >
                 <lucide-icon
                   [img]="iconoCreditCard"
@@ -96,7 +96,7 @@ import { BadgeComponent, ButtonDirective } from '../ui';
                   [absoluteStrokeWidth]="true"
                   aria-hidden="true"
                 />
-                <span class="hidden md:inline">Bonos</span>
+                <span>Bonos</span>
               </a>
             </div>
 
@@ -132,10 +132,11 @@ import { BadgeComponent, ButtonDirective } from '../ui';
                 [absoluteStrokeWidth]="true"
                 aria-hidden="true"
               />
+              <span class="text-[13px] font-semibold lg:hidden">Salir</span>
               <span class="hidden lg:inline">Cerrar sesión</span>
             </button>
           } @else if (rol() === 'TAQUILLERO') {
-            <div class="flex items-center gap-1" role="group" aria-label="Accesos de taquilla">
+            <div class="hidden items-center gap-1 md:flex" role="group" aria-label="Accesos de taquilla">
               <a
                 [routerLink]="['/taquillero']"
                 [queryParams]="{ tab: 'jornadas' }"
@@ -233,6 +234,7 @@ import { BadgeComponent, ButtonDirective } from '../ui';
                 [absoluteStrokeWidth]="true"
                 aria-hidden="true"
               />
+              <span class="text-[13px] font-semibold xl:hidden">Salir</span>
               <span class="hidden xl:inline">Cerrar sesión</span>
             </button>
           } @else if (estaAutenticado()) {

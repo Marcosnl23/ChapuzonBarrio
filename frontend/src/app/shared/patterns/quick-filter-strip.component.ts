@@ -71,7 +71,7 @@ function parsearFechaLocal(fechaIso: string): Date {
           aria-label="Filtrar por disponibilidad"
         >
           <span
-            class="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--surface-subtle)] px-3.5 tabular-nums text-[13px] font-semibold text-[var(--ink-muted)]"
+            class="hidden min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--surface-subtle)] px-3.5 tabular-nums text-[13px] font-semibold text-[var(--ink-muted)] sm:inline-flex"
             data-testid="filtro-rango"
           >
             <lucide-icon
