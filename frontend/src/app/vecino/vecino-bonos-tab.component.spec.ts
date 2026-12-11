@@ -81,7 +81,7 @@ describe('VecinoBonosTabComponent', () => {
     expect(texto).toContain('Activo');
     expect(texto).toContain('Agotado');
     expect(texto).toContain('Caducado');
-    expect(texto).toContain('Compra simulada · validez 90 días · sin cobro real');
+    expect(texto).toContain('Validez de 90 días · Compra simulada sin cobro real');
     expect(emitidos).toEqual([BONOS_INICIALES]);
   });
 

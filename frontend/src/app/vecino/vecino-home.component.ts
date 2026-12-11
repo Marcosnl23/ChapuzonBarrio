@@ -1,7 +1,7 @@
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Calendar, LucideAngularModule, RefreshCw } from 'lucide-angular';
+import { Calendar, LucideAngularModule, QrCode, RefreshCw } from 'lucide-angular';
 import { AuthService } from '../auth/auth.service';
 import { BonoResponse } from '../bonos/bonos.models';
 import { BonosService } from '../bonos/bonos.service';
@@ -11,11 +11,13 @@ import { ReservaResponse } from '../reservas/reservas.models';
 import { ReservasService } from '../reservas/reservas.service';
 import { extraerMensajeError } from '../shared/api-error.util';
 import { JornadaCardComponent } from '../shared/patterns/jornada-card.component';
+import { QrPassCardComponent } from '../shared/patterns/qr-pass-card.component';
 import { QuickFilterStripComponent } from '../shared/patterns/quick-filter-strip.component';
 import {
   AlertComponent,
   ButtonDirective,
   CardComponent,
+  DialogComponent,
   SkeletonComponent,
   TabsComponent,
   UiTabItem,
@@ -49,30 +51,69 @@ function normalizarTab(valor: string | null): VecinoTabId {
     AlertComponent,
     ButtonDirective,
     CardComponent,
+    DialogComponent,
     SkeletonComponent,
     TabsComponent,
     QuickFilterStripComponent,
     JornadaCardComponent,
+    QrPassCardComponent,
     VecinoReservasTabComponent,
     VecinoBonosTabComponent,
     LucideAngularModule,
   ],
   template: `
-    <div class="container-page grid gap-6 py-6 sm:py-8">
-      <header class="flex flex-col gap-2">
-        <p class="text-[13px] font-semibold text-[var(--primary)]">Portal vecino</p>
-        <h1 class="mt-1 text-[1.5rem] font-bold leading-tight tracking-[-0.025em] text-[var(--ink)] sm:text-[1.75rem]">
+    <div class="grid gap-5 sm:gap-6">
+      <header class="flex flex-col gap-1">
+        <p class="hidden text-[13px] font-semibold text-[var(--primary)] sm:block">Portal vecino</p>
+        <h1 class="text-[1.375rem] font-bold leading-tight tracking-[-0.025em] text-[var(--ink)] sm:text-[1.75rem]">
           Hola, {{ nombre() }}
         </h1>
-        <p class="mt-1 text-[15px] text-[var(--ink-muted)]">
-          Reserva tu jornada con aforo real, lleva tus pases QR en el móvil y controla tus bonos de baños.
+        <p class="hidden text-[15px] text-[var(--ink-muted)] sm:block">
+          Reserva tu día de piscina, lleva tus entradas QR en el móvil y controla tus bonos de baños.
         </p>
       </header>
 
-      <ui-tabs [items]="tabs()" [activeId]="tabActiva()" (tabChange)="cambiarTab($event)" />
+      <ui-tabs
+        class="hidden md:block"
+        [items]="tabs()"
+        [activeId]="tabActiva()"
+        (tabChange)="cambiarTab($event)"
+      />
 
       @if (tabActiva() === 'jornadas') {
-        <section class="grid gap-5" aria-labelledby="vecino-jornadas-titulo">
+        <section class="grid gap-4 sm:gap-5" aria-labelledby="vecino-jornadas-titulo">
+          @if (proximaReservaActiva(); as proxima) {
+            <ui-card padding="md" radius="xl" data-testid="acceso-rapido-qr">
+              <div class="flex items-center justify-between gap-3">
+                <div class="flex min-w-0 items-center gap-3">
+                  <span
+                    class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--primary-soft)] text-[var(--primary)]"
+                    aria-hidden="true"
+                  >
+                    <lucide-icon [img]="qrIcon" [size]="20" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
+                  </span>
+                  <div class="min-w-0">
+                    <p class="text-[12px] font-semibold text-[var(--primary)]">Tu próxima entrada</p>
+                    <p class="truncate text-[15px] font-bold text-[var(--ink)]">
+                      {{ proxima.fecha ?? 'Entrada activa' }} · {{ proxima.plazas }} {{ proxima.plazas === 1 ? 'plaza' : 'plazas' }}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  uiButton
+                  variant="primary"
+                  size="md"
+                  class="shrink-0"
+                  data-testid="btn-acceso-rapido-qr"
+                  (click)="abrirQrRapido(proxima)"
+                >
+                  Enseñar QR
+                </button>
+              </div>
+            </ui-card>
+          }
+
           <app-quick-filter-strip
             [fechaBase]="fechaBase()"
             [soloConPlazas]="soloConPlazas()"
@@ -85,7 +126,7 @@ function normalizarTab(valor: string | null): VecinoTabId {
               id="vecino-jornadas-titulo"
               class="text-[1.125rem] font-bold tracking-[-0.015em] tabular-nums text-[var(--ink)]"
             >
-              Jornadas disponibles · {{ rangoTitulo() }}
+              Días disponibles · {{ rangoTitulo() }}
             </h2>
           </div>
 
@@ -177,6 +218,17 @@ function normalizarTab(valor: string | null): VecinoTabId {
         <app-vecino-bonos-tab (bonosActualizados)="onBonosActualizados($event)" />
       }
     </div>
+
+    <ui-dialog
+      [open]="reservaQrRapido() !== null"
+      title="Tu entrada QR"
+      description="Enseña este código en la entrada de la piscina."
+      (closed)="cerrarQrRapido()"
+    >
+      @if (reservaQrRapido(); as activa) {
+        <app-qr-pass-card [reserva]="activa" />
+      }
+    </ui-dialog>
   `,
 })
 export class VecinoHomeComponent implements OnInit {
@@ -202,15 +254,18 @@ export class VecinoHomeComponent implements OnInit {
 
   readonly reservasActivasBadge = signal<number | undefined>(undefined);
   readonly usosBonosBadge = signal<number | undefined>(undefined);
+  readonly proximaReservaActiva = signal<ReservaResponse | null>(null);
+  readonly reservaQrRapido = signal<ReservaResponse | null>(null);
 
   private jornadasCargadasParaBase: string | null = null;
 
   readonly calendarIcon = Calendar;
+  readonly qrIcon = QrCode;
   readonly refreshIcon = RefreshCw;
 
   readonly tabs = computed<UiTabItem[]>(() => [
-    { id: 'jornadas', label: 'Jornadas' },
-    { id: 'reservas', label: 'Mis reservas', badge: this.reservasActivasBadge() },
+    { id: 'jornadas', label: 'Días disponibles' },
+    { id: 'reservas', label: 'Mis entradas', badge: this.reservasActivasBadge() },
     { id: 'bonos', label: 'Mis bonos', badge: this.usosBonosBadge() },
   ]);
 
@@ -314,7 +369,17 @@ export class VecinoHomeComponent implements OnInit {
   }
 
   onReservasActualizadas(lista: ReservaResponse[]): void {
-    this.reservasActivasBadge.set(lista.filter((item) => item.estado === 'ACTIVA').length);
+    const activas = lista.filter((item) => item.estado === 'ACTIVA');
+    this.reservasActivasBadge.set(activas.length);
+    this.proximaReservaActiva.set(activas[0] ?? null);
+  }
+
+  abrirQrRapido(reserva: ReservaResponse): void {
+    this.reservaQrRapido.set(reserva);
+  }
+
+  cerrarQrRapido(): void {
+    this.reservaQrRapido.set(null);
   }
 
   onBonosActualizados(lista: BonoResponse[]): void {

@@ -148,7 +148,7 @@ describe('VecinoHomeComponent', () => {
     expect(tarjetas[1].textContent).toContain('Últimas plazas');
 
     const tabs = root().querySelectorAll<HTMLButtonElement>('[role="tab"]');
-    expect(tabs[1].textContent).toContain('Mis reservas');
+    expect(tabs[1].textContent).toContain('Mis entradas');
     expect(tabs[1].textContent).toContain('1');
     expect(tabs[2].textContent).toContain('Mis bonos');
     expect(tabs[2].textContent).toContain('8');

@@ -35,9 +35,16 @@ function parsearFechaLocal(fechaIso: string): Date {
     CardComponent,
   ],
   template: `
-    <ui-card [interactive]="true" padding="sm" radius="xl" class="group h-full">
+    <ui-card
+      [interactive]="puedeSeleccionar()"
+      padding="sm"
+      radius="xl"
+      class="group h-full"
+      [class.cursor-pointer]="puedeSeleccionar()"
+      (click)="onSeleccionar()"
+    >
       <article class="flex h-full flex-col">
-        <div class="relative aspect-[16/10] w-full overflow-hidden rounded-[12px] bg-gradient-to-br from-[#0B5D73] to-[#1D8AA4] img-outline">
+        <div class="relative h-32 w-full overflow-hidden rounded-[12px] bg-gradient-to-br from-[#0B5D73] to-[#1D8AA4] img-outline sm:h-auto sm:aspect-[16/10]">
           @if (!fotoOculta()) {
             <img
               [src]="foto().src"
@@ -75,19 +82,6 @@ function parsearFechaLocal(fechaIso: string): Date {
               />
               <span class="tabular-nums">{{ horario() }}</span>
             </li>
-            <li class="flex items-center gap-2">
-              <lucide-icon
-                [img]="iconoUsers"
-                [size]="16"
-                [strokeWidth]="1.5"
-                [absoluteStrokeWidth]="true"
-                aria-hidden="true"
-                class="shrink-0 text-[var(--ink-muted)]"
-              />
-              <span class="tabular-nums">
-                {{ jornada().plazasOcupadas }} / {{ jornada().aforoMaximo }} ocupadas
-              </span>
-            </li>
           </ul>
 
           <ui-aforo-bar
@@ -117,7 +111,7 @@ function parsearFechaLocal(fechaIso: string): Date {
               size="md"
               data-jornada-cta
               [disabled]="!puedeSeleccionar()"
-              (click)="onSeleccionar()"
+              (click)="$event.stopPropagation(); onSeleccionar()"
             >
               {{ etiquetaBoton() }}
             </button>

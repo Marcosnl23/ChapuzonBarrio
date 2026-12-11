@@ -96,87 +96,6 @@ function ordenarBonos(lista: BonoResponse[]): BonoResponse[] {
       }
 
       <div class="grid gap-3">
-        <div>
-          <h3 class="text-[17px] font-bold tracking-[-0.015em] text-[var(--ink)]">
-            Adquirir nuevo bono
-          </h3>
-          <p class="mt-0.5 text-[14px] text-[var(--ink-muted)]">
-            Compra simulada · validez 90 días · sin cobro real
-          </p>
-        </div>
-
-        <div class="grid gap-4 sm:grid-cols-2">
-          <ui-card [interactive]="true" padding="lg" radius="xl">
-            <div class="flex h-full flex-col justify-between gap-4">
-              <div class="grid gap-2">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-[1.0625rem] font-bold tracking-[-0.015em] text-[var(--ink)]">
-                    Bono 10 baños
-                  </span>
-                  <ui-badge tone="info">10 usos</ui-badge>
-                </div>
-                <p class="text-[15px] text-[var(--ink-muted)]">
-                  Pensado para visitas semanales. Puedes compartir usos con hasta 3 acompañantes en la misma reserva.
-                </p>
-                <p class="text-[13px] font-medium text-[var(--ink-muted)]">
-                  Compra simulada · validez 90 días · sin cobro real
-                </p>
-              </div>
-
-              <button
-                type="button"
-                uiButton
-                variant="primary"
-                size="md"
-                class="w-full"
-                [loading]="comprandoTipo() === 'DIEZ_BANOS'"
-                [disabled]="comprandoTipo() !== null"
-                data-testid="btn-comprar-10"
-                (click)="comprar('DIEZ_BANOS')"
-              >
-                <lucide-icon [img]="ticketIcon" [size]="16" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
-                <span>Adquirir bono de 10 baños</span>
-              </button>
-            </div>
-          </ui-card>
-
-          <ui-card [interactive]="true" padding="lg" radius="xl">
-            <div class="flex h-full flex-col justify-between gap-4">
-              <div class="grid gap-2">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-[1.0625rem] font-bold tracking-[-0.015em] text-[var(--ink)]">
-                    Bono 20 baños
-                  </span>
-                  <ui-badge tone="open">20 usos</ui-badge>
-                </div>
-                <p class="text-[15px] text-[var(--ink-muted)]">
-                  Ideal para disfrutar o venir en familia durante toda la temporada de verano.
-                </p>
-                <p class="text-[13px] font-medium text-[var(--ink-muted)]">
-                  Compra simulada · validez 90 días · sin cobro real
-                </p>
-              </div>
-
-              <button
-                type="button"
-                uiButton
-                variant="primary"
-                size="md"
-                class="w-full"
-                [loading]="comprandoTipo() === 'VEINTE_BANOS'"
-                [disabled]="comprandoTipo() !== null"
-                data-testid="btn-comprar-20"
-                (click)="comprar('VEINTE_BANOS')"
-              >
-                <lucide-icon [img]="ticketIcon" [size]="16" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
-                <span>Adquirir bono de 20 baños</span>
-              </button>
-            </div>
-          </ui-card>
-        </div>
-      </div>
-
-      <div class="grid gap-3">
         <h3 class="text-[17px] font-bold tracking-[-0.015em] text-[var(--ink)]">
           Tus bonos (<span class="tabular-nums">{{ bonos().length }}</span>)
         </h3>
@@ -201,7 +120,7 @@ function ordenarBonos(lista: BonoResponse[]): BonoResponse[] {
         } @else if (bonos().length === 0) {
           <ui-card padding="lg" radius="xl">
             <p class="text-[15px] text-[var(--ink-muted)]">
-              Todavía no tienes ningún bono registrado. Adquiere uno de 10 o 20 baños arriba para empezar a usarlo.
+              Todavía no tienes ningún bono. Adquiere uno de 10 o 20 baños abajo para empezar a usarlo.
             </p>
           </ui-card>
         } @else {
@@ -271,6 +190,81 @@ function ordenarBonos(lista: BonoResponse[]): BonoResponse[] {
             }
           </div>
         }
+      </div>
+
+      <div class="grid gap-3">
+        <div>
+          <h3 class="text-[17px] font-bold tracking-[-0.015em] text-[var(--ink)]">
+            Adquirir nuevo bono
+          </h3>
+          <p class="mt-0.5 text-[14px] text-[var(--ink-muted)]">
+            Validez de 90 días · Compra simulada sin cobro real
+          </p>
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+          <ui-card [interactive]="true" padding="lg" radius="xl">
+            <div class="flex h-full flex-col justify-between gap-4">
+              <div class="grid gap-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[1.0625rem] font-bold tracking-[-0.015em] text-[var(--ink)]">
+                    Bono 10 baños
+                  </span>
+                  <ui-badge tone="info">10 usos</ui-badge>
+                </div>
+                <p class="text-[15px] text-[var(--ink-muted)]">
+                  Pensado para visitas semanales. Puedes compartir usos con hasta 3 acompañantes en la misma reserva.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                uiButton
+                variant="primary"
+                size="md"
+                class="w-full"
+                [loading]="comprandoTipo() === 'DIEZ_BANOS'"
+                [disabled]="comprandoTipo() !== null"
+                data-testid="btn-comprar-10"
+                (click)="comprar('DIEZ_BANOS')"
+              >
+                <lucide-icon [img]="ticketIcon" [size]="16" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
+                <span>Adquirir bono de 10 baños</span>
+              </button>
+            </div>
+          </ui-card>
+
+          <ui-card [interactive]="true" padding="lg" radius="xl">
+            <div class="flex h-full flex-col justify-between gap-4">
+              <div class="grid gap-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[1.0625rem] font-bold tracking-[-0.015em] text-[var(--ink)]">
+                    Bono 20 baños
+                  </span>
+                  <ui-badge tone="open">20 usos</ui-badge>
+                </div>
+                <p class="text-[15px] text-[var(--ink-muted)]">
+                  Ideal para disfrutar o venir en familia durante toda la temporada de verano.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                uiButton
+                variant="primary"
+                size="md"
+                class="w-full"
+                [loading]="comprandoTipo() === 'VEINTE_BANOS'"
+                [disabled]="comprandoTipo() !== null"
+                data-testid="btn-comprar-20"
+                (click)="comprar('VEINTE_BANOS')"
+              >
+                <lucide-icon [img]="ticketIcon" [size]="16" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
+                <span>Adquirir bono de 20 baños</span>
+              </button>
+            </div>
+          </ui-card>
+        </div>
       </div>
     </section>
   `,

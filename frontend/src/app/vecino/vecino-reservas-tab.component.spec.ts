@@ -105,7 +105,7 @@ describe('VecinoReservasTabComponent', () => {
 
     const aviso = root().querySelector<HTMLElement>('[data-testid="alerta-aviso-2h"]');
     expect(aviso?.textContent).toContain('menos de 2 horas');
-    expect(aviso?.textContent).toContain('servidor');
+    expect(aviso?.textContent).toContain('no se devolverán los usos del bono');
   });
 
   it('deberia_mostrar_aviso_orientativo_con_mas_de_2h_y_resultado_real_del_backend', () => {

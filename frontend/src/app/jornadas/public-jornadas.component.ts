@@ -46,8 +46,8 @@ function formatearDiaMes(fechaIso: string): string {
     SkeletonComponent,
   ],
   template: `
-    <section class="container-page py-6 sm:py-8" aria-labelledby="jornadas-publicas-titulo">
-      <div class="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+    <section aria-labelledby="jornadas-publicas-titulo">
+      <div class="mb-5 flex flex-col gap-2 sm:mb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p class="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[var(--primary)]">
             <lucide-icon
@@ -63,7 +63,7 @@ function formatearDiaMes(fechaIso: string): string {
             id="jornadas-publicas-titulo"
             class="mt-1 text-[1.5rem] font-bold leading-[1.2] tracking-[-0.025em] text-[var(--ink)] sm:text-[1.75rem]"
           >
-            Jornadas disponibles
+            Días disponibles
           </h1>
           <p class="mt-1 text-[0.9375rem] tabular-nums text-[var(--ink-muted)]">
             {{ rangoFormateado() }}

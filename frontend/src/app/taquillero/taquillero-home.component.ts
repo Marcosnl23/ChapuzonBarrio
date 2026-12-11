@@ -72,7 +72,7 @@ function formatearFechaHoy(): string {
             >
               Panel de taquilla
             </h1>
-            <p class="text-[15px] text-[var(--ink-muted)]">
+            <p class="hidden text-[15px] text-[var(--ink-muted)] sm:block">
               Control operativo de jornadas, venta presencial, validación de pases QR y emisión de bonos.
             </p>
           </div>
@@ -97,6 +97,7 @@ function formatearFechaHoy(): string {
         </div>
 
         <ui-tabs
+          class="hidden md:block"
           [items]="tabs"
           [activeId]="tabActiva()"
           (tabChange)="seleccionarTab($event)"

@@ -84,10 +84,10 @@ function inicioJornadaTimestamp(reserva: ReservaResponse): number | null {
       <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 id="mis-reservas-titulo" class="text-[1.5rem] font-bold leading-tight tracking-[-0.025em] text-[var(--ink)]">
-            Mis reservas
+            Mis entradas
           </h2>
           <p class="mt-1 text-[15px] text-[var(--ink-muted)]">
-            Consulta tus pases QR activos y el historial de visitas a la piscina.
+            Enseña tu código QR en la puerta o consulta tus visitas anteriores.
           </p>
         </div>
 
@@ -255,12 +255,12 @@ function inicioJornadaTimestamp(reserva: ReservaResponse): number | null {
           <div class="grid gap-4">
             <div class="flex items-start justify-between gap-2">
               <div>
-                <p class="font-mono text-[13px] font-medium tabular-nums text-[var(--ink-muted)]">
-                  Reserva #{{ reserva.id }}
-                </p>
                 <h4 class="text-[17px] font-bold leading-snug tracking-[-0.015em] tabular-nums text-[var(--ink)]">
-                  {{ tituloJornada(reserva) }}
+                  {{ fechaReserva(reserva) ?? tituloJornada(reserva) }}
                 </h4>
+                <p class="mt-0.5 text-[13px] font-medium tabular-nums text-[var(--ink-muted)]">
+                  {{ tituloJornada(reserva) }} · Reserva #{{ reserva.id }}
+                </p>
               </div>
               <ui-badge [tone]="badgeEstado(reserva.estado).tone" [dot]="true">
                 {{ badgeEstado(reserva.estado).label }}
@@ -518,12 +518,12 @@ export class VecinoReservasTabComponent implements OnInit {
   mensajeAvisoCancelacion(reserva: ReservaResponse): string {
     const horas = this.horasHastaInicio(reserva);
     if (horas === null) {
-      return 'Si cancelas con al menos 2 horas de antelación a la apertura de la jornada recuperarás los usos del bono y las plazas volverán al aforo. Con menos de 2 horas, se cancela sin devolución ni liberación de plazas. El servidor confirmará el resultado definitivo.';
+      return 'Si cancelas al menos 2 horas antes de la apertura recuperarás los usos del bono y las plazas volverán a quedar libres. Con menos de 2 horas, se cancela sin devolución.';
     }
     if (horas >= 2) {
-      return 'Indicador orientativo: faltan más de 2 horas para el inicio; al confirmar recuperarás tus usos y plazas. El servidor confirmará el resultado definitivo.';
+      return 'Faltan más de 2 horas para la apertura: al cancelar recuperarás tus usos del bono y las plazas quedarán libres.';
     }
-    return 'Indicador orientativo: quedan menos de 2 horas para el inicio; el servidor confirmará si corresponde reembolso. Es probable que no se devuelvan usos ni se liberen plazas.';
+    return 'Faltan menos de 2 horas para la apertura: si cancelas ahora no se devolverán los usos del bono ni se liberarán las plazas.';
   }
 
   abrirQr(reserva: ReservaResponse): void {

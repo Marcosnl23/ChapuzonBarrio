@@ -152,47 +152,51 @@ function formatearHora(hora: string | null | undefined): string | null {
       </dl>
 
       <div class="flex min-w-0 flex-col gap-2.5">
-        <span class="text-[13px] font-semibold text-[var(--ink-muted)]">Código del pase</span>
-        <code
-          class="block w-full min-w-0 overflow-hidden text-ellipsis whitespace-nowrap rounded-[12px] border border-[var(--border)] bg-[var(--surface-subtle)] px-3 py-2.5 font-mono text-[13px] font-medium text-[var(--ink)] select-all"
-          [title]="reserva().tokenQr"
-          data-testid="qr-token"
+        <button
+          type="button"
+          uiButton
+          variant="secondary"
+          size="md"
+          class="w-full"
+          data-testid="btn-descargar-qr"
+          (click)="descargarPng()"
         >
-          {{ reserva().tokenQr }}
-        </code>
+          <lucide-icon [img]="downloadIcon" [size]="16" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
+          <span>Guardar entrada (imagen)</span>
+        </button>
 
-        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <button
-            type="button"
-            uiButton
-            variant="secondary"
-            size="md"
-            class="w-full"
-            data-testid="btn-descargar-qr"
-            (click)="descargarPng()"
-          >
-            <lucide-icon [img]="downloadIcon" [size]="16" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
-            <span>Descargar PNG</span>
-          </button>
+        <details class="rounded-[12px] border border-[var(--border)] bg-[var(--surface-subtle)]/60 px-3 py-2">
+          <summary class="cursor-pointer select-none text-[13px] font-semibold text-[var(--ink-muted)]">
+            Ver código manual (por si no lee el QR)
+          </summary>
+          <div class="mt-2.5 flex min-w-0 flex-col gap-2">
+            <code
+              class="block w-full min-w-0 overflow-hidden text-ellipsis whitespace-nowrap rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 font-mono text-[13px] font-medium text-[var(--ink)] select-all"
+              [title]="reserva().tokenQr"
+              data-testid="qr-token"
+            >
+              {{ reserva().tokenQr }}
+            </code>
 
-          <button
-            type="button"
-            uiButton
-            variant="secondary"
-            size="md"
-            class="w-full"
-            data-testid="btn-copiar-qr"
-            (click)="copiarCodigo()"
-          >
-            <lucide-icon
-              [img]="copiado() ? checkIcon : copyIcon"
-              [size]="16"
-              [strokeWidth]="2"
-              [absoluteStrokeWidth]="true"
-            />
-            <span>{{ copiado() ? 'Copiado' : 'Copiar código' }}</span>
-          </button>
-        </div>
+            <button
+              type="button"
+              uiButton
+              variant="secondary"
+              size="sm"
+              class="w-full"
+              data-testid="btn-copiar-qr"
+              (click)="copiarCodigo()"
+            >
+              <lucide-icon
+                [img]="copiado() ? checkIcon : copyIcon"
+                [size]="16"
+                [strokeWidth]="2"
+                [absoluteStrokeWidth]="true"
+              />
+              <span>{{ copiado() ? 'Copiado' : 'Copiar código' }}</span>
+            </button>
+          </div>
+        </details>
       </div>
 
       @if (mostrarCancelar() && reserva().estado === 'ACTIVA') {
