@@ -12,6 +12,15 @@ import {
   UiBadgeTone,
 } from '../shared/ui';
 
+type FiltroEstadoBono = 'TODOS' | EstadoBono;
+
+const FILTROS_ESTADO_BONO: ReadonlyArray<{ valor: FiltroEstadoBono; etiqueta: string; vacio: string }> = [
+  { valor: 'TODOS', etiqueta: 'Todos', vacio: 'bonos' },
+  { valor: 'ACTIVO', etiqueta: 'Activos', vacio: 'bonos activos' },
+  { valor: 'AGOTADO', etiqueta: 'Agotados', vacio: 'bonos agotados' },
+  { valor: 'CADUCADO', etiqueta: 'Caducados', vacio: 'bonos caducados' },
+];
+
 const ESTADO_BONO_BADGE: Record<EstadoBono, { tone: UiBadgeTone; label: string }> = {
   ACTIVO: { tone: 'open', label: 'Activo' },
   AGOTADO: { tone: 'neutral', label: 'Agotado' },
@@ -96,9 +105,34 @@ function ordenarBonos(lista: BonoResponse[]): BonoResponse[] {
       }
 
       <div class="grid gap-3">
-        <h3 class="text-[17px] font-bold tracking-[-0.015em] text-[var(--ink)]">
-          Tus bonos (<span class="tabular-nums">{{ bonos().length }}</span>)
-        </h3>
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <h3 class="text-[17px] font-bold tracking-[-0.015em] text-[var(--ink)]">
+            Tus bonos (<span class="tabular-nums">{{ bonosFiltrados().length }}</span>)
+          </h3>
+
+          @if (!cargando() && !errorCarga() && bonos().length > 0) {
+            <div
+              class="flex flex-wrap items-center gap-2"
+              role="group"
+              aria-label="Filtrar bonos por estado"
+            >
+              @for (opcion of filtrosEstado; track opcion.valor) {
+                <button
+                  type="button"
+                  [attr.data-testid]="'filtro-bono-' + opcion.valor"
+                  [attr.aria-pressed]="filtroEstado() === opcion.valor"
+                  (click)="seleccionarFiltro(opcion.valor)"
+                  [class]="clasesChipFiltro(filtroEstado() === opcion.valor)"
+                >
+                  <span>{{ opcion.etiqueta }}</span>
+                  <span [class]="clasesContadorFiltro(filtroEstado() === opcion.valor)">
+                    {{ contarPorFiltro(opcion.valor) }}
+                  </span>
+                </button>
+              }
+            </div>
+          }
+        </div>
 
         @if (cargando()) {
           <div class="grid gap-4 sm:grid-cols-2" aria-label="Cargando bonos">
@@ -123,9 +157,26 @@ function ordenarBonos(lista: BonoResponse[]): BonoResponse[] {
               Todavía no tienes ningún bono. Adquiere uno de 10 o 20 baños abajo para empezar a usarlo.
             </p>
           </ui-card>
+        } @else if (bonosFiltrados().length === 0) {
+          <ui-card padding="lg" radius="xl" data-testid="bonos-filtro-vacio">
+            <div class="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
+              <p class="text-[15px] text-[var(--ink-muted)]">
+                No tienes {{ etiquetaVacioFiltro() }} en este momento.
+              </p>
+              <button
+                type="button"
+                uiButton
+                variant="secondary"
+                size="sm"
+                (click)="seleccionarFiltro('TODOS')"
+              >
+                Ver todos
+              </button>
+            </div>
+          </ui-card>
         } @else {
           <div class="grid gap-4 sm:grid-cols-2">
-            @for (bono of bonos(); track bono.id) {
+            @for (bono of bonosFiltrados(); track bono.id) {
               <ui-card padding="md" radius="xl" data-testid="tarjeta-bono">
                 <div class="grid gap-4">
                   <div class="flex items-start justify-between gap-2">
@@ -275,12 +326,14 @@ export class VecinoBonosTabComponent implements OnInit {
   readonly bonosActualizados = output<BonoResponse[]>();
 
   readonly bonos = signal<BonoResponse[]>([]);
+  readonly filtroEstado = signal<FiltroEstadoBono>('TODOS');
   readonly cargando = signal(true);
   readonly errorCarga = signal<string | null>(null);
   readonly comprandoTipo = signal<TipoBono | null>(null);
   readonly mensajeCompra = signal<string | null>(null);
   readonly errorCompra = signal<string | null>(null);
 
+  readonly filtrosEstado = FILTROS_ESTADO_BONO;
   readonly calendarIcon = Calendar;
   readonly refreshIcon = RefreshCw;
   readonly ticketIcon = Ticket;
@@ -295,6 +348,19 @@ export class VecinoBonosTabComponent implements OnInit {
   readonly bonosActivosCount = computed(
     () => this.bonos().filter((bono) => bono.estado === 'ACTIVO').length,
   );
+
+  readonly bonosFiltrados = computed(() => {
+    const filtro = this.filtroEstado();
+    if (filtro === 'TODOS') {
+      return this.bonos();
+    }
+    return this.bonos().filter((bono) => bono.estado === filtro);
+  });
+
+  readonly etiquetaVacioFiltro = computed(() => {
+    const actual = this.filtroEstado();
+    return FILTROS_ESTADO_BONO.find((f) => f.valor === actual)?.vacio ?? 'bonos';
+  });
 
   ngOnInit(): void {
     this.cargarBonos();
@@ -367,6 +433,33 @@ export class VecinoBonosTabComponent implements OnInit {
     }
     const ratio = bono.usosTotales > 0 ? bono.usosRestantes / bono.usosTotales : 0;
     return ratio <= 0.2 ? 'bg-[var(--warning)]' : 'bg-[var(--success)]';
+  }
+
+  seleccionarFiltro(filtro: FiltroEstadoBono): void {
+    this.filtroEstado.set(filtro);
+  }
+
+  contarPorFiltro(filtro: FiltroEstadoBono): number {
+    if (filtro === 'TODOS') {
+      return this.bonos().length;
+    }
+    return this.bonos().filter((bono) => bono.estado === filtro).length;
+  }
+
+  clasesChipFiltro(activo: boolean): string {
+    const base =
+      'inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[13px] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]';
+    return activo
+      ? `${base} border-[var(--primary)] bg-[var(--primary)] text-white`
+      : `${base} border-[var(--border)] bg-[var(--surface)] text-[var(--ink-muted)] hover:border-[var(--border-strong)] hover:text-[var(--ink)]`;
+  }
+
+  clasesContadorFiltro(activo: boolean): string {
+    const base =
+      'inline-flex min-w-5 items-center justify-center rounded-full px-1.5 text-[12px] font-bold tabular-nums';
+    return activo
+      ? `${base} bg-white/20 text-white`
+      : `${base} bg-[var(--surface-subtle)] text-[var(--ink-muted)]`;
   }
 
   formatearFecha(fechaIso: string): string {

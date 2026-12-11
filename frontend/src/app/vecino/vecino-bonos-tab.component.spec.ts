@@ -167,4 +167,58 @@ describe('VecinoBonosTabComponent', () => {
     const alerta = root().querySelector<HTMLElement>('[role="alert"]')!;
     expect(alerta.textContent).toContain('No se pudo emitir el bono en este momento');
   });
+
+  it('deberia_filtrar_bonos_por_estado_activo_agotado_caducado_y_todos', () => {
+    http.expectOne('/api/vecino/bonos').flush(BONOS_INICIALES);
+    fixture.detectChanges();
+
+    const filtroTodos = root().querySelector<HTMLButtonElement>('[data-testid="filtro-bono-TODOS"]')!;
+    const filtroActivos = root().querySelector<HTMLButtonElement>('[data-testid="filtro-bono-ACTIVO"]')!;
+    const filtroAgotados = root().querySelector<HTMLButtonElement>('[data-testid="filtro-bono-AGOTADO"]')!;
+    const filtroCaducados = root().querySelector<HTMLButtonElement>('[data-testid="filtro-bono-CADUCADO"]')!;
+
+    expect(filtroTodos.getAttribute('aria-pressed')).toBe('true');
+    expect(filtroActivos.textContent).toContain('Activos');
+    expect(filtroActivos.textContent).toContain('1');
+    expect(filtroAgotados.textContent).toContain('Agotados');
+    expect(filtroAgotados.textContent).toContain('1');
+    expect(filtroCaducados.textContent).toContain('Caducados');
+    expect(filtroCaducados.textContent).toContain('1');
+
+    filtroActivos.click();
+    fixture.detectChanges();
+    expect(filtroActivos.getAttribute('aria-pressed')).toBe('true');
+    expect(filtroTodos.getAttribute('aria-pressed')).toBe('false');
+    let tarjetas = root().querySelectorAll('[data-testid="tarjeta-bono"]');
+    expect(tarjetas.length).toBe(1);
+    expect(tarjetas[0].textContent).toContain('Bono #1');
+
+    filtroAgotados.click();
+    fixture.detectChanges();
+    tarjetas = root().querySelectorAll('[data-testid="tarjeta-bono"]');
+    expect(tarjetas.length).toBe(1);
+    expect(tarjetas[0].textContent).toContain('Bono #2');
+
+    filtroCaducados.click();
+    fixture.detectChanges();
+    tarjetas = root().querySelectorAll('[data-testid="tarjeta-bono"]');
+    expect(tarjetas.length).toBe(1);
+    expect(tarjetas[0].textContent).toContain('Bono #3');
+
+    filtroTodos.click();
+    fixture.detectChanges();
+    expect(root().querySelectorAll('[data-testid="tarjeta-bono"]').length).toBe(3);
+  });
+
+  it('deberia_mostrar_estado_vacio_cuando_no_hay_bonos_para_el_filtro_seleccionado', () => {
+    http.expectOne('/api/vecino/bonos').flush([BONOS_INICIALES[0]]);
+    fixture.detectChanges();
+
+    root().querySelector<HTMLButtonElement>('[data-testid="filtro-bono-CADUCADO"]')!.click();
+    fixture.detectChanges();
+
+    expect(root().querySelectorAll('[data-testid="tarjeta-bono"]').length).toBe(0);
+    const vacio = root().querySelector<HTMLElement>('[data-testid="bonos-filtro-vacio"]')!;
+    expect(vacio.textContent).toContain('caducados');
+  });
 });
