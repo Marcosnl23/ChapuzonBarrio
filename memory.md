@@ -1,11 +1,12 @@
 # Memoria de trabajo — ChapuzónBarrio
 
 ## Rama actual
-- `feat/006-007-mejoras` (creada desde `origin/main` `328c374` tras el merge de PR #8)
+- `feat/008-jornada-unica` (creada desde `feat/006-007-mejoras` `6107002`)
 
 ## Estado actual
-- **Fase:** Implementación y verificación completadas para `ADR-0004`, `specs/006-mejoras-dominio-y-operacion-backend.md` y `specs/007-mejoras-ux-resiliencia-frontend.md` sin commits todavía.
+- **Fase:** Documentación cerrada para `specs/008-jornada-unica-diaria.md` y `ADR-0005`; implementación de código (`V5`, backend y frontend) pospuesta para la siguiente sesión por indicación del usuario.
 - **Completado:**
+  - **Documentación `008` + `ADR-0005` (en `feat/008-jornada-unica`):** creada la rama `feat/008-jornada-unica`, redactados `docs/adr/0005-jornada-unica-diaria-sin-turnos.md` y `specs/008-jornada-unica-diaria.md` tras entrevista `/grill-me`, y actualizados `docs/ficha.md`, `README.md`, `PRODUCT.md`, `AGENTS.md` y `memory.md` (sin modificar `docs/adr/0001`–`0004`, `backend/` ni `frontend/`).
   - PR #8 (`specs/006`, `specs/007`, `ADR-0004`, `AGENTS.md`) fusionado en `main` (`328c374`).
   - **Backend (`006` + `ADR-0004`, worker OpenCode `task_cbf622bc44fc`):** DTOs enriquecidos (`ReservaResponse`, `ValidacionQrResponse`, `CrearReservaVecinoRequest` con `usarBonoAutomatico`), nuevos DTOs de lote y control de puerta (`CrearTurnosLoteRequest`, `TurnosLoteResponse`, `AsistenteReservaItem`, `AsistentesTurnoResponse`), `ReservaRepository` con `JOIN FETCH`, `GlobalExceptionHandler` unificado (eliminados los 4 handlers por controlador), `ReintentoOptimistaExecutor` (`REQUIRES_NEW`, máximo 3 intentos), `GET /api/turnos/{id}`, `POST /api/taquillero/turnos/lote`, `GET /api/taquillero/turnos/{id}/asistentes`, `POST /api/taquillero/reservas/{id}/validar-contingencia`, rechazo `409` en turnos finalizados y selección automática FEFO en `BonoService`.
   - **Frontend (`007`, worker OpenCode `task_0221ca146505` + cierre y restauración de tests):** consumo de `GET /api/turnos/{id}` en detalle, alta por lote y vista de asistentes + validación de contingencia en taquillero, FEFO + `usarBonoAutomatico`, contexto enriquecido y descarga PNG en pase QR, contexto de turno y `emailVecino` en validador QR, caché local *offline* de pases activos en `localStorage` con limpieza en `logout()`, eliminación de botones duplicados de cierre de sesión y restauración íntegra de los tests de componente/servicios.
@@ -29,7 +30,7 @@
     - `FE-005C`: Portal Vecino (`Turnos`, `Mis reservas`, `Mis bonos`), vista detalle `/vecino/turnos/:id` (Img 3) y `QrPassCard` (`23/23` tests).
     - `FE-005D`: Panel Taquillero (`Turnos y aforo`, `Taquilla`, `Validar QR` con `BarcodeDetector` + fallback, `Bonos`) (`21/21` tests).
   - **Ola 3 (Integración y verificación):** `app.routes.ts` con lazy loading (`loadComponent`) e `inicioRedirectGuard`, `app.component.ts` ocultando navbar/footer en `/login` y `/register`, limpieza de estilos legacy en `styles.css`, `allowedCommonJsDependencies: ["qrcode"]`, suite completa `24/24` (`140/140`), build producción `369.72 kB` inicial (`0` warnings) y 3 pruebas de sabotaje verificadas y revertidas.
-- **Siguiente paso:** Confirmación explícita del usuario para crear los commits atómicos en `feat/006-007-mejoras`, hacer `git push` y abrir el PR hacia `main`.
+- **Siguiente paso:** Confirmación explícita del usuario para hacer commit de documentación en `feat/008-jornada-unica`; mañana arrancar la implementación de Flyway `V5`, backend (`es.chapuzonbarrio.*`) y frontend (`jornadas/`) según `specs/008-jornada-unica-diaria.md`.
 
 ## Decisiones tomadas
 - **ADR-0001 (`docs/adr/0001-control-concurrencia-aforo.md`):** Bloqueo optimista con `@Version` en JPA sobre `Turno` y respuesta `409 Conflict` ante colisión, reforzado con `CHECK` de aforo en PostgreSQL.
@@ -43,6 +44,7 @@
 - **Diseño frontend (`PRODUCT.md`, `DESIGN.md`, `specs/005-frontend-ui.md`):** Angular 19 + Tailwind CSS v4 + librería propia estandarizada estilo shadcn/ui (`src/app/shared/ui/*`) + `lucide-angular` + `qrcode`; Light Mode exclusivo optimizado para exteriores con azul piscina profundo (`#0B5D73`) sobre lienzo agua-gris (`#F5F8FA`) sin violeta/lavanda; traducción fiel de las 3 imágenes de referencia al dominio real (sin Google OAuth ni reseñas falsas, con accesos demo en Login); fotografías reales con licencia abierta en `frontend/public/images/`; QR renderizado en cliente para Vecino e input rápido + cámara opcional `BarcodeDetector` con fallback para Taquillero.
 - **Reorganización backend por capas (decisión explícita del usuario sobre `refactor/estructura-capas-backend`):** Sustituye los paquetes por *feature* (`auth`, `turnos`, `bonos`, `reservas`) por capas técnicas (`controller`, `filter`, `model`, `repository`, `security`, `service`) conservando todos los nombres de archivo, firmas y lógica.
 - **ADR-0004 (`docs/adr/0004-reintento-acotado-bloqueo-optimista-y-capas.md`):** Extiende `ADR-0001` con reintento acotado (máx. 3 intentos en `REQUIRES_NEW`) cuando sobran plazas libres ante colisión `@Version` y unifica los manejadores REST en `GlobalExceptionHandler`.
+- **ADR-0005 (`docs/adr/0005-jornada-unica-diaria-sin-turnos.md`):** Sustituye los turnos partidos (`MANANA`/`TARDE`) por **jornada única diaria** (`UNIQUE (fecha)`, `10:00–20:30` por defecto), renombrado integral a `Jornada`, consolidación no destructiva `V5` en Supabase, rejilla semanal de 7 días en UI, lote hasta 31 días, cancelación `>= 2 h` antes de la apertura diaria y QR anti-replay de un solo uso (`ADR-0002`).
 
 ## Contratos acordados
 - **Feature `auth` (`specs/001-auth-roles.md`):**
@@ -76,6 +78,15 @@
   - `GET /api/taquillero/turnos/{id}/asistentes` (`TAQUILLERO`) -> `200 OK` `AsistentesTurnoResponse`.
   - `POST /api/taquillero/reservas/{id}/validar-contingencia` (`TAQUILLERO`) -> `200 OK` `ValidacionQrResponse`.
 
+- **Feature `jornada única` (`specs/008-jornada-unica-diaria.md`, sustituye `turnos` de `002`/`006` en implementación próxima):**
+  - `GET /api/jornadas` (público) -> soporta `?fecha=YYYY-MM-DD` o `?fechaDesde=YYYY-MM-DD&fechaHasta=YYYY-MM-DD` (máx. 31 días, ordenado `fecha ASC`) -> `200 OK` `List<JornadaResponse>` o `400 Bad Request`.
+  - `GET /api/jornadas/{id}` (público) -> `200 OK` `JornadaResponse` o `404 Not Found`.
+  - `POST /api/taquillero/jornadas` (`TAQUILLERO`) -> `{ fecha, aforoMaximo, horaInicio?, horaFin? }` (defecto `10:00–20:30`) -> `201 Created`, `400 Bad Request`, `409 Conflict` (fecha duplicada).
+  - `POST /api/taquillero/jornadas/lote` (`TAQUILLERO`) -> `{ fechaDesde, fechaHasta, aforoMaximo, horaInicio?, horaFin? }` (rango máx. 31 días) -> `200 OK` `JornadasLoteResponse`.
+  - `PATCH /api/taquillero/jornadas/{id}/aforo` y `/estado` (`TAQUILLERO`) -> `200 OK`, `400 Bad Request`, `404 Not Found`, `409 Conflict`.
+  - Reservas y puerta (`jornadaId`, sin `franja`): `POST /api/vecino/reservas` (`{ jornadaId, plazas, bonoId?, usarBonoAutomatico? }`), `POST /api/vecino/reservas/{id}/cancelar` (`>= 2 h` antes de `horaInicio`), `POST /api/taquillero/ventas` (`{ jornadaId, plazas }`), `GET /api/taquillero/jornadas/{id}/asistentes`, `POST /api/taquillero/reservas/{id}/validar-contingencia` y `POST /api/taquillero/accesos/validar` (`v1:<reservaId>:<jornadaId>:<fechaISO>:<plazas>`).
+  - Migración Flyway `V5__migrar_turnos_a_jornadas.sql`: consolidación no destructiva de `turnos` en `jornadas` (`UNIQUE (fecha)`), conservando IDs principales (`MANANA`) para mantener validez de reservas/QR existentes y renombrando `turno_id` a `jornada_id` en `reservas`.
+
 ## Tests ejecutados
 - **Fase verde backend `001-auth-roles` (`.\mvnw.cmd test-compile test`):**
   - Compilación (`test-compile`): OK (incluye `AuthIT` y `DatabaseContainerIT`).
@@ -101,5 +112,7 @@
 - **Frontend `007` (`cd frontend; npx ng test --watch=false` y `npm run build` en `feat/006-007-mejoras`):** `Test Files 24 passed (24)`, `Tests 159 passed (159)` tras restaurar los tests previos de componente y añadir tests para `TurnosService` (`obtenerPorId`, `crearLote`) y `ReservasService`/caché (`listarAsistentesTurno`, `validarContingencia`, `localStorage`); build de producción en verde (`Initial total 373.29 kB`, `0` warnings, `0` errors). Sabotajes verificados y revertidos: limpieza de caché en `logout()`, fallback *offline* `err.status === 0` en `VecinoReservasTabComponent`, y omisión de `usarBonoAutomatico` en `VecinoTurnoDetailComponent` (2 fallos en `vecino-turno-detail.component.spec.ts`).
 
 ## Dudas abiertas pendientes de confirmación
-### Pendiente para cierre de rama
-- Confirmación explícita del usuario para ejecutar los commits atómicos, `git push` de `feat/006-007-mejoras` y apertura del PR hacia `main` (la ejecución de `*IT` con Testcontainers en `./mvnw verify` queda delegada al workflow de CI al no estar disponible Docker Desktop en local).
+### Pendiente para cierre de sesión y mañana (`008`)
+- Confirmación explícita del usuario para crear el commit de documentación en `feat/008-jornada-unica` (dejando `docs/guia-backend.md` intacto fuera del commit).
+- Pospuesta para mañana la implementación de `V5__migrar_turnos_a_jornadas.sql`, backend Java (`es.chapuzonbarrio.*`), frontend Angular (`jornadas/`) y verificación completa.
+- Pendiente de confirmar en su momento el PR de `feat/006-007-mejoras` hacia `main` (y ejecución de `*IT` con Testcontainers en CI).
