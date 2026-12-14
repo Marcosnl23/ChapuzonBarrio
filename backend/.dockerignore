@@ -1,6 +1,4 @@
 target/
-.git/
-.gitignore
-*.md
-.env
-.env.*
+*.class
+.idea/
+*.iml

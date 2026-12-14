@@ -1,0 +1,42 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: chapuzonbarrio
+      POSTGRES_USER: chapuzon
+      POSTGRES_PASSWORD: chapuzon_dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U chapuzon -d chapuzonbarrio"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: jdbc:postgresql://db:5432/chapuzonbarrio
+      DATABASE_USERNAME: chapuzon
+      DATABASE_PASSWORD: chapuzon_dev_password
+      JWT_SECRETO: chapuzonbarrio-docker-demo-jwt-secret-32chars
+      DEMO_SEED_ENABLED: "true"
+    ports:
+      - "8080:8080"
+
+  frontend:
+    build:
+      context: ./frontend
+    depends_on:
+      - backend
+    ports:
+      - "4200:80"
+
+volumes:
+  pgdata:

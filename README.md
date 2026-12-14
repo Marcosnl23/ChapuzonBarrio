@@ -38,6 +38,20 @@ Sistema de reserva de entradas y gestión de bonos para la piscina municipal del
 
 ## Cómo levantarlo
 
+### Opción rápida con Docker (recomendada)
+
+Requisitos: Docker Desktop / Docker Compose.
+
+    docker compose up --build
+
+Levanta PostgreSQL 16, el backend (http://localhost:8080) y el frontend (http://localhost:4200) con **datos demo precargados automáticamente** (usuarios `vecino@demo.es` y `taquillero@demo.es`, jornadas abiertas para los próximos 7 días, 2 bonos activos y 1 reserva con código QR firmado listo para validar en puerta).
+
+Para detenerlo y limpiar el volumen de base de datos:
+
+    docker compose down -v
+
+### En local sin Docker
+
 Requisitos: Java 21, Node 22 y cuenta o instancia local de PostgreSQL / Supabase.
 
     cp .env.example .env          # Configurar URL de Supabase y JWT_SECRETO
