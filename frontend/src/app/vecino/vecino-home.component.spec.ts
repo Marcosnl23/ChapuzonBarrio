@@ -223,4 +223,27 @@ describe('VecinoHomeComponent', () => {
     expect(navegar).toHaveBeenCalledWith([], expect.objectContaining({ queryParams: { tab: 'reservas' } }));
     expect(root().querySelector('app-vecino-reservas-tab')).not.toBeNull();
   });
+
+  it('deberia_destacar_el_banner_tu_pase_de_hoy_cuando_hay_reserva_activa_hoy', () => {
+    montar();
+    const reservaHoy: ReservaResponse = {
+      ...RESERVAS_DEMO[0],
+      fecha: HOY,
+      horaInicio: '10:00:00',
+      horaFin: '20:30:00',
+    };
+
+    http.expectOne('/api/vecino/reservas').flush([reservaHoy]);
+    http.expectOne('/api/vecino/bonos').flush(BONOS_DEMO);
+    http.expectOne(`/api/jornadas?fechaDesde=${HOY}&fechaHasta=${FIN_SEMANA_ACTUAL}`).flush([JORNADA_HOY]);
+    fixture.detectChanges();
+
+    expect(root().querySelector('[data-testid="pase-de-hoy-badge"]')?.textContent)
+      .toContain('Tu pase de hoy');
+    const boton = root().querySelector<HTMLButtonElement>('[data-testid="btn-acceso-rapido-qr"]')!;
+    boton.click();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.reservaQrRapido()?.id).toBe(reservaHoy.id);
+  });
 });

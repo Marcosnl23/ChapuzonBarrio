@@ -103,7 +103,7 @@ function parsearFechaLocal(fechaIso: string): Date {
         <div class="mt-auto flex items-center justify-between gap-3 border-t border-[var(--border)] pt-3.5">
           <p class="text-[0.875rem] font-medium text-[var(--ink-muted)]">
             @if (disponible()) {
-              <span>Jornada única</span>
+              <span>Día completo</span>
             } @else {
               <span class="font-semibold">
                 {{ jornada().estado === 'CERRADO' ? 'Jornada cerrada' : 'Sin plazas libres' }}

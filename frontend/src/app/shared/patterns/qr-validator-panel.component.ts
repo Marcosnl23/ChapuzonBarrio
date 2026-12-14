@@ -94,8 +94,6 @@ function formatearHora(hora: string | null | undefined): string | null {
                 </p>
               </div>
             </div>
-
-            <ui-badge tone="info" [dot]="true">Validación sin estado</ui-badge>
           </div>
 
           <form class="grid gap-4" (ngSubmit)="validarAcceso()" novalidate>

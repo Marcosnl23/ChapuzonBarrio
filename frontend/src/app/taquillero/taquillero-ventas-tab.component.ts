@@ -235,7 +235,7 @@ function capitalizarPrimera(texto: string): string {
                 <div class="grid gap-2 rounded-[12px] bg-[var(--surface-subtle)] p-4">
                   <div class="flex items-center justify-between gap-2">
                     <span class="text-[14px] font-bold text-[var(--ink)]">
-                      Jornada única diaria
+                      Día completo
                     </span>
                     <span class="tabular-nums text-[13px] font-semibold text-[var(--ink-muted)]">
                       {{ disponible.fecha }}

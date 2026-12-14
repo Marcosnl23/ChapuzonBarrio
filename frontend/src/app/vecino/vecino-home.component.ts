@@ -64,13 +64,9 @@ function normalizarTab(valor: string | null): VecinoTabId {
   template: `
     <div class="grid gap-5 sm:gap-6">
       <header class="flex flex-col gap-1">
-        <p class="hidden text-[13px] font-semibold text-[var(--primary)] sm:block">Portal vecino</p>
         <h1 class="text-[1.375rem] font-bold leading-tight tracking-[-0.025em] text-[var(--ink)] sm:text-[1.75rem]">
           Hola, {{ nombre() }}
         </h1>
-        <p class="hidden text-[15px] text-[var(--ink-muted)] sm:block">
-          Reserva tu día de piscina, lleva tus entradas QR en el móvil y controla tus bonos de baños.
-        </p>
       </header>
 
       <ui-tabs
@@ -83,16 +79,58 @@ function normalizarTab(valor: string | null): VecinoTabId {
       @if (tabActiva() === 'jornadas') {
         <section class="grid gap-4 sm:gap-5" aria-labelledby="vecino-jornadas-titulo">
           @if (proximaReservaActiva(); as proxima) {
-            <ui-card
-              padding="md"
-              radius="xl"
-              class="block rounded-[20px] ring-1 ring-[var(--primary)]/20"
-              data-testid="acceso-rapido-qr"
-            >
-              <div class="flex items-center justify-between gap-3 rounded-[14px] bg-[var(--primary-soft)]/35 p-1">
+            @if (esPaseDeHoy()) {
+              <div
+                class="rounded-[20px] border border-[#0D6B84]/40 bg-[#0B5D73] p-4 text-white shadow-[0_10px_24px_-12px_rgba(7,62,78,0.4)] sm:p-5"
+                data-testid="acceso-rapido-qr"
+              >
+                <div class="flex flex-wrap items-center justify-between gap-4">
+                  <div class="flex min-w-0 items-center gap-3.5">
+                    <span
+                      class="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-white/15 text-white"
+                      aria-hidden="true"
+                    >
+                      <lucide-icon [img]="qrIcon" [size]="24" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
+                    </span>
+                    <div class="min-w-0 grid gap-0.5">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span
+                          class="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/20 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.05em] text-emerald-200"
+                          data-testid="pase-de-hoy-badge"
+                        >
+                          <span class="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true"></span>
+                          <span>Tu pase de hoy</span>
+                        </span>
+                        @if (proxima.horaInicio && proxima.horaFin) {
+                          <span class="text-[12px] font-medium text-white/80 tabular-nums">
+                            {{ proxima.horaInicio.slice(0, 5) }}–{{ proxima.horaFin.slice(0, 5) }}
+                          </span>
+                        }
+                      </div>
+                      <p class="truncate text-[16px] font-extrabold tracking-[-0.015em] text-white sm:text-[17px]">
+                        Lista para entrar · {{ proxima.plazas }} {{ proxima.plazas === 1 ? 'plaza' : 'plazas' }}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    class="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-[12px] bg-white px-4 py-2.5 text-[14px] font-bold text-[#0B5D73] shadow-sm transition hover:bg-white/90"
+                    data-testid="btn-acceso-rapido-qr"
+                    (click)="abrirQrRapido(proxima)"
+                  >
+                    <lucide-icon [img]="qrIcon" [size]="16" [strokeWidth]="2.2" [absoluteStrokeWidth]="true" />
+                    <span>Enseñar QR</span>
+                  </button>
+                </div>
+              </div>
+            } @else {
+              <div
+                class="flex items-center justify-between gap-3 rounded-[16px] border border-[var(--border)] bg-[var(--surface)] px-4 py-3.5 shadow-[var(--shadow-card)]"
+                data-testid="acceso-rapido-qr"
+              >
                 <div class="flex min-w-0 items-center gap-3">
                   <span
-                    class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--primary-soft)] text-[var(--primary)]"
+                    class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[var(--primary-soft)] text-[var(--primary)]"
                     aria-hidden="true"
                   >
                     <lucide-icon [img]="qrIcon" [size]="20" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
@@ -116,7 +154,7 @@ function normalizarTab(valor: string | null): VecinoTabId {
                   Enseñar QR
                 </button>
               </div>
-            </ui-card>
+            }
           }
 
           <app-quick-filter-strip
@@ -141,7 +179,7 @@ function normalizarTab(valor: string | null): VecinoTabId {
             ></div>
             <div class="absolute inset-0 flex flex-col justify-end p-5 sm:p-6">
               <p class="text-[0.75rem] font-semibold uppercase tracking-[0.08em] text-white/80">
-                Piscina municipal · Jornada única
+                Piscina municipal
               </p>
               <h2
                 id="vecino-jornadas-titulo"
@@ -284,6 +322,9 @@ export class VecinoHomeComponent implements OnInit {
   readonly calendarIcon = Calendar;
   readonly qrIcon = QrCode;
   readonly refreshIcon = RefreshCw;
+  readonly hoy = formatearFechaIso(new Date());
+
+  readonly esPaseDeHoy = computed(() => this.proximaReservaActiva()?.fecha === this.hoy);
 
   readonly tabs = computed<UiTabItem[]>(() => [
     { id: 'jornadas', label: 'Días disponibles' },
