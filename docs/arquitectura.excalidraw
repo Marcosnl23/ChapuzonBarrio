@@ -1,0 +1,165 @@
+{
+  "type": "excalidraw",
+  "version": 2,
+  "source": "https://excalidraw.com",
+  "elements": [
+    {
+      "id": "title",
+      "type": "text",
+      "x": 40,
+      "y": 24,
+      "width": 620,
+      "height": 36,
+      "text": "ChapuzónBarrio — Arquitectura del Sistema",
+      "fontSize": 28,
+      "fontFamily": 1,
+      "strokeColor": "#0f172a",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "roughness": 1,
+      "opacity": 100
+    },
+    {
+      "id": "box-client",
+      "type": "rectangle",
+      "x": 40,
+      "y": 110,
+      "width": 300,
+      "height": 340,
+      "strokeColor": "#0B5D73",
+      "backgroundColor": "#e0f2fe",
+      "fillStyle": "hachure",
+      "strokeWidth": 2,
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": {
+        "type": 3
+      }
+    },
+    {
+      "id": "txt-client",
+      "type": "text",
+      "x": 60,
+      "y": 128,
+      "width": 260,
+      "height": 260,
+      "text": "Frontend SPA (Vercel)\nAngular 19 · Signals · Tailwind\n\n• Vista pública (/jornadas)\n• Vecino: reservas, bonos, QR\n• Taquillero: aforo, venta, validar QR\n\nSolo presentación\n(sin reglas de negocio duplicadas)",
+      "fontSize": 16,
+      "fontFamily": 1,
+      "strokeColor": "#0f172a",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "roughness": 1,
+      "opacity": 100
+    },
+    {
+      "id": "box-api",
+      "type": "rectangle",
+      "x": 440,
+      "y": 110,
+      "width": 410,
+      "height": 340,
+      "strokeColor": "#0f766e",
+      "backgroundColor": "#ccfbf1",
+      "fillStyle": "hachure",
+      "strokeWidth": 2,
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": {
+        "type": 3
+      }
+    },
+    {
+      "id": "txt-api",
+      "type": "text",
+      "x": 460,
+      "y": 128,
+      "width": 370,
+      "height": 290,
+      "text": "Backend API REST (Java 21 · Spring Boot 3.4)\n\n• Security: JWT stateless + roles (VECINO, TAQUILLERO)\n• Controller: REST /api/** (409 Conflict en aforo)\n• Service:\n   - Bloqueo optimista (@Version) + 3 reintentos REQUIRES_NEW\n   - Tokens QR firmados HMAC-SHA256 (sin estado)\n   - Reglas: jornada única, máx. 4 plazas, cancelación 2h\n• Repository: Spring Data JPA",
+      "fontSize": 15,
+      "fontFamily": 1,
+      "strokeColor": "#0f172a",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "roughness": 1,
+      "opacity": 100
+    },
+    {
+      "id": "box-db",
+      "type": "rectangle",
+      "x": 950,
+      "y": 110,
+      "width": 300,
+      "height": 340,
+      "strokeColor": "#4338ca",
+      "backgroundColor": "#e0e7ff",
+      "fillStyle": "hachure",
+      "strokeWidth": 2,
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": {
+        "type": 3
+      }
+    },
+    {
+      "id": "txt-db",
+      "type": "text",
+      "x": 970,
+      "y": 128,
+      "width": 260,
+      "height": 260,
+      "text": "PostgreSQL (Supabase)\n\n• usuarios (rol, credenciales)\n• jornadas (UNIQUE fecha, @Version)\n• reservas (plazas, estado, QR)\n• bonos (10/20 baños, saldo, caducidad)\n\nIntegridad transaccional ACID",
+      "fontSize": 16,
+      "fontFamily": 1,
+      "strokeColor": "#0f172a",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "roughness": 1,
+      "opacity": 100
+    },
+    {
+      "id": "box-ci",
+      "type": "rectangle",
+      "x": 40,
+      "y": 500,
+      "width": 1210,
+      "height": 110,
+      "strokeColor": "#b45309",
+      "backgroundColor": "#fef3c7",
+      "fillStyle": "hachure",
+      "strokeWidth": 2,
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": {
+        "type": 3
+      }
+    },
+    {
+      "id": "txt-ci",
+      "type": "text",
+      "x": 60,
+      "y": 520,
+      "width": 1170,
+      "height": 70,
+      "text": "Calidad y CI (GitHub Actions)\nBackend: JUnit 5 + Mockito + Testcontainers (concurrencia sobre última plaza)  ·  Frontend: Vitest (servicios y guardias)",
+      "fontSize": 16,
+      "fontFamily": 1,
+      "strokeColor": "#0f172a",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "roughness": 1,
+      "opacity": 100
+    }
+  ],
+  "appState": {
+    "viewBackgroundColor": "#ffffff",
+    "gridSize": null
+  },
+  "files": {}
+}
