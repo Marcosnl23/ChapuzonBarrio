@@ -67,4 +67,4 @@ Requisitos: Java 21, Node 22 y cuenta o instancia local de PostgreSQL / Supabase
 
 - Cada regla de negocio de `docs/ficha.md` y cada criterio de aceptación de `/specs` cuenta con su test automatizado (`deberia_<comportamiento_esperado>`), cubriendo límites de aforo, caducidad de bonos y ventana de cancelación de 2 horas.
 - **Pruebas de concurrencia y sabotaje:** test de integración simulando peticiones simultáneas sobre la última plaza disponible de una jornada para verificar que solo una triunfa y el resto recibe `409 Conflict`.
-- **Desarrollo asistido por IA:** flujo estructurado bajo arquitectura Orquestador/Ejecutor documentado en `AGENTS.md` (reglas de arquitectura, diseño previo y contratos) y `memory.md` (trazabilidad de decisiones y estado por rama).
+- **Desarrollo asistido por IA:** flujo estructurado bajo arquitectura Orquestador/Ejecutor documentado en `AGENTS.md` (reglas de arquitectura, diseño previo y contratos).

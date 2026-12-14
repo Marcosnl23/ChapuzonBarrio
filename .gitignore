@@ -18,3 +18,6 @@ frontend/.angular/
 *.iml
 .DS_Store
 Thumbs.db
+
+# Notas locales de trabajo IA
+memory.md
