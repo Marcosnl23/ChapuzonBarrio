@@ -1,5 +1,6 @@
 package es.chapuzonbarrio.controller;
 
+import es.chapuzonbarrio.model.AsistentesCsvExport;
 import es.chapuzonbarrio.model.AsistentesJornadaResponse;
 import es.chapuzonbarrio.model.CancelacionReservaResponse;
 import es.chapuzonbarrio.model.CrearReservaVecinoRequest;
@@ -10,7 +11,10 @@ import es.chapuzonbarrio.model.ValidarQrRequest;
 import es.chapuzonbarrio.service.ReservaService;
 import jakarta.validation.Valid;
 import java.util.List;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -63,6 +67,17 @@ public class ReservaController {
     @GetMapping("/api/taquillero/jornadas/{id}/asistentes")
     public AsistentesJornadaResponse asistentes(@PathVariable Long id) {
         return reservaService.listarAsistentesJornada(id);
+    }
+
+    @GetMapping(value = "/api/taquillero/jornadas/{id}/asistentes.csv", produces = "text/csv; charset=UTF-8")
+    public ResponseEntity<String> asistentesCsv(@PathVariable Long id) {
+        AsistentesCsvExport export = reservaService.exportarAsistentesJornadaCsv(id);
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.parseMediaType("text/csv; charset=UTF-8"));
+        headers.setContentDisposition(ContentDisposition.attachment()
+                .filename("asistentes-jornada-" + export.fecha() + ".csv")
+                .build());
+        return ResponseEntity.ok().headers(headers).body(export.contenido());
     }
 
     @PostMapping("/api/taquillero/reservas/{id}/validar-contingencia")

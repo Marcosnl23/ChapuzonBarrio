@@ -403,6 +403,30 @@ class ReservaWebSecurityTest {
                 .andExpect(status().isForbidden());
     }
 
+    @Test
+    void deberia_permitir_exportar_csv_a_taquillero_y_denegar_a_vecino_y_anonimo() throws Exception {
+        when(reservaService.exportarAsistentesJornadaCsv(7L))
+                .thenReturn(new es.chapuzonbarrio.model.AsistentesCsvExport(
+                        java.time.LocalDate.of(2026, 7, 15),
+                        "reserva_id,titular,email,plazas,estado,origen,modalidad_pago\r\n"));
+
+        mockMvc.perform(get("/api/taquillero/jornadas/7/asistentes.csv")
+                        .header("Authorization", "Bearer " + token(Rol.TAQUILLERO)))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                        .string("Content-Disposition",
+                                "attachment; filename=\"asistentes-jornada-2026-07-15.csv\""))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
+                        .contentType("text/csv;charset=UTF-8"));
+
+        mockMvc.perform(get("/api/taquillero/jornadas/7/asistentes.csv"))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(get("/api/taquillero/jornadas/7/asistentes.csv")
+                        .header("Authorization", "Bearer " + token(Rol.VECINO)))
+                .andExpect(status().isForbidden());
+    }
+
     private ReservaResponse respuestaReserva(Long id) {
         return new ReservaResponse(
                 id, 1L, 7L, 3L, OrigenReserva.VECINO, ModalidadPago.BONO,

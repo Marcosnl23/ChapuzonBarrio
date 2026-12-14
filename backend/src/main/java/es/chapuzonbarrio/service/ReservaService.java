@@ -1,6 +1,7 @@
 package es.chapuzonbarrio.service;
 
 import es.chapuzonbarrio.model.AsistenteReservaItem;
+import es.chapuzonbarrio.model.AsistentesCsvExport;
 import es.chapuzonbarrio.model.AsistentesJornadaResponse;
 import es.chapuzonbarrio.model.Bono;
 import es.chapuzonbarrio.model.CancelacionReservaResponse;
@@ -23,6 +24,7 @@ import es.chapuzonbarrio.repository.ReservaRepository;
 import es.chapuzonbarrio.repository.UsuarioRepository;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -233,6 +235,52 @@ public class ReservaService {
                 items);
     }
 
+    @Transactional(readOnly = true)
+    public AsistentesCsvExport exportarAsistentesJornadaCsv(Long jornadaId) {
+        Jornada jornada = jornadaRepository.findById(jornadaId)
+                .orElseThrow(() -> new JornadaNoEncontradaException(
+                        "La jornada " + jornadaId + " no existe"));
+        AsistentesJornadaResponse asistentes = listarAsistentesJornada(jornadaId);
+        if (asistentes.reservas().isEmpty()) {
+            throw new ConflictoReservaException(
+                    "La jornada no tiene asistentes para exportar");
+        }
+        StringBuilder sb = new StringBuilder();
+        sb.append("reserva_id,titular,email,plazas,estado,origen,modalidad_pago\r\n");
+        for (AsistenteReservaItem item : asistentes.reservas()) {
+            String titular = item.nombreVecino() != null && !item.nombreVecino().isBlank()
+                    ? item.nombreVecino()
+                    : "Venta en taquilla";
+            sb.append(item.reservaId()).append(',')
+                    .append(escaparCsv(titular)).append(',')
+                    .append(escaparCsv(item.emailVecino())).append(',')
+                    .append(item.plazas()).append(',')
+                    .append(item.estado().name()).append(',')
+                    .append(item.origen().name()).append(',')
+                    .append(item.modalidadPago().name()).append("\r\n");
+        }
+        return new AsistentesCsvExport(jornada.getFecha(), sb.toString());
+    }
+
+    private String escaparCsv(String valor) {
+        if (valor == null || valor.isEmpty()) {
+            return "";
+        }
+        String saneado = valor;
+        char primero = saneado.charAt(0);
+        if (primero == '=' || primero == '+' || primero == '-' || primero == '@') {
+            saneado = "'" + saneado;
+        }
+        boolean necesitaComillas = saneado.indexOf(',') >= 0
+                || saneado.indexOf('"') >= 0
+                || saneado.indexOf('\n') >= 0
+                || saneado.indexOf('\r') >= 0;
+        if (!necesitaComillas) {
+            return saneado;
+        }
+        return "\"" + saneado.replace("\"", "\"\"") + "\"";
+    }
+
     @Transactional
     public ValidacionQrResponse validarAcceso(ValidarQrRequest request) {
         QrPayload payload = qrTokenService.validar(request.tokenQr());
@@ -246,6 +294,7 @@ public class ReservaService {
         if (reserva.getEstado() != EstadoReserva.ACTIVA) {
             throw new ConflictoReservaException("La reserva ya fue validada o cancelada");
         }
+        validarJornadaDeHoy(reserva.getJornada());
 
         reserva.marcarValidada(Instant.now(clock));
         reservaRepository.saveAndFlush(reserva);
@@ -258,9 +307,22 @@ public class ReservaService {
         if (reserva.getEstado() != EstadoReserva.ACTIVA) {
             throw new ConflictoReservaException("La reserva ya fue validada o cancelada");
         }
+        validarJornadaDeHoy(reserva.getJornada());
         reserva.marcarValidada(Instant.now(clock));
         reservaRepository.saveAndFlush(reserva);
         return ValidacionQrResponse.desde(reserva);
+    }
+
+    private void validarJornadaDeHoy(Jornada jornada) {
+        LocalDate hoy = LocalDate.now(clock);
+        if (jornada.getFecha().isBefore(hoy)) {
+            throw new ConflictoReservaException(
+                    "No se puede validar el acceso de una jornada pasada");
+        }
+        if (jornada.getFecha().isAfter(hoy)) {
+            throw new ConflictoReservaException(
+                    "No se puede validar el acceso de una jornada futura");
+        }
     }
 
     private void validarJornadaVigente(Jornada jornada) {

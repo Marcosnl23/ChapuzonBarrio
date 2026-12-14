@@ -536,6 +536,104 @@ class ReservaServiceTest {
                 .isInstanceOf(ReservaNoEncontradaException.class);
     }
 
+    @Test
+    void deberia_rechazar_validacion_qr_de_jornada_pasada() {
+        Jornada jornadaPasada = jornada(JORNADA_ID, FECHA.minusDays(1));
+        Reserva reserva = reserva(RESERVA_ID, jornadaPasada, vecino, null,
+                ModalidadPago.PAGADO_TAQUILLA, 1);
+        when(qrTokenService.validar("token-qr"))
+                .thenReturn(new QrPayload(RESERVA_ID, JORNADA_ID, FECHA.minusDays(1), 1));
+        when(reservaRepository.findById(RESERVA_ID)).thenReturn(Optional.of(reserva));
+
+        assertThatThrownBy(() -> servicio(CLOCK).validarAcceso(new ValidarQrRequest("token-qr")))
+                .isInstanceOf(ConflictoReservaException.class)
+                .hasMessageContaining("jornada pasada");
+        verify(reservaRepository, never()).saveAndFlush(any(Reserva.class));
+    }
+
+    @Test
+    void deberia_rechazar_validacion_qr_de_jornada_futura() {
+        Jornada jornadaFutura = jornada(JORNADA_ID, FECHA.plusDays(1));
+        Reserva reserva = reserva(RESERVA_ID, jornadaFutura, vecino, null,
+                ModalidadPago.PAGADO_TAQUILLA, 1);
+        when(qrTokenService.validar("token-qr"))
+                .thenReturn(new QrPayload(RESERVA_ID, JORNADA_ID, FECHA.plusDays(1), 1));
+        when(reservaRepository.findById(RESERVA_ID)).thenReturn(Optional.of(reserva));
+
+        assertThatThrownBy(() -> servicio(CLOCK).validarAcceso(new ValidarQrRequest("token-qr")))
+                .isInstanceOf(ConflictoReservaException.class)
+                .hasMessageContaining("jornada futura");
+        verify(reservaRepository, never()).saveAndFlush(any(Reserva.class));
+    }
+
+    @Test
+    void deberia_rechazar_contingencia_de_jornada_pasada() {
+        Jornada jornadaPasada = jornada(JORNADA_ID, FECHA.minusDays(1));
+        Reserva reserva = reserva(RESERVA_ID, jornadaPasada, vecino, null,
+                ModalidadPago.PAGADO_TAQUILLA, 1);
+        when(reservaRepository.findById(RESERVA_ID)).thenReturn(Optional.of(reserva));
+
+        assertThatThrownBy(() -> servicio(CLOCK).validarContingencia(RESERVA_ID))
+                .isInstanceOf(ConflictoReservaException.class)
+                .hasMessageContaining("jornada pasada");
+        verify(reservaRepository, never()).saveAndFlush(any(Reserva.class));
+    }
+
+    @Test
+    void deberia_rechazar_contingencia_de_jornada_futura() {
+        Jornada jornadaFutura = jornada(JORNADA_ID, FECHA.plusDays(1));
+        Reserva reserva = reserva(RESERVA_ID, jornadaFutura, vecino, null,
+                ModalidadPago.PAGADO_TAQUILLA, 1);
+        when(reservaRepository.findById(RESERVA_ID)).thenReturn(Optional.of(reserva));
+
+        assertThatThrownBy(() -> servicio(CLOCK).validarContingencia(RESERVA_ID))
+                .isInstanceOf(ConflictoReservaException.class)
+                .hasMessageContaining("jornada futura");
+        verify(reservaRepository, never()).saveAndFlush(any(Reserva.class));
+    }
+
+    @Test
+    void deberia_exportar_asistentes_de_jornada_en_csv_con_escapado_y_proteccion_formulas() {
+        Usuario vecinoFormula = new Usuario("=CMD(\"calc\"), \"Ana\"", "ana@demo.es", "$2a$10$hash", Rol.VECINO);
+        ReflectionTestUtils.setField(vecinoFormula, "id", 55L);
+        Reserva reservaVecino = reserva(10L, jornada, vecinoFormula, null, ModalidadPago.BONO, 2);
+        Reserva reservaTaquilla = new Reserva(
+                jornada, null, null, OrigenReserva.TAQUILLA, ModalidadPago.PAGADO_TAQUILLA, 1);
+        ReflectionTestUtils.setField(reservaTaquilla, "id", 11L);
+
+        when(jornadaRepository.findById(JORNADA_ID)).thenReturn(Optional.of(jornada));
+        when(reservaRepository.findAsistentesPorJornadaId(JORNADA_ID))
+                .thenReturn(List.of(reservaVecino, reservaTaquilla));
+
+        var export = servicio(CLOCK).exportarAsistentesJornadaCsv(JORNADA_ID);
+
+        assertThat(export.fecha()).isEqualTo(FECHA);
+        assertThat(export.contenido()).startsWith(
+                "reserva_id,titular,email,plazas,estado,origen,modalidad_pago\r\n");
+        assertThat(export.contenido()).contains(
+                "10,\"'=CMD(\"\"calc\"\"), \"\"Ana\"\"\",ana@demo.es,2,ACTIVA,VECINO,BONO\r\n");
+        assertThat(export.contenido()).contains(
+                "11,Venta en taquilla,,1,ACTIVA,TAQUILLA,PAGADO_TAQUILLA\r\n");
+    }
+
+    @Test
+    void deberia_rechazar_exportacion_csv_si_jornada_no_existe() {
+        when(jornadaRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> servicio(CLOCK).exportarAsistentesJornadaCsv(99L))
+                .isInstanceOf(JornadaNoEncontradaException.class);
+    }
+
+    @Test
+    void deberia_rechazar_exportacion_csv_si_jornada_no_tiene_asistentes() {
+        when(jornadaRepository.findById(JORNADA_ID)).thenReturn(Optional.of(jornada));
+        when(reservaRepository.findAsistentesPorJornadaId(JORNADA_ID)).thenReturn(List.of());
+
+        assertThatThrownBy(() -> servicio(CLOCK).exportarAsistentesJornadaCsv(JORNADA_ID))
+                .isInstanceOf(ConflictoReservaException.class)
+                .hasMessageContaining("no tiene asistentes");
+    }
+
     private ReservaService servicio(Clock clock) {
         return new ReservaService(
                 reservaRepository,
