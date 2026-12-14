@@ -159,4 +159,14 @@ describe('TaquilleroVentasTabComponent', () => {
     );
     expect(fixture.nativeElement.querySelector('[data-testid="venta-qr-dialog"]')).toBeNull();
   });
+
+  it('deberia_no_mostrar_mensaje_sin_jornada_mientras_carga_la_lista', () => {
+    expect(fixture.nativeElement.querySelector('[data-testid="venta-sin-seleccion"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="venta-cargando-jornada"]')).not.toBeNull();
+
+    responderListado([]);
+    expect(fixture.nativeElement.querySelector('[data-testid="venta-sin-seleccion"]')?.textContent).toContain(
+      'No hay ninguna jornada publicada para esta fecha.',
+    );
+  });
 });

@@ -228,39 +228,43 @@ function capitalizarPrimera(texto: string): string {
               </ui-alert>
             }
 
-            @if (jornadaDisponible(); as disponible) {
-              <div class="grid gap-2 rounded-[12px] bg-[var(--surface-subtle)] p-4">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-[14px] font-bold text-[var(--ink)]">
-                    Jornada única diaria
-                  </span>
-                  <span class="tabular-nums text-[13px] font-semibold text-[var(--ink-muted)]">
-                    {{ disponible.fecha }}
-                  </span>
-                </div>
-                <div class="flex items-center justify-between gap-2 text-[13px] text-[var(--ink-muted)]">
-                  <span class="tabular-nums">
-                    {{ formatearHora(disponible.horaInicio) }} – {{ formatearHora(disponible.horaFin) }}
-                  </span>
-                  <span class="flex items-center gap-1 tabular-nums font-semibold text-[var(--ink)]">
-                    <lucide-icon [img]="usersIcon" [size]="14" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
-                    {{ disponible.plazasLibres }} libres
-                  </span>
-                </div>
-              </div>
+            @if (cargando()) {
+              <ui-skeleton variant="row" data-testid="venta-cargando-jornada" />
             } @else {
-              @if (jornada(); as actual) {
-                <ui-alert tone="warning" data-testid="venta-no-disponible">
-                  {{
-                    actual.estado === 'CERRADO'
-                      ? 'La jornada está cerrada y no admite nuevas ventas en taquilla.'
-                      : 'La jornada ha completado su aforo y no quedan plazas libres.'
-                  }}
-                </ui-alert>
+              @if (jornadaDisponible(); as disponible) {
+                <div class="grid gap-2 rounded-[12px] bg-[var(--surface-subtle)] p-4">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[14px] font-bold text-[var(--ink)]">
+                      Jornada única diaria
+                    </span>
+                    <span class="tabular-nums text-[13px] font-semibold text-[var(--ink-muted)]">
+                      {{ disponible.fecha }}
+                    </span>
+                  </div>
+                  <div class="flex items-center justify-between gap-2 text-[13px] text-[var(--ink-muted)]">
+                    <span class="tabular-nums">
+                      {{ formatearHora(disponible.horaInicio) }} – {{ formatearHora(disponible.horaFin) }}
+                    </span>
+                    <span class="flex items-center gap-1 tabular-nums font-semibold text-[var(--ink)]">
+                      <lucide-icon [img]="usersIcon" [size]="14" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
+                      {{ disponible.plazasLibres }} libres
+                    </span>
+                  </div>
+                </div>
               } @else {
-                <ui-alert tone="info" data-testid="venta-sin-seleccion">
-                  No hay ninguna jornada publicada para esta fecha.
-                </ui-alert>
+                @if (jornada(); as actual) {
+                  <ui-alert tone="warning" data-testid="venta-no-disponible">
+                    {{
+                      actual.estado === 'CERRADO'
+                        ? 'La jornada está cerrada y no admite nuevas ventas en taquilla.'
+                        : 'La jornada ha completado su aforo y no quedan plazas libres.'
+                    }}
+                  </ui-alert>
+                } @else {
+                  <ui-alert tone="info" data-testid="venta-sin-seleccion">
+                    No hay ninguna jornada publicada para esta fecha.
+                  </ui-alert>
+                }
               }
             }
 
