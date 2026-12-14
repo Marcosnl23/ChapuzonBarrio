@@ -97,6 +97,28 @@ function leerJornadaDesdeState(jornadaId: number): JornadaResponse | null {
         <div class="mx-auto grid max-w-2xl gap-5">
           <app-jornada-detail-header [jornada]="jornadaActual" (volver)="volverAJornadas()" />
 
+          @if (reservaActiva(); as activa) {
+            <ui-alert tone="success" title="Ya tienes reserva" data-testid="banner-ya-tienes-reserva">
+              <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <p class="m-0 text-[14px]">
+                  Tienes una reserva activa para esta jornada ({{ activa.plazas }} {{ activa.plazas === 1 ? 'plaza' : 'plazas' }}).
+                </p>
+                <button
+                  type="button"
+                  uiButton
+                  variant="primary"
+                  size="sm"
+                  class="shrink-0"
+                  data-testid="btn-ver-qr-reserva-activa"
+                  (click)="abrirQrReservaActiva()"
+                >
+                  <lucide-icon [img]="qrIcon" [size]="15" [strokeWidth]="2" [absoluteStrokeWidth]="true" aria-hidden="true" />
+                  <span>Ver QR del pase</span>
+                </button>
+              </div>
+            </ui-alert>
+          }
+
           <ui-card padding="lg" radius="xl">
             <form class="grid gap-5" (submit)="onSubmit($event)">
               <div class="grid gap-1">
@@ -370,6 +392,7 @@ export class VecinoJornadaDetailComponent implements OnInit {
   readonly enviando = signal(false);
   readonly errorReserva = signal<string | null>(null);
   readonly reservaCreada = signal<ReservaResponse | null>(null);
+  readonly reservaActiva = signal<ReservaResponse | null>(null);
 
   private modalidadTocadaPorUsuario = false;
   private bonoSeleccionadoManualmente = false;
@@ -410,7 +433,7 @@ export class VecinoJornadaDetailComponent implements OnInit {
   );
 
   readonly puedeConfirmar = computed(() => {
-    if (!this.jornadaDisponible() || this.enviando()) {
+    if (!this.jornadaDisponible() || this.enviando() || this.reservaActiva() !== null) {
       return false;
     }
     if (this.modalidad() === 'BONO') {
@@ -437,6 +460,7 @@ export class VecinoJornadaDetailComponent implements OnInit {
     }
 
     this.cargarBonos();
+    this.cargarReservaActiva(idParam);
   }
 
   volverAJornadas(): void {
@@ -526,6 +550,7 @@ export class VecinoJornadaDetailComponent implements OnInit {
     this.reservasService.reservar(payload).subscribe({
       next: (reserva) => {
         this.enviando.set(false);
+        this.reservaActiva.set(reserva);
         this.reservaCreada.set(reserva);
         this.refrescarJornadaActual(actual.id);
         this.cargarBonos();
@@ -542,6 +567,26 @@ export class VecinoJornadaDetailComponent implements OnInit {
 
   cerrarDialogoQr(): void {
     this.reservaCreada.set(null);
+  }
+
+  abrirQrReservaActiva(): void {
+    const activa = this.reservaActiva();
+    if (activa) {
+      this.reservaCreada.set(activa);
+    }
+  }
+
+  private cargarReservaActiva(jornadaId: number): void {
+    this.reservasService.listarPropias().subscribe({
+      next: (reservas) => {
+        const activa =
+          reservas.find((r) => r.jornadaId === jornadaId && r.estado === 'ACTIVA') ?? null;
+        this.reservaActiva.set(activa);
+      },
+      error: () => {
+        // Silencioso: si falla la consulta auxiliar no bloquea la ficha.
+      },
+    });
   }
 
   private cargarJornadaPorId(jornadaId: number): void {

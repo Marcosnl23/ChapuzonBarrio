@@ -108,6 +108,7 @@ describe('VecinoJornadaDetailComponent', () => {
     configurar('7');
     http.expectOne('/api/jornadas/7').flush(JORNADA_ABIERTA);
     http.expectOne('/api/vecino/bonos').flush([BONO_CADUCA_ANTES]);
+    http.expectOne({ method: 'GET', url: '/api/vecino/reservas' }).flush([]);
     fixture.detectChanges();
     expect(root().querySelector<HTMLElement>('[data-testid="jornada-kpi-plazas"]')!.textContent).toContain('42');
     expect(root().textContent).toContain('2 horas antes de la apertura de la jornada');
@@ -121,6 +122,7 @@ describe('VecinoJornadaDetailComponent', () => {
     http.expectOne('/api/jornadas/7').flush(JORNADA_ABIERTA);
     // Orden inverso: FEFO debe elegir el de caducidad más próxima (id 5).
     http.expectOne('/api/vecino/bonos').flush([BONO_CADUCA_DESPUES, BONO_CADUCA_ANTES]);
+    http.expectOne({ method: 'GET', url: '/api/vecino/reservas' }).flush([]);
     fixture.detectChanges();
 
     expect(root().querySelector('[data-testid="badge-bono-recomendado"]')?.textContent).toContain('Recomendado');
@@ -144,6 +146,7 @@ describe('VecinoJornadaDetailComponent', () => {
     configurar('7');
     http.expectOne('/api/jornadas/7').flush(JORNADA_ABIERTA);
     http.expectOne('/api/vecino/bonos').flush([BONO_CADUCA_DESPUES, BONO_CADUCA_ANTES]);
+    http.expectOne({ method: 'GET', url: '/api/vecino/reservas' }).flush([]);
     fixture.detectChanges();
 
     const opcionBono9 = root().querySelector<HTMLButtonElement>('[data-testid="opcion-bono"][data-bono-id="9"]')!;
@@ -164,6 +167,7 @@ describe('VecinoJornadaDetailComponent', () => {
     configurar('7');
     http.expectOne('/api/jornadas/7').flush(JORNADA_ABIERTA);
     http.expectOne('/api/vecino/bonos').flush([BONO_CADUCA_ANTES]);
+    http.expectOne({ method: 'GET', url: '/api/vecino/reservas' }).flush([]);
     fixture.detectChanges();
 
     const kpi = root().querySelector<HTMLElement>('[data-testid="jornada-kpi-plazas"]')!;
@@ -177,6 +181,7 @@ describe('VecinoJornadaDetailComponent', () => {
 
     http.expectOne('/api/jornadas/7').flush(JORNADA_ABIERTA);
     http.expectOne('/api/vecino/bonos').flush([BONO_CADUCA_ANTES]);
+    http.expectOne({ method: 'GET', url: '/api/vecino/reservas' }).flush([]);
     fixture.detectChanges();
 
     const botonMas = root().querySelector<HTMLButtonElement>('button[aria-label="Añadir una plaza"]')!;
@@ -219,6 +224,7 @@ describe('VecinoJornadaDetailComponent', () => {
 
     http.expectOne('/api/jornadas/7').flush(JORNADA_ABIERTA);
     http.expectOne('/api/vecino/bonos').flush([]);
+    http.expectOne({ method: 'GET', url: '/api/vecino/reservas' }).flush([]);
     fixture.detectChanges();
 
     expect(root().querySelector('[data-testid="link-comprar-bono"]')).not.toBeNull();
@@ -253,6 +259,7 @@ describe('VecinoJornadaDetailComponent', () => {
 
     http.expectOne('/api/jornadas/7').flush(JORNADA_ABIERTA);
     http.expectOne('/api/vecino/bonos').flush([BONO_CADUCA_ANTES]);
+    http.expectOne({ method: 'GET', url: '/api/vecino/reservas' }).flush([]);
     fixture.detectChanges();
 
     root().querySelector<HTMLButtonElement>('[data-testid="btn-confirmar-reserva"]')!.click();
@@ -282,10 +289,32 @@ describe('VecinoJornadaDetailComponent', () => {
     configurar('8');
 
     http.expectOne('/api/vecino/bonos').flush([BONO_CADUCA_ANTES]);
+    http.expectOne({ method: 'GET', url: '/api/vecino/reservas' }).flush([]);
     fixture.detectChanges();
 
     const botonConfirmar = root().querySelector<HTMLButtonElement>('[data-testid="btn-confirmar-reserva"]')!;
     expect(botonConfirmar.disabled).toBe(true);
     expect(root().textContent).toContain('Jornada cerrada');
+  });
+
+  it('deberia_mostrar_banner_ya_tienes_reserva_con_acceso_directo_al_qr_y_bloquear_duplicado', () => {
+    configurar('7');
+    http.expectOne('/api/jornadas/7').flush(JORNADA_ABIERTA);
+    http.expectOne('/api/vecino/bonos').flush([BONO_CADUCA_ANTES]);
+    http.expectOne({ method: 'GET', url: '/api/vecino/reservas' }).flush([RESERVA_CREADA]);
+    fixture.detectChanges();
+
+    const banner = root().querySelector<HTMLElement>('[data-testid="banner-ya-tienes-reserva"]');
+    expect(banner).not.toBeNull();
+    expect(banner?.textContent).toContain('Ya tienes reserva');
+    expect(root().querySelector<HTMLButtonElement>('[data-testid="btn-confirmar-reserva"]')!.disabled).toBe(true);
+
+    const btnQr = banner!.querySelector<HTMLButtonElement>('[data-testid="btn-ver-qr-reserva-activa"]')!;
+    btnQr.click();
+    fixture.detectChanges();
+
+    const dialogo = root().querySelector<HTMLElement>('[role="dialog"]');
+    expect(dialogo).not.toBeNull();
+    expect(dialogo?.textContent).toContain(RESERVA_CREADA.tokenQr);
   });
 });

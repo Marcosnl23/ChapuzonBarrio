@@ -317,4 +317,13 @@ describe('PublicJornadasComponent', () => {
       queryParams: { returnUrl: `/vecino/jornadas/99?fecha=${hoy}` },
     });
   });
+
+  it('deberia_mantener_ancho_minimo_en_selector_de_fecha_para_no_cortar_el_anio_en_movil', () => {
+    configurar({ fecha: '2026-07-15' });
+    http.expectOne('/api/jornadas?fechaDesde=2026-07-15&fechaHasta=2026-07-21').flush([JORNADA_ABIERTA]);
+    fixture.detectChanges();
+
+    const inputFecha = fixture.nativeElement.querySelector<HTMLInputElement>('#quick-filter-date')!;
+    expect(inputFecha.className).toContain('min-w-[11.25rem]');
+  });
 });

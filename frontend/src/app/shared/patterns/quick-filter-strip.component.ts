@@ -44,7 +44,7 @@ function parsearFechaLocal(fechaIso: string): Date {
             Próx. semana
           </button>
 
-          <div class="relative inline-flex shrink-0 items-center" data-testid="filtro-fecha-wrap">
+          <div class="relative inline-flex min-w-[11.25rem] shrink-0 items-center" data-testid="filtro-fecha-wrap">
             <label class="sr-only" for="quick-filter-date">Elegir fecha de inicio</label>
             <span
               aria-hidden="true"
@@ -153,7 +153,7 @@ export class QuickFilterStripComponent {
 
   clasesInputFecha(): string {
     const base =
-      'ui-date-input relative min-h-11 cursor-pointer rounded-full border pl-10 pr-4 text-[13px] font-semibold tabular-nums transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]';
+      'ui-date-input relative min-h-11 w-full min-w-[11.25rem] cursor-pointer rounded-full border pl-10 pr-4 text-[13px] font-semibold tabular-nums transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]';
     return this.esFechaPersonalizada()
       ? `${base} border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary)]`
       : `${base} border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--primary)]`;

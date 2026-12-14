@@ -13,6 +13,12 @@ export default defineConfig({
     setupFiles: ['src/test-setup.ts'],
     include: ['src/**/*.spec.ts'],
     reporters: ['default'],
+    pool: 'vmThreads',
+    poolOptions: {
+      vmThreads: {
+        memoryLimit: '512MB',
+      },
+    },
     server: {
       deps: {
         inline: [/@angular/],
