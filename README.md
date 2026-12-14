@@ -4,6 +4,14 @@ Sistema de reserva de entradas y gestión de bonos para la piscina municipal del
 
 **Demo:** [Sin URL](https://chapuzonbarrio.vercel.app) *(Usuario demo vecino: `vecino@demo.es` / `Demo1234!` · Taquillero: `taquillero@demo.es` / `Demo1234!`)* · **Stack:** Java 21, Spring Boot 3.4, PostgreSQL (Supabase), Angular 19 · ![CI](https://github.com/Marcosnl23/ChapuzonBarrio/actions/workflows/ci.yml/badge.svg)
 
+## Capturas
+
+| Vista | Escritorio | Móvil |
+| --- | --- | --- |
+| **Jornadas públicas** | <img src="docs/screenshots/jornadas-desktop.png" alt="Jornadas públicas en escritorio" width="600" /> | <img src="docs/screenshots/jornadas-mobile.png" alt="Jornadas públicas en móvil" width="200" /> |
+| **Panel de vecino** | <img src="docs/screenshots/vecino-desktop.png" alt="Panel de vecino en escritorio" width="600" /> | <img src="docs/screenshots/vecino-mobile.png" alt="Panel de vecino en móvil" width="200" /> |
+| **Panel de taquillero** | <img src="docs/screenshots/taquillero-desktop.png" alt="Panel de taquillero en escritorio" width="600" /> | <img src="docs/screenshots/taquillero-mobile.png" alt="Panel de taquillero en móvil" width="200" /> |
+
 ## Cómo levantarlo
 
 Requisitos: Java 21, Node 22 y cuenta o instancia local de PostgreSQL / Supabase.
