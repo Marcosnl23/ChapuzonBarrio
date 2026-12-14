@@ -4,9 +4,10 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Calendar, LucideAngularModule, ShieldCheck } from 'lucide-angular';
 import { AuthService } from '../auth/auth.service';
 import { QrValidatorPanelComponent } from '../shared/patterns/qr-validator-panel.component';
-import { BadgeComponent, TabsComponent, UiTabItem } from '../shared/ui';
+import { TabsComponent, UiTabItem } from '../shared/ui';
 import { TaquilleroBonosTabComponent } from './taquillero-bonos-tab.component';
 import { TaquilleroJornadasTabComponent } from './taquillero-jornadas-tab.component';
+import { TaquilleroResumenHoyComponent } from './taquillero-resumen-hoy.component';
 import { TaquilleroVentasTabComponent } from './taquillero-ventas-tab.component';
 
 export type TaquilleroTabId = 'jornadas' | 'taquilla' | 'qr' | 'bonos';
@@ -35,9 +36,9 @@ function formatearFechaHoy(): string {
   standalone: true,
   imports: [
     LucideAngularModule,
-    BadgeComponent,
     TabsComponent,
     TaquilleroJornadasTabComponent,
+    TaquilleroResumenHoyComponent,
     TaquilleroVentasTabComponent,
     QrValidatorPanelComponent,
     TaquilleroBonosTabComponent,
@@ -50,21 +51,18 @@ function formatearFechaHoy(): string {
       >
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="grid gap-1">
-            <div class="flex flex-wrap items-center gap-2.5">
-              <ui-badge tone="info" [dot]="true">Taquilla municipal</ui-badge>
-              <span
-                class="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--ink-muted)]"
-                data-testid="taquillero-fecha-hoy"
-              >
-                <lucide-icon
-                  [img]="calendarIcon"
-                  [size]="14"
-                  [strokeWidth]="2"
-                  [absoluteStrokeWidth]="true"
-                />
-                <span>{{ fechaHoy }}</span>
-              </span>
-            </div>
+            <span
+              class="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--ink-muted)]"
+              data-testid="taquillero-fecha-hoy"
+            >
+              <lucide-icon
+                [img]="calendarIcon"
+                [size]="14"
+                [strokeWidth]="2"
+                [absoluteStrokeWidth]="true"
+              />
+              <span>{{ fechaHoy }}</span>
+            </span>
 
             <h1
               id="taquillero-titulo"
@@ -72,24 +70,6 @@ function formatearFechaHoy(): string {
             >
               Panel de taquilla
             </h1>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-3">
-            @if (usuario(); as actual) {
-              <div
-                class="inline-flex items-center gap-2 rounded-full bg-[var(--surface-subtle)] px-3.5 py-2 text-[13px] font-semibold text-[var(--ink)]"
-                data-testid="taquillero-usuario"
-              >
-                <lucide-icon
-                  [img]="shieldIcon"
-                  [size]="15"
-                  [strokeWidth]="2"
-                  [absoluteStrokeWidth]="true"
-                  class="text-[var(--primary)]"
-                />
-                <span>{{ actual.nombre }}</span>
-              </div>
-            }
           </div>
         </div>
 
@@ -108,7 +88,10 @@ function formatearFechaHoy(): string {
       >
         @switch (tabActiva()) {
           @case ('jornadas') {
-            <app-taquillero-jornadas-tab />
+            <div class="grid min-w-0 gap-5">
+              <app-taquillero-resumen-hoy (navegarTab)="seleccionarTab($event)" />
+              <app-taquillero-jornadas-tab />
+            </div>
           }
           @case ('taquilla') {
             <app-taquillero-ventas-tab />

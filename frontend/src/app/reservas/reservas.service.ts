@@ -43,6 +43,12 @@ export class ReservasService {
     return this.http.get<AsistentesJornadaResponse>(`/api/taquillero/jornadas/${jornadaId}/asistentes`);
   }
 
+  exportarAsistentesJornadaCsv(jornadaId: number): Observable<Blob> {
+    return this.http.get(`/api/taquillero/jornadas/${jornadaId}/asistentes.csv`, {
+      responseType: 'blob',
+    });
+  }
+
   validarContingencia(reservaId: number): Observable<ValidacionQrResponse> {
     return this.http.post<ValidacionQrResponse>(
       `/api/taquillero/reservas/${reservaId}/validar-contingencia`,

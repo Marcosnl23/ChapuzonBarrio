@@ -224,4 +224,98 @@ describe('TaquilleroJornadasTabComponent', () => {
     expect(fixture.nativeElement.querySelector('[data-testid="kpi-activas"]')?.textContent).toContain('0');
     expect(fixture.nativeElement.querySelector('[data-testid="validar-sin-qr-21"]')).toBeNull();
   });
+
+  it('deberia_mostrar_control_de_puerta_en_solo_lectura_para_jornadas_distintas_a_hoy', () => {
+    const jornadaFutura = { ...JORNADA_HOY, id: 2, fecha: sumarDias(HOY, 1) };
+    responderListadoInicial([jornadaFutura]);
+
+    fixture.nativeElement.querySelector<HTMLButtonElement>('[data-testid="control-puerta-btn-2"]')!.click();
+    fixture.detectChanges();
+
+    const get = http.expectOne('/api/taquillero/jornadas/2/asistentes');
+    expect(get.request.method).toBe('GET');
+    get.flush({
+      jornadaId: 2,
+      aforoMaximo: 100,
+      plazasOcupadas: 3,
+      plazasLibres: 97,
+      plazasYaValidadas: 0,
+      plazasPendientesLlegar: 3,
+      plazasVentaTaquilla: 0,
+      reservas: [
+        { reservaId: 21, plazas: 3, estado: 'ACTIVA', origen: 'VECINO', modalidadPago: 'PAGADO_TAQUILLA', nombreVecino: 'Luis', emailVecino: 'luis@demo.es' },
+      ],
+    });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[data-testid="control-puerta-solo-lectura"]')?.textContent)
+      .toContain('Solo lectura');
+    expect(fixture.nativeElement.querySelector('[data-testid="asistente-row-21"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="validar-sin-qr-21"]')).toBeNull();
+  });
+
+  it('deberia_mostrar_badges_de_aforo_critico_y_completo_y_exportar_csv', () => {
+    const jornadaCritica = { ...JORNADA_HOY, id: 10, plazasOcupadas: 85, plazasLibres: 15 };
+    const jornadaCompleta = { ...JORNADA_HOY, id: 11, fecha: sumarDias(HOY, 1), plazasOcupadas: 100, plazasLibres: 0 };
+    responderListadoInicial([jornadaCritica, jornadaCompleta]);
+
+    expect(fixture.nativeElement.querySelector('[data-testid="aforo-critico-badge-10"]')?.textContent)
+      .toContain('Aforo crítico');
+    expect(fixture.nativeElement.querySelector('[data-testid="aforo-completo-badge-11"]')?.textContent)
+      .toContain('Aforo completo');
+
+    fixture.nativeElement.querySelector<HTMLButtonElement>('[data-testid="control-puerta-btn-10"]')!.click();
+    fixture.detectChanges();
+    http.expectOne('/api/taquillero/jornadas/10/asistentes').flush({
+      jornadaId: 10,
+      aforoMaximo: 100,
+      plazasOcupadas: 85,
+      plazasLibres: 15,
+      plazasYaValidadas: 40,
+      plazasPendientesLlegar: 45,
+      plazasVentaTaquilla: 10,
+      reservas: [
+        { reservaId: 30, plazas: 2, estado: 'ACTIVA', origen: 'VECINO', modalidadPago: 'BONO', nombreVecino: 'Ana', emailVecino: 'ana@demo.es' },
+      ],
+    });
+    fixture.detectChanges();
+
+    const createUrlSpy = vi.fn().mockReturnValue('blob:csv-test');
+    const revokeUrlSpy = vi.fn();
+    Object.defineProperty(URL, 'createObjectURL', { value: createUrlSpy, configurable: true, writable: true });
+    Object.defineProperty(URL, 'revokeObjectURL', { value: revokeUrlSpy, configurable: true, writable: true });
+
+    fixture.nativeElement.querySelector<HTMLButtonElement>('[data-testid="exportar-csv-btn"]')!.click();
+    fixture.detectChanges();
+
+    const csvReq = http.expectOne('/api/taquillero/jornadas/10/asistentes.csv');
+    expect(csvReq.request.method).toBe('GET');
+    expect(csvReq.request.responseType).toBe('blob');
+    csvReq.flush(new Blob(['reserva_id,titular\r\n'], { type: 'text/csv' }));
+    fixture.detectChanges();
+
+    expect(createUrlSpy).toHaveBeenCalledTimes(1);
+    expect(revokeUrlSpy).toHaveBeenCalledWith('blob:csv-test');
+  });
+
+  it('deberia_deshabilitar_exportar_csv_si_la_jornada_no_tiene_asistentes', () => {
+    responderListadoInicial([JORNADA_HOY]);
+
+    fixture.nativeElement.querySelector<HTMLButtonElement>('[data-testid="control-puerta-btn-1"]')!.click();
+    fixture.detectChanges();
+    http.expectOne('/api/taquillero/jornadas/1/asistentes').flush({
+      jornadaId: 1,
+      aforoMaximo: 100,
+      plazasOcupadas: 0,
+      plazasLibres: 100,
+      plazasYaValidadas: 0,
+      plazasPendientesLlegar: 0,
+      plazasVentaTaquilla: 0,
+      reservas: [],
+    });
+    fixture.detectChanges();
+
+    const botonCsv = fixture.nativeElement.querySelector<HTMLButtonElement>('[data-testid="exportar-csv-btn"]')!;
+    expect(botonCsv.disabled).toBe(true);
+  });
 });

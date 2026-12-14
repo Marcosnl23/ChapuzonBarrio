@@ -5,6 +5,7 @@ import {
   Calendar,
   Clock,
   DoorOpen,
+  Download,
   Lock,
   LockOpen,
   LucideAngularModule,
@@ -87,7 +88,7 @@ function capitalizarPrimera(texto: string): string {
             Jornadas y control de aforo
           </h2>
           <p class="mt-0.5 text-[15px] text-[var(--ink-muted)]">
-            Publica jornadas diarias, programa el calendario de hasta 31 días y gestiona el aforo y la puerta.
+            Calendario, aforo y control de puerta.
           </p>
         </div>
 
@@ -277,9 +278,20 @@ function capitalizarPrimera(texto: string): string {
                     </div>
                   </div>
 
-                  <ui-badge [tone]="tonoBadge(jornada)" [dot]="true">
-                    {{ etiquetaBadge(jornada) }}
-                  </ui-badge>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    @if (alertaAforo(jornada); as alerta) {
+                      <ui-badge
+                        [tone]="alerta.tono"
+                        [dot]="true"
+                        [attr.data-testid]="alerta.testId + '-' + jornada.id"
+                      >
+                        {{ alerta.etiqueta }}
+                      </ui-badge>
+                    }
+                    <ui-badge [tone]="tonoBadge(jornada)" [dot]="true">
+                      {{ etiquetaBadge(jornada) }}
+                    </ui-badge>
+                  </div>
                 </div>
 
                 <div class="grid gap-3 rounded-[12px] bg-[var(--surface-subtle)] p-4">
@@ -669,6 +681,12 @@ function capitalizarPrimera(texto: string): string {
         (closed)="cerrarControlPuerta()"
       >
         <div class="grid gap-4" data-testid="control-puerta-panel">
+          @if (controlSoloLectura()) {
+            <ui-alert tone="info" data-testid="control-puerta-solo-lectura">
+              Solo lectura: la validación de acceso en puerta únicamente está disponible para la jornada de hoy.
+            </ui-alert>
+          }
+
           @if (errorControl()) {
             <ui-alert tone="error" data-testid="control-puerta-error">
               {{ errorControl() }}
@@ -698,19 +716,36 @@ function capitalizarPrimera(texto: string): string {
               </div>
             </div>
 
-            <ui-field label="Buscar asistente" forId="control-busqueda" hint="Filtra por nombre o email en vivo.">
-              <lucide-icon uiFieldIcon [img]="searchIcon" [size]="16" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
-              <input
-                id="control-busqueda"
-                type="search"
-                uiInput
-                class="pl-10"
-                [value]="busquedaAsistente()"
-                (input)="busquedaAsistente.set($any($event.target).value)"
-                placeholder="Nombre o email..."
-                data-testid="control-busqueda"
-              />
-            </ui-field>
+            <div class="flex flex-wrap items-end gap-3">
+              <div class="min-w-[200px] flex-1">
+                <ui-field label="Buscar asistente" forId="control-busqueda" hint="Filtra por nombre o email en vivo.">
+                  <lucide-icon uiFieldIcon [img]="searchIcon" [size]="16" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
+                  <input
+                    id="control-busqueda"
+                    type="search"
+                    uiInput
+                    class="pl-10"
+                    [value]="busquedaAsistente()"
+                    (input)="busquedaAsistente.set($any($event.target).value)"
+                    placeholder="Nombre o email..."
+                    data-testid="control-busqueda"
+                  />
+                </ui-field>
+              </div>
+              <button
+                type="button"
+                uiButton
+                variant="outline"
+                size="sm"
+                [loading]="exportandoCsv()"
+                [disabled]="exportandoCsv() || info.reservas.length === 0"
+                (click)="exportarCsv()"
+                data-testid="exportar-csv-btn"
+              >
+                <lucide-icon [img]="downloadIcon" [size]="15" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
+                <span>Exportar CSV</span>
+              </button>
+            </div>
 
             @if (asistentesFiltrados().length === 0) {
               <p class="text-[14px] text-[var(--ink-muted)]" data-testid="control-sin-resultados">
@@ -743,7 +778,7 @@ function capitalizarPrimera(texto: string): string {
                           <ui-badge [tone]="tonoEstadoReserva(item.estado)" [dot]="true">{{ etiquetaEstadoReserva(item.estado) }}</ui-badge>
                         </td>
                         <td class="px-3 py-2">
-                          @if (item.estado === 'ACTIVA') {
+                          @if (item.estado === 'ACTIVA' && !controlSoloLectura()) {
                             <button
                               type="button"
                               uiButton
@@ -786,6 +821,7 @@ export class TaquilleroJornadasTabComponent implements OnInit {
   readonly unlockIcon = LockOpen;
   readonly refreshIcon = RefreshCw;
   readonly doorIcon = DoorOpen;
+  readonly downloadIcon = Download;
   readonly searchIcon = Search;
 
   readonly hoy = formatearFechaIso(new Date());
@@ -827,6 +863,7 @@ export class TaquilleroJornadasTabComponent implements OnInit {
   readonly errorControl = signal<string | null>(null);
   readonly busquedaAsistente = signal('');
   readonly validandoReservaId = signal<number | null>(null);
+  readonly exportandoCsv = signal(false);
 
   readonly jornadasOrdenadas = computed(() =>
     [...this.jornadas()].sort((a, b) => a.fecha.localeCompare(b.fecha)),
@@ -842,6 +879,11 @@ export class TaquilleroJornadasTabComponent implements OnInit {
     const actual = this.jornadaControl();
     if (!actual) return 'Control de puerta';
     return `Control de puerta · Jornada · ${actual.fecha}`;
+  });
+
+  readonly controlSoloLectura = computed(() => {
+    const actual = this.jornadaControl();
+    return actual !== null && actual.fecha !== this.hoy;
   });
 
   readonly asistentesFiltrados = computed(() => {
@@ -1007,6 +1049,44 @@ export class TaquilleroJornadasTabComponent implements OnInit {
     this.asistentes.set(null);
     this.errorControl.set(null);
     this.busquedaAsistente.set('');
+    this.exportandoCsv.set(false);
+  }
+
+  exportarCsv(): void {
+    const actual = this.jornadaControl();
+    if (!actual || this.exportandoCsv() || (this.asistentes()?.reservas.length ?? 0) === 0) return;
+    this.exportandoCsv.set(true);
+    this.errorControl.set(null);
+
+    this.reservasService.exportarAsistentesJornadaCsv(actual.id).subscribe({
+      next: (blob) => {
+        this.exportandoCsv.set(false);
+        const url = URL.createObjectURL(blob);
+        const enlace = document.createElement('a');
+        enlace.href = url;
+        enlace.download = `asistentes-jornada-${actual.fecha}.csv`;
+        enlace.click();
+        URL.revokeObjectURL(url);
+      },
+      error: (err) => {
+        this.exportandoCsv.set(false);
+        this.errorControl.set(extraerMensajeError(err, 'No se ha podido exportar el CSV de asistentes.'));
+      },
+    });
+  }
+
+  alertaAforo(
+    jornada: JornadaResponse,
+  ): { tono: 'warning' | 'closed'; etiqueta: string; testId: string } | null {
+    if (jornada.aforoMaximo <= 0) return null;
+    const ratio = jornada.plazasOcupadas / jornada.aforoMaximo;
+    if (ratio >= 1) {
+      return { tono: 'closed', etiqueta: 'Aforo completo', testId: 'aforo-completo-badge' };
+    }
+    if (ratio >= 0.85) {
+      return { tono: 'warning', etiqueta: 'Aforo crítico', testId: 'aforo-critico-badge' };
+    }
+    return null;
   }
 
   private cargarAsistentes(jornadaId: number): void {

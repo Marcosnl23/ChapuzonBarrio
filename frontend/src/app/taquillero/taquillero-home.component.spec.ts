@@ -44,6 +44,10 @@ describe('TaquilleroHomeComponent', () => {
     router = TestBed.inject(Router);
     auth = TestBed.inject(AuthService);
     fixture.detectChanges();
+    if (!tabInicial || tabInicial === 'jornadas') {
+      http.expectOne(`/api/jornadas?fecha=${HOY}`).flush([]);
+      fixture.detectChanges();
+    }
   }
 
   afterEach(() => {
@@ -90,7 +94,7 @@ describe('TaquilleroHomeComponent', () => {
   it('deberia_mantener_el_nombre_de_usuario_visible_sin_ofrecer_logout_local', () => {
     crearComponente('bonos');
     // La sesión se cierra desde la navbar global; este home no debe duplicarla.
-    expect(fixture.nativeElement.textContent).toContain('Taquilla municipal');
+    expect(fixture.nativeElement.textContent).toContain('Panel de taquilla');
     expect((auth as unknown as { logout?: unknown }).logout).toBeTypeOf('function');
   });
 });
