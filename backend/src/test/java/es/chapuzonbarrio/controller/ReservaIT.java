@@ -32,6 +32,7 @@ import es.chapuzonbarrio.service.SaldoBonoInsuficienteException;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
@@ -68,6 +69,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
         "app.jwt.secret=test-secret-de-al-menos-32-bytes-para-reservas-0004",
         "app.jwt.expiration-seconds=10800",
         "app.demo-seed.enabled=true",
+        "app.demo-seed.datos-demo=false",
         "app.bonos.validez-dias=90",
         "app.qr.secret=test-secret-qr-de-al-menos-32-bytes-para-reservas-0004"
 })
@@ -275,8 +277,8 @@ class ReservaIT {
     @Test
     void deberia_cerrar_jornada_manteniendo_validas_las_reservas_existentes() {
         String tokenTaquillero = tokenTaquillero();
-        JornadaResponse jornada = crearJornada(
-                tokenTaquillero, LocalDate.of(2026, 7, 23), 20);
+        JornadaResponse jornada = crearJornadaHoyLimpia(
+                tokenTaquillero, 20, LocalTime.of(12, 0), LocalTime.of(20, 30));
 
         AuthResponse primero = registrarVecino("reservas-cierre-1@demo.es");
         AuthResponse segundo = registrarVecino("reservas-cierre-2@demo.es");
@@ -340,8 +342,7 @@ class ReservaIT {
 
     @Test
     void deberia_permitir_solo_una_validacion_concurrente_del_mismo_token_qr() throws Exception {
-        JornadaResponse jornada = crearJornada(tokenTaquillero(),
-                LocalDate.of(2026, 7, 25), 10);
+        JornadaResponse jornada = crearJornadaHoyLimpia(tokenTaquillero(), 10, null, null);
         AuthResponse vecino = registrarVecino("reservas-doble-escaneo@demo.es");
         ReservaResponse reserva = reservar(vecino.token(),
                 new CrearReservaVecinoRequest(jornada.id(), 2, null));
@@ -394,8 +395,7 @@ class ReservaIT {
     @Test
     void deberia_listar_asistentes_y_validar_por_contingencia_en_puerta() {
         String tokenTaquillero = tokenTaquillero();
-        JornadaResponse jornada = crearJornada(tokenTaquillero,
-                LocalDate.of(2026, 7, 26), 20);
+        JornadaResponse jornada = crearJornadaHoyLimpia(tokenTaquillero, 20, null, null);
 
         AuthResponse activo = registrarVecino("reservas-asistentes-activo@demo.es");
         AuthResponse validado = registrarVecino("reservas-asistentes-validado@demo.es");
@@ -570,9 +570,23 @@ class ReservaIT {
     }
 
     private JornadaResponse crearJornada(String token, LocalDate fecha, int aforo) {
+        return crearJornada(token, fecha, aforo, null, null);
+    }
+
+    private JornadaResponse crearJornadaHoyLimpia(
+            String token, int aforo, LocalTime horaInicio, LocalTime horaFin) {
+        jdbcTemplate.update(
+                "DELETE FROM reservas WHERE jornada_id IN (SELECT id FROM jornadas WHERE fecha = ?)",
+                HOY);
+        jdbcTemplate.update("DELETE FROM jornadas WHERE fecha = ?", HOY);
+        return crearJornada(token, HOY, aforo, horaInicio, horaFin);
+    }
+
+    private JornadaResponse crearJornada(
+            String token, LocalDate fecha, int aforo, LocalTime horaInicio, LocalTime horaFin) {
         ResponseEntity<JornadaResponse> respuesta = restTemplate.exchange(
                 "/api/taquillero/jornadas", HttpMethod.POST,
-                new HttpEntity<>(new CrearJornadaRequest(fecha, aforo, null, null),
+                new HttpEntity<>(new CrearJornadaRequest(fecha, aforo, horaInicio, horaFin),
                         cabeceras(token)),
                 JornadaResponse.class);
         assertThat(respuesta.getStatusCode()).isEqualTo(HttpStatus.CREATED);

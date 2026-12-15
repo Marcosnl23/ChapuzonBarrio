@@ -15,6 +15,8 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -41,6 +43,7 @@ public class DemoUsersSeeder implements ApplicationRunner {
     private final ReservaRepository reservaRepository;
     private final ReservaService reservaService;
     private final Clock clock;
+    private final boolean datosDemoEnabled;
 
     public DemoUsersSeeder(
             UsuarioRepository usuarioRepository,
@@ -51,6 +54,29 @@ public class DemoUsersSeeder implements ApplicationRunner {
             ReservaRepository reservaRepository,
             ReservaService reservaService,
             Clock clock) {
+        this(
+                usuarioRepository,
+                passwordEncoder,
+                jornadaRepository,
+                bonoRepository,
+                bonoService,
+                reservaRepository,
+                reservaService,
+                clock,
+                true);
+    }
+
+    @Autowired
+    public DemoUsersSeeder(
+            UsuarioRepository usuarioRepository,
+            PasswordEncoder passwordEncoder,
+            JornadaRepository jornadaRepository,
+            BonoRepository bonoRepository,
+            BonoService bonoService,
+            ReservaRepository reservaRepository,
+            ReservaService reservaService,
+            Clock clock,
+            @Value("${app.demo-seed.datos-demo:true}") boolean datosDemoEnabled) {
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
         this.jornadaRepository = jornadaRepository;
@@ -59,12 +85,17 @@ public class DemoUsersSeeder implements ApplicationRunner {
         this.reservaRepository = reservaRepository;
         this.reservaService = reservaService;
         this.clock = clock;
+        this.datosDemoEnabled = datosDemoEnabled;
     }
 
     @Override
     public void run(ApplicationArguments args) {
         Usuario vecino = seedUserIfAbsent("Ana Vecina", VECINO_EMAIL, Rol.VECINO);
         seedUserIfAbsent("Luis Taquilla", TAQUILLERO_EMAIL, Rol.TAQUILLERO);
+
+        if (!datosDemoEnabled) {
+            return;
+        }
 
         List<Jornada> jornadas = seedJornadasIfEmpty();
         Long bonoId = seedBonosIfEmpty(vecino);
