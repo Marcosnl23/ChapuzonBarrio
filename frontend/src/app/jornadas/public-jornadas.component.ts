@@ -1,6 +1,6 @@
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Calendar, LucideAngularModule, RefreshCw, Waves } from 'lucide-angular';
+import { Calendar, LoaderCircle, LucideAngularModule, RefreshCw, Waves } from 'lucide-angular';
 import { Subscription } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { extraerMensajeError } from '../shared/api-error.util';
@@ -128,6 +128,17 @@ function formatearDiaMes(fechaIso: string): string {
       />
 
       @if (cargando()) {
+        <div class="mb-4 flex items-center gap-2 text-[0.9375rem] text-[var(--ink-muted)]" role="status" aria-live="polite">
+          <lucide-icon
+            [img]="iconoCargando"
+            [size]="18"
+            [strokeWidth]="2"
+            [absoluteStrokeWidth]="true"
+            class="animate-spin motion-reduce:animate-none"
+            aria-hidden="true"
+          />
+          <span>Cargando jornadas…</span>
+        </div>
         <div
           class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3"
           aria-busy="true"
@@ -250,6 +261,7 @@ export class PublicJornadasComponent implements OnInit {
   readonly iconoWaves = Waves;
   readonly iconoCalendar = Calendar;
   readonly iconoRefresh = RefreshCw;
+  readonly iconoCargando = LoaderCircle;
 
   readonly hoy = formatearFechaIso(new Date());
   readonly fechaBase = signal<string>(this.leerFechaInicial());

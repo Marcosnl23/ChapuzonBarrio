@@ -91,6 +91,8 @@ describe('PublicJornadasComponent', () => {
     configurar({ fecha: '2026-07-15' });
 
     expect(fixture.nativeElement.querySelectorAll('ui-skeleton').length).toBe(3);
+    expect(fixture.nativeElement.textContent).toContain('Cargando jornadas…');
+    expect(fixture.nativeElement.querySelector('[role="status"]')).not.toBeNull();
 
     const req = http.expectOne('/api/jornadas?fechaDesde=2026-07-15&fechaHasta=2026-07-21');
     expect(req.request.method).toBe('GET');
@@ -99,6 +101,7 @@ describe('PublicJornadasComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelectorAll('ui-skeleton').length).toBe(0);
+    expect(fixture.nativeElement.textContent).not.toContain('Cargando jornadas…');
     expect(fixture.nativeElement.querySelectorAll('app-jornada-card').length).toBe(2);
     expect(fixture.nativeElement.querySelectorAll('app-quick-filter-strip button').length).toBe(3);
   });
