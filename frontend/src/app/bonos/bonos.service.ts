@@ -1,11 +1,15 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { BonoResponse, EmitirBonoTaquillaRequest, TipoBono } from './bonos.models';
+import { BonoResponse, EmitirBonoTaquillaRequest, PreciosResponse, TipoBono } from './bonos.models';
 
 @Injectable({ providedIn: 'root' })
 export class BonosService {
   private readonly http = inject(HttpClient);
+
+  listarPrecios(): Observable<PreciosResponse> {
+    return this.http.get<PreciosResponse>('/api/precios');
+  }
 
   listarPropios(): Observable<BonoResponse[]> {
     return this.http.get<BonoResponse[]>('/api/vecino/bonos');

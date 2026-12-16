@@ -4,6 +4,13 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { BonoResponse } from '../bonos/bonos.models';
 import { TaquilleroBonosTabComponent } from './taquillero-bonos-tab.component';
 
+const PRECIOS = {
+  entradaEntreSemanaCentimos: 300,
+  entradaFinSemanaCentimos: 450,
+  bonoDiezCentimos: 2000,
+  bonoVeinteCentimos: 3500,
+};
+
 const BONO_ACTIVO: BonoResponse = {
   id: 11,
   usuarioId: 3,
@@ -13,6 +20,7 @@ const BONO_ACTIVO: BonoResponse = {
   fechaCompra: '2026-07-01',
   fechaCaducidad: '2026-09-29',
   estado: 'ACTIVO',
+  precioCentimos: 2000,
 };
 
 const BONO_CADUCADO: BonoResponse = {
@@ -24,6 +32,7 @@ const BONO_CADUCADO: BonoResponse = {
   fechaCompra: '2026-01-01',
   fechaCaducidad: '2026-04-01',
   estado: 'CADUCADO',
+  precioCentimos: 2000,
 };
 
 describe('TaquilleroBonosTabComponent', () => {
@@ -38,6 +47,8 @@ describe('TaquilleroBonosTabComponent', () => {
     });
     fixture = TestBed.createComponent(TaquilleroBonosTabComponent);
     http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    http.expectOne('/api/precios').flush(PRECIOS);
     fixture.detectChanges();
   });
 
@@ -110,6 +121,15 @@ describe('TaquilleroBonosTabComponent', () => {
     form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     fixture.detectChanges();
 
+    expect(fixture.nativeElement.querySelector('[data-testid="confirmacion-compra"]')).not.toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('35,00');
+    http.expectNone('/api/taquillero/bonos');
+
+    fixture.nativeElement.querySelector<HTMLButtonElement>(
+      '[data-testid="btn-aceptar-confirmacion"]',
+    )!.click();
+    fixture.detectChanges();
+
     const postReq = http.expectOne('/api/taquillero/bonos');
     expect(postReq.request.method).toBe('POST');
     expect(postReq.request.body).toEqual({
@@ -126,6 +146,7 @@ describe('TaquilleroBonosTabComponent', () => {
       fechaCompra: '2026-07-15',
       fechaCaducidad: '2026-10-13',
       estado: 'ACTIVO',
+      precioCentimos: 2000,
     };
     postReq.flush(bonoNuevo, { status: 201, statusText: 'Created' });
 
@@ -137,6 +158,29 @@ describe('TaquilleroBonosTabComponent', () => {
       fixture.nativeElement.querySelector('[data-testid="bonos-exito-emision"]')?.textContent,
     ).toContain('Bono de 20 baños (#25)');
     expect(fixture.nativeElement.querySelector('[data-testid="bono-item-25"]')).not.toBeNull();
+  });
+
+  it('deberia_cancelar_la_emision_sin_llamar_al_servicio', () => {
+    const inputEmision = fixture.nativeElement.querySelector<HTMLInputElement>(
+      '[data-testid="bonos-emitir-email-input"]',
+    )!;
+    inputEmision.value = 'vecino@demo.es';
+    inputEmision.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const form = fixture.nativeElement.querySelector<HTMLFormElement>(
+      '[data-testid="form-emitir-bono"]',
+    )!;
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[data-testid="confirmacion-compra"]')).not.toBeNull();
+    fixture.nativeElement.querySelector<HTMLButtonElement>(
+      '[data-testid="btn-cancelar-confirmacion"]',
+    )!.click();
+    fixture.detectChanges();
+
+    http.expectNone('/api/taquillero/bonos');
   });
 
   it('deberia_mostrar_error_409_al_emitir_bono_para_un_usuario_que_no_es_vecino', () => {
@@ -151,6 +195,11 @@ describe('TaquilleroBonosTabComponent', () => {
       '[data-testid="form-emitir-bono"]',
     )!;
     form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    fixture.detectChanges();
+
+    fixture.nativeElement.querySelector<HTMLButtonElement>(
+      '[data-testid="btn-aceptar-confirmacion"]',
+    )!.click();
     fixture.detectChanges();
 
     http.expectOne('/api/taquillero/bonos').flush(

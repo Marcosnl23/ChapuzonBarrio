@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   BadgeCheck,
@@ -9,9 +9,10 @@ import {
   Search,
   Ticket,
 } from 'lucide-angular';
-import { BonoResponse, EstadoBono, TipoBono } from '../bonos/bonos.models';
+import { BonoResponse, EstadoBono, PreciosResponse, TipoBono, formatearEuros, precioBono } from '../bonos/bonos.models';
 import { BonosService } from '../bonos/bonos.service';
 import { extraerMensajeError } from '../shared/api-error.util';
+import { ConfirmPurchaseDialogComponent, LineaResumenCompra } from '../shared/patterns/confirm-purchase-dialog.component';
 import {
   AlertComponent,
   BadgeComponent,
@@ -36,6 +37,7 @@ import {
     FieldComponent,
     InputDirective,
     SkeletonComponent,
+    ConfirmPurchaseDialogComponent,
   ],
   template: `
     <section class="grid gap-6" aria-labelledby="taquillero-bonos-titulo">
@@ -259,7 +261,7 @@ import {
 
             <form
               class="grid gap-4"
-              (ngSubmit)="emitirBono()"
+              (ngSubmit)="solicitarEmision()"
               data-testid="form-emitir-bono"
               novalidate
             >
@@ -292,6 +294,7 @@ import {
 
               <div class="grid gap-2">
                 <span class="text-[13px] font-semibold text-[var(--ink)]">Modalidad del bono</span>
+                <p class="text-[13px] text-[var(--ink-muted)]">Precio: <span class="font-semibold tabular-nums text-[var(--ink)]" data-testid="precio-emision-seleccionado">{{ formatearEuros(totalEmisionCentimos()) }}</span></p>
                 <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2" role="radiogroup" aria-label="Tipo de bono">
                   <button
                     type="button"
@@ -341,9 +344,22 @@ import {
         </ui-card>
       </div>
     </section>
+
+    <app-confirm-purchase-dialog
+      [open]="confirmacionAbierta()"
+      title="Confirmar emisión de bono"
+      description="Revisa los datos antes de emitir el bono. El cobro es simulado (taquilla)."
+      [lineas]="lineasConfirmacionEmision()"
+      totalEtiqueta="Total a cobrar"
+      [totalValor]="formatearEuros(totalEmisionCentimos())"
+      confirmLabel="Confirmar emisión"
+      [loading]="emitiendo()"
+      (confirmed)="emitirBono()"
+      (cancelled)="cancelarEmision()"
+    />
   `,
 })
-export class TaquilleroBonosTabComponent {
+export class TaquilleroBonosTabComponent implements OnInit {
   private readonly bonosService = inject(BonosService);
 
   readonly mailIcon = Mail;
@@ -366,12 +382,27 @@ export class TaquilleroBonosTabComponent {
   readonly errorCampoEmision = signal<string | null>(null);
   readonly errorEmision = signal<string | null>(null);
   readonly mensajeEmision = signal<string | null>(null);
+  readonly precios = signal<PreciosResponse | null>(null);
+  readonly confirmacionAbierta = signal(false);
 
   readonly totalUsosDisponibles = computed(() =>
     this.bonos()
       .filter((bono) => bono.estado === 'ACTIVO')
       .reduce((acumulado, bono) => acumulado + bono.usosRestantes, 0),
   );
+
+  readonly totalEmisionCentimos = computed(() => precioBono(this.tipoEmision(), this.precios()) ?? 0);
+  readonly lineasConfirmacionEmision = computed<LineaResumenCompra[]>(() => [
+    { etiqueta: 'Vecino', valor: this.emailEmision().trim() || '—' },
+    { etiqueta: 'Bono', valor: this.etiquetaTipo(this.tipoEmision()) },
+    { etiqueta: 'Usos incluidos', valor: this.tipoEmision() === 'DIEZ_BANOS' ? '10 baños' : '20 baños' },
+    { etiqueta: 'Validez', valor: '90 días' },
+  ]);
+  protected formatearEuros = formatearEuros;
+
+  ngOnInit(): void {
+    this.bonosService.listarPrecios().subscribe({ next: (p) => this.precios.set(p), error: () => undefined });
+  }
 
   alCambiarEmailConsulta(valor: string): void {
     this.emailConsulta.set(valor);
@@ -400,6 +431,23 @@ export class TaquilleroBonosTabComponent {
     this.consultarPorEmail(email);
   }
 
+  solicitarEmision(): void {
+    const email = this.emailEmision().trim();
+    if (!email) {
+      this.errorCampoEmision.set('Introduce el correo del vecino destinatario.');
+      return;
+    }
+    this.errorCampoEmision.set(null);
+    this.errorEmision.set(null);
+    this.mensajeEmision.set(null);
+    this.confirmacionAbierta.set(true);
+  }
+
+  cancelarEmision(): void {
+    if (this.emitiendo()) return;
+    this.confirmacionAbierta.set(false);
+  }
+
   emitirBono(): void {
     const email = this.emailEmision().trim();
     if (!email) {
@@ -415,14 +463,14 @@ export class TaquilleroBonosTabComponent {
     this.bonosService.emitirEnTaquilla({ emailVecino: email, tipo: this.tipoEmision() }).subscribe({
       next: (emitido) => {
         this.emitiendo.set(false);
-        this.mensajeEmision.set(
-          `${this.etiquetaTipo(emitido.tipo)} (#${emitido.id}) emitido correctamente para ${email}.`,
-        );
+        this.confirmacionAbierta.set(false);
+        this.mensajeEmision.set(`${this.etiquetaTipo(emitido.tipo)} (#${emitido.id}) emitido correctamente para ${email}.`);
         this.emailConsulta.set(email);
         this.consultarPorEmail(email);
       },
       error: (err: unknown) => {
         this.emitiendo.set(false);
+        this.confirmacionAbierta.set(false);
         this.errorEmision.set(extraerMensajeError(err, 'No se ha podido emitir el bono presencial.'));
       },
     });

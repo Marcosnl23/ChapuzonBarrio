@@ -17,6 +17,7 @@ const JORNADA_ABIERTA: JornadaResponse = {
   plazasOcupadas: 50,
   plazasLibres: 50,
   estado: 'ABIERTO',
+precioEntradaCentimos: 300,
 };
 
 const JORNADA_CERRADA: JornadaResponse = {
@@ -28,6 +29,7 @@ const JORNADA_CERRADA: JornadaResponse = {
   plazasOcupadas: 10,
   plazasLibres: 90,
   estado: 'CERRADO',
+precioEntradaCentimos: 300,
 };
 
 describe('TaquilleroVentasTabComponent', () => {
@@ -84,6 +86,31 @@ describe('TaquilleroVentasTabComponent', () => {
     expect(fixture.nativeElement.querySelector<HTMLButtonElement>('[data-testid="venta-registrar-btn"]')!.disabled).toBe(true);
   });
 
+  it('deberia_mostrar_precio_y_confirmar_antes_de_registrar_venta_y_no_post_si_cancela', () => {
+    responderListado();
+
+    const botonSumar = fixture.nativeElement.querySelector<HTMLButtonElement>(
+      'button[aria-label="Añadir una plaza"]',
+    )!;
+    botonSumar.click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[data-testid="venta-precio-resumen"]')?.textContent).toContain('6,00');
+
+    fixture.nativeElement
+      .querySelector<HTMLButtonElement>('[data-testid="venta-registrar-btn"]')!
+      .click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[data-testid="confirmacion-compra"]')).not.toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('6,00');
+    http.expectNone('/api/taquillero/ventas');
+
+    fixture.nativeElement.querySelector<HTMLButtonElement>('[data-testid="btn-cancelar-confirmacion"]')!.click();
+    fixture.detectChanges();
+    http.expectNone('/api/taquillero/ventas');
+  });
+
   it('deberia_registrar_venta_presencial_mostrar_pase_qr_y_recargar_aforo', async () => {
     responderListado();
 
@@ -96,6 +123,8 @@ describe('TaquilleroVentasTabComponent', () => {
     fixture.nativeElement
       .querySelector<HTMLButtonElement>('[data-testid="venta-registrar-btn"]')!
       .click();
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector<HTMLButtonElement>('[data-testid="btn-aceptar-confirmacion"]')!.click();
     fixture.detectChanges();
 
     const postReq = http.expectOne('/api/taquillero/ventas');
@@ -111,6 +140,7 @@ describe('TaquilleroVentasTabComponent', () => {
       modalidadPago: 'PAGADO_TAQUILLA',
       plazas: 2,
       estado: 'ACTIVA',
+      importeCentimos: 0,
       tokenQr: 'djE6OTk6MToyMDI2LTA3LTE1OjI.firma-taquilla',
       creadoEn: '2026-07-15T10:05:00Z',
     };
@@ -142,6 +172,11 @@ describe('TaquilleroVentasTabComponent', () => {
     fixture.nativeElement
       .querySelector<HTMLButtonElement>('[data-testid="venta-registrar-btn"]')!
       .click();
+    fixture.detectChanges();
+
+    fixture.nativeElement.querySelector<HTMLButtonElement>(
+      '[data-testid="btn-aceptar-confirmacion"]',
+    )!.click();
     fixture.detectChanges();
 
     http.expectOne('/api/taquillero/ventas').flush(

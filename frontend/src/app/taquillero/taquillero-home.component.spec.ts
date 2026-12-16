@@ -81,6 +81,14 @@ describe('TaquilleroHomeComponent', () => {
     tabBonos.click();
     fixture.detectChanges();
 
+    http.expectOne('/api/precios').flush({
+      entradaEntreSemanaCentimos: 300,
+      entradaFinSemanaCentimos: 450,
+      bonoDiezCentimos: 2000,
+      bonoVeinteCentimos: 3500,
+    });
+    fixture.detectChanges();
+
     expect(navegar).toHaveBeenCalledWith(
       [],
       expect.objectContaining({
@@ -93,6 +101,13 @@ describe('TaquilleroHomeComponent', () => {
 
   it('deberia_mantener_el_nombre_de_usuario_visible_sin_ofrecer_logout_local', () => {
     crearComponente('bonos');
+    http.expectOne('/api/precios').flush({
+      entradaEntreSemanaCentimos: 300,
+      entradaFinSemanaCentimos: 450,
+      bonoDiezCentimos: 2000,
+      bonoVeinteCentimos: 3500,
+    });
+    fixture.detectChanges();
     // La sesión se cierra desde la navbar global; este home no debe duplicarla.
     expect(fixture.nativeElement.textContent).toContain('Panel de taquilla');
     expect((auth as unknown as { logout?: unknown }).logout).toBeTypeOf('function');

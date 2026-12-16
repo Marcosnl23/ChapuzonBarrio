@@ -9,9 +9,10 @@ import {
   Ticket,
   Users,
 } from 'lucide-angular';
-import { BonoResponse, TipoBono } from '../bonos/bonos.models';
+import { BonoResponse, TipoBono, formatearEuros } from '../bonos/bonos.models';
 import { BonosService } from '../bonos/bonos.service';
 import { JornadaResponse } from '../jornadas/jornadas.models';
+import { ConfirmPurchaseDialogComponent, LineaResumenCompra } from '../shared/patterns/confirm-purchase-dialog.component';
 import { JornadasService } from '../jornadas/jornadas.service';
 import { CrearReservaVecinoRequest, ReservaResponse } from '../reservas/reservas.models';
 import { ReservasService } from '../reservas/reservas.service';
@@ -70,6 +71,7 @@ function leerJornadaDesdeState(jornadaId: number): JornadaResponse | null {
     JornadaDetailHeaderComponent,
     QrPassCardComponent,
     LucideAngularModule,
+    ConfirmPurchaseDialogComponent,
   ],
   template: `
     <div>
@@ -288,6 +290,20 @@ function leerJornadaDesdeState(jornadaId: number): JornadaResponse | null {
             </form>
           </ui-card>
 
+          <app-confirm-purchase-dialog
+            [open]="confirmacionAbierta()"
+            title="Confirmar reserva"
+            [description]="modalidad() === 'BONO' ? 'Vas a reservar usando tu bono. Confirma para descontar los usos.' : 'Revisa el importe antes de confirmar. El pago se realiza en taquilla.'"
+            [lineas]="lineasConfirmacionReserva()"
+            [totalEtiqueta]="modalidad() === 'BONO' ? 'Total' : 'Total a pagar en taquilla'"
+            [totalValor]="formatearEuros(totalReservaCentimos())"
+            [nota]="notaConfirmacionReserva()"
+            [confirmLabel]="modalidad() === 'BONO' ? 'Confirmar reserva con bono' : 'Confirmar reserva'"
+            [loading]="enviando()"
+            (confirmed)="confirmarReserva()"
+            (cancelled)="cancelarConfirmacion()"
+          />
+
           <ul
             class="grid gap-2.5 rounded-[16px] border border-[var(--border)]/70 bg-[var(--surface-subtle)]/70 px-4 py-3.5 text-[13px] leading-[1.4] text-[var(--ink-muted)] sm:grid-cols-2"
             aria-label="Normas de la jornada"
@@ -393,6 +409,7 @@ export class VecinoJornadaDetailComponent implements OnInit {
   readonly errorReserva = signal<string | null>(null);
   readonly reservaCreada = signal<ReservaResponse | null>(null);
   readonly reservaActiva = signal<ReservaResponse | null>(null);
+  readonly confirmacionAbierta = signal(false);
 
   private modalidadTocadaPorUsuario = false;
   private bonoSeleccionadoManualmente = false;
@@ -441,6 +458,39 @@ export class VecinoJornadaDetailComponent implements OnInit {
     }
     return true;
   });
+
+  readonly totalReservaCentimos = computed(() => {
+    const j = this.jornada();
+    if (!j) return 0;
+    return this.modalidad() === 'BONO' ? 0 : j.precioEntradaCentimos * this.plazas();
+  });
+
+  readonly lineasConfirmacionReserva = computed<LineaResumenCompra[]>(() => {
+    const j = this.jornada();
+    if (!j) return [];
+    const lineas: LineaResumenCompra[] = [
+      { etiqueta: 'Fecha', valor: j.fecha },
+      { etiqueta: 'Horario', valor: `${j.horaInicio.slice(0, 5)}-${j.horaFin.slice(0, 5)}` },
+      { etiqueta: 'Plazas', valor: String(this.plazas()) },
+    ];
+    if (this.modalidad() === 'BONO') {
+      const bono = this.bonosActivos().find((b) => b.id === this.bonoSeleccionadoId());
+      lineas.push({ etiqueta: 'Modalidad', valor: bono ? `Bono #${bono.id} (${this.etiquetaTipoBono(bono.tipo)})` : 'Bono' });
+      lineas.push({ etiqueta: 'Usos a descontar', valor: String(this.plazas()) });
+    } else {
+      lineas.push({ etiqueta: 'Precio por plaza', valor: formatearEuros(j.precioEntradaCentimos) });
+      lineas.push({ etiqueta: 'Modalidad', valor: 'Pago en taquilla' });
+    }
+    return lineas;
+  });
+
+  readonly notaConfirmacionReserva = computed(() =>
+    this.modalidad() === 'BONO'
+      ? 'Se descontarán usos del bono. Sin cobro en taquilla.'
+      : 'Pago simulado: se abonará en taquilla al llegar.',
+  );
+
+  protected formatearEuros = formatearEuros;
 
   ngOnInit(): void {
     const idParam = Number(this.route.snapshot.paramMap.get('id'));
@@ -520,7 +570,18 @@ export class VecinoJornadaDetailComponent implements OnInit {
 
   onSubmit(event: Event): void {
     event.preventDefault();
-    this.confirmarReserva();
+    this.abrirConfirmacion();
+  }
+
+  abrirConfirmacion(): void {
+    if (!this.puedeConfirmar()) return;
+    this.errorReserva.set(null);
+    this.confirmacionAbierta.set(true);
+  }
+
+  cancelarConfirmacion(): void {
+    if (this.enviando()) return;
+    this.confirmacionAbierta.set(false);
   }
 
   confirmarReserva(): void {
@@ -550,6 +611,7 @@ export class VecinoJornadaDetailComponent implements OnInit {
     this.reservasService.reservar(payload).subscribe({
       next: (reserva) => {
         this.enviando.set(false);
+        this.confirmacionAbierta.set(false);
         this.reservaActiva.set(reserva);
         this.reservaCreada.set(reserva);
         this.refrescarJornadaActual(actual.id);
@@ -557,6 +619,7 @@ export class VecinoJornadaDetailComponent implements OnInit {
       },
       error: (err) => {
         this.enviando.set(false);
+        this.confirmacionAbierta.set(false);
         this.errorReserva.set(
           extraerMensajeError(err, 'No se ha podido completar la reserva en esta jornada.'),
         );

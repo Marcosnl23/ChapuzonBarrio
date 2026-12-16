@@ -1,8 +1,15 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { BonoResponse } from '../bonos/bonos.models';
+import { BonoResponse, PreciosResponse } from '../bonos/bonos.models';
 import { VecinoBonosTabComponent } from './vecino-bonos-tab.component';
+
+const PRECIOS: PreciosResponse = {
+  entradaLaborableCentimos: 300,
+  entradaFinDeSemanaCentimos: 450,
+  bonoDiezCentimos: 2000,
+  bonoVeinteCentimos: 3500,
+};
 
 const BONOS_INICIALES: BonoResponse[] = [
   {
@@ -14,6 +21,7 @@ const BONOS_INICIALES: BonoResponse[] = [
     fechaCompra: '2026-06-01',
     fechaCaducidad: '2026-08-30',
     estado: 'ACTIVO',
+    precioCentimos: 2000,
   },
   {
     id: 2,
@@ -24,6 +32,7 @@ const BONOS_INICIALES: BonoResponse[] = [
     fechaCompra: '2026-05-01',
     fechaCaducidad: '2026-07-30',
     estado: 'AGOTADO',
+    precioCentimos: 2000,
   },
   {
     id: 3,
@@ -34,6 +43,7 @@ const BONOS_INICIALES: BonoResponse[] = [
     fechaCompra: '2026-01-01',
     fechaCaducidad: '2026-04-01',
     estado: 'CADUCADO',
+    precioCentimos: 2000,
   },
 ];
 
@@ -61,14 +71,17 @@ describe('VecinoBonosTabComponent', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
+  function flushInicial(bonos: BonoResponse[] = BONOS_INICIALES, precios: PreciosResponse = PRECIOS): void {
+    http.expectOne('/api/vecino/bonos').flush(bonos);
+    http.expectOne('/api/precios').flush(precios);
+    fixture.detectChanges();
+  }
+
   it('deberia_cargar_los_bonos_y_sumar_solo_los_usos_de_bonos_activos', () => {
     const emitidos: BonoResponse[][] = [];
     fixture.componentInstance.bonosActualizados.subscribe((lista) => emitidos.push(lista));
 
-    const req = http.expectOne('/api/vecino/bonos');
-    expect(req.request.method).toBe('GET');
-    req.flush(BONOS_INICIALES);
-    fixture.detectChanges();
+    flushInicial();
 
     const resumen = root().querySelector<HTMLElement>('[data-testid="resumen-usos-bonos"]')!;
     expect(resumen.textContent).toContain('7');
@@ -82,18 +95,35 @@ describe('VecinoBonosTabComponent', () => {
     expect(texto).toContain('Agotado');
     expect(texto).toContain('Caducado');
     expect(texto).toContain('Validez de 90 días · Compra simulada sin cobro real');
+    expect(root().querySelector<HTMLElement>('[data-testid="precio-bono-10"]')?.textContent).toContain('20,00');
+    expect(root().querySelector<HTMLElement>('[data-testid="precio-bono-20"]')?.textContent).toContain('35,00');
     expect(emitidos).toEqual([BONOS_INICIALES]);
   });
 
-  it('deberia_comprar_un_bono_de_10_banos_y_actualizar_la_lista_inmediatamente', () => {
-    http.expectOne('/api/vecino/bonos').flush([BONOS_INICIALES[0]]);
+  it('deberia_mostrar_confirmacion_y_no_comprar_hasta_aceptar', () => {
+    flushInicial([BONOS_INICIALES[0]]);
+
+    root().querySelector<HTMLButtonElement>('[data-testid="btn-comprar-10"]')!.click();
     fixture.detectChanges();
+
+    expect(root().querySelector('[data-testid="confirmacion-compra"]')).not.toBeNull();
+    expect(root().textContent).toContain('20,00');
+    http.expectNone({ method: 'POST', url: '/api/vecino/bonos' });
+
+    root().querySelector<HTMLButtonElement>('[data-testid="btn-cancelar-confirmacion"]')!.click();
+    fixture.detectChanges();
+    http.expectNone({ method: 'POST', url: '/api/vecino/bonos' });
+  });
+
+  it('deberia_comprar_un_bono_de_10_banos_tras_confirmar_y_actualizar_la_lista_inmediatamente', () => {
+    flushInicial([BONOS_INICIALES[0]]);
 
     const emitidos: BonoResponse[][] = [];
     fixture.componentInstance.bonosActualizados.subscribe((lista) => emitidos.push(lista));
 
-    const boton10 = root().querySelector<HTMLButtonElement>('[data-testid="btn-comprar-10"]')!;
-    boton10.click();
+    root().querySelector<HTMLButtonElement>('[data-testid="btn-comprar-10"]')!.click();
+    fixture.detectChanges();
+    root().querySelector<HTMLButtonElement>('[data-testid="btn-aceptar-confirmacion"]')!.click();
     fixture.detectChanges();
 
     const peticionCompra = http.expectOne('/api/vecino/bonos');
@@ -109,6 +139,7 @@ describe('VecinoBonosTabComponent', () => {
       fechaCompra: '2026-07-15',
       fechaCaducidad: '2026-10-13',
       estado: 'ACTIVO',
+      precioCentimos: 2000,
     };
     peticionCompra.flush(nuevoBono);
     fixture.detectChanges();
@@ -123,11 +154,11 @@ describe('VecinoBonosTabComponent', () => {
   });
 
   it('deberia_comprar_un_bono_de_20_banos_y_sumar_20_usos', () => {
-    http.expectOne('/api/vecino/bonos').flush([]);
-    fixture.detectChanges();
+    flushInicial([]);
 
-    const boton20 = root().querySelector<HTMLButtonElement>('[data-testid="btn-comprar-20"]')!;
-    boton20.click();
+    root().querySelector<HTMLButtonElement>('[data-testid="btn-comprar-20"]')!.click();
+    fixture.detectChanges();
+    root().querySelector<HTMLButtonElement>('[data-testid="btn-aceptar-confirmacion"]')!.click();
     fixture.detectChanges();
 
     const peticionCompra = http.expectOne('/api/vecino/bonos');
@@ -143,6 +174,7 @@ describe('VecinoBonosTabComponent', () => {
       fechaCompra: '2026-07-15',
       fechaCaducidad: '2026-10-13',
       estado: 'ACTIVO',
+      precioCentimos: 2000,
     });
     fixture.detectChanges();
 
@@ -152,10 +184,11 @@ describe('VecinoBonosTabComponent', () => {
   });
 
   it('deberia_mostrar_alerta_de_error_si_falla_la_compra_del_bono', () => {
-    http.expectOne('/api/vecino/bonos').flush([]);
-    fixture.detectChanges();
+    flushInicial([]);
 
     root().querySelector<HTMLButtonElement>('[data-testid="btn-comprar-10"]')!.click();
+    fixture.detectChanges();
+    root().querySelector<HTMLButtonElement>('[data-testid="btn-aceptar-confirmacion"]')!.click();
     fixture.detectChanges();
 
     http.expectOne('/api/vecino/bonos').flush(
@@ -169,8 +202,7 @@ describe('VecinoBonosTabComponent', () => {
   });
 
   it('deberia_filtrar_bonos_por_estado_activo_agotado_caducado_y_todos', () => {
-    http.expectOne('/api/vecino/bonos').flush(BONOS_INICIALES);
-    fixture.detectChanges();
+    flushInicial();
 
     const filtroTodos = root().querySelector<HTMLButtonElement>('[data-testid="filtro-bono-TODOS"]')!;
     const filtroActivos = root().querySelector<HTMLButtonElement>('[data-testid="filtro-bono-ACTIVO"]')!;
@@ -211,8 +243,7 @@ describe('VecinoBonosTabComponent', () => {
   });
 
   it('deberia_mostrar_estado_vacio_cuando_no_hay_bonos_para_el_filtro_seleccionado', () => {
-    http.expectOne('/api/vecino/bonos').flush([BONOS_INICIALES[0]]);
-    fixture.detectChanges();
+    flushInicial([BONOS_INICIALES[0]]);
 
     root().querySelector<HTMLButtonElement>('[data-testid="filtro-bono-CADUCADO"]')!.click();
     fixture.detectChanges();

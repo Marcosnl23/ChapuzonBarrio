@@ -1,8 +1,9 @@
 import { Component, OnInit, computed, inject, output, signal } from '@angular/core';
 import { Calendar, LucideAngularModule, RefreshCw, Ticket, Waves } from 'lucide-angular';
-import { BonoResponse, EstadoBono, TipoBono } from '../bonos/bonos.models';
+import { BonoResponse, EstadoBono, PreciosResponse, TipoBono, formatearEuros, precioBono } from '../bonos/bonos.models';
 import { BonosService } from '../bonos/bonos.service';
 import { extraerMensajeError } from '../shared/api-error.util';
+import { ConfirmPurchaseDialogComponent, LineaResumenCompra } from '../shared/patterns/confirm-purchase-dialog.component';
 import {
   AlertComponent,
   BadgeComponent,
@@ -55,6 +56,7 @@ function ordenarBonos(lista: BonoResponse[]): BonoResponse[] {
     CardComponent,
     SkeletonComponent,
     LucideAngularModule,
+    ConfirmPurchaseDialogComponent,
   ],
   template: `
     <section class="grid gap-6" aria-labelledby="mis-bonos-titulo">
@@ -263,6 +265,9 @@ function ordenarBonos(lista: BonoResponse[]): BonoResponse[] {
                   </span>
                   <ui-badge tone="info">10 usos</ui-badge>
                 </div>
+                <p class="text-[1.5rem] font-extrabold tracking-[-0.03em] tabular-nums text-[var(--ink)]" data-testid="precio-bono-10">
+                  {{ precioTexto('DIEZ_BANOS') }}
+                </p>
                 <p class="text-[15px] text-[var(--ink-muted)]">
                   Pensado para visitas semanales. Puedes compartir usos con hasta 3 acompañantes en la misma reserva.
                 </p>
@@ -277,7 +282,7 @@ function ordenarBonos(lista: BonoResponse[]): BonoResponse[] {
                 [loading]="comprandoTipo() === 'DIEZ_BANOS'"
                 [disabled]="comprandoTipo() !== null"
                 data-testid="btn-comprar-10"
-                (click)="comprar('DIEZ_BANOS')"
+                (click)="solicitarCompra('DIEZ_BANOS')"
               >
                 <lucide-icon [img]="ticketIcon" [size]="16" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
                 <span>Adquirir bono de 10 baños</span>
@@ -294,6 +299,9 @@ function ordenarBonos(lista: BonoResponse[]): BonoResponse[] {
                   </span>
                   <ui-badge tone="open">20 usos</ui-badge>
                 </div>
+                <p class="text-[1.5rem] font-extrabold tracking-[-0.03em] tabular-nums text-[var(--ink)]" data-testid="precio-bono-20">
+                  {{ precioTexto('VEINTE_BANOS') }}
+                </p>
                 <p class="text-[15px] text-[var(--ink-muted)]">
                   Ideal para disfrutar o venir en familia durante toda la temporada de verano.
                 </p>
@@ -308,7 +316,7 @@ function ordenarBonos(lista: BonoResponse[]): BonoResponse[] {
                 [loading]="comprandoTipo() === 'VEINTE_BANOS'"
                 [disabled]="comprandoTipo() !== null"
                 data-testid="btn-comprar-20"
-                (click)="comprar('VEINTE_BANOS')"
+                (click)="solicitarCompra('VEINTE_BANOS')"
               >
                 <lucide-icon [img]="ticketIcon" [size]="16" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
                 <span>Adquirir bono de 20 baños</span>
@@ -318,6 +326,19 @@ function ordenarBonos(lista: BonoResponse[]): BonoResponse[] {
         </div>
       </div>
     </section>
+
+    <app-confirm-purchase-dialog
+      [open]="dialogoCompraAbierto()"
+      title="Confirmar compra de bono"
+      description="Revisa el resumen antes de confirmar. El pago es simulado (sin cobro real)."
+      [lineas]="lineasCompra()"
+      totalEtiqueta="Total a pagar"
+      [totalValor]="totalCompra()"
+      [confirmLabel]="tipoPendiente() === 'VEINTE_BANOS' ? 'Confirmar compra (20 baños)' : 'Confirmar compra (10 baños)'"
+      [loading]="comprandoTipo() !== null"
+      (confirmed)="confirmarCompra()"
+      (cancelled)="cancelarCompra()"
+    />
   `,
 })
 export class VecinoBonosTabComponent implements OnInit {
@@ -326,10 +347,12 @@ export class VecinoBonosTabComponent implements OnInit {
   readonly bonosActualizados = output<BonoResponse[]>();
 
   readonly bonos = signal<BonoResponse[]>([]);
+  readonly precios = signal<PreciosResponse | null>(null);
   readonly filtroEstado = signal<FiltroEstadoBono>('TODOS');
   readonly cargando = signal(true);
   readonly errorCarga = signal<string | null>(null);
   readonly comprandoTipo = signal<TipoBono | null>(null);
+  readonly tipoPendiente = signal<TipoBono | null>(null);
   readonly mensajeCompra = signal<string | null>(null);
   readonly errorCompra = signal<string | null>(null);
 
@@ -362,8 +385,28 @@ export class VecinoBonosTabComponent implements OnInit {
     return FILTROS_ESTADO_BONO.find((f) => f.valor === actual)?.vacio ?? 'bonos';
   });
 
+  readonly dialogoCompraAbierto = computed(() => this.tipoPendiente() !== null);
+  readonly totalCompra = computed(() => {
+    const tipo = this.tipoPendiente();
+    const importe = tipo ? precioBono(tipo, this.precios()) : null;
+    return importe === null ? '—' : formatearEuros(importe);
+  });
+  readonly lineasCompra = computed<LineaResumenCompra[]>(() => {
+    const tipo = this.tipoPendiente();
+    if (!tipo) return [];
+    return [
+      { etiqueta: 'Bono', valor: this.tituloTipo(tipo) },
+      { etiqueta: 'Usos incluidos', valor: tipo === 'DIEZ_BANOS' ? '10 baños' : '20 baños' },
+      { etiqueta: 'Validez', valor: '90 días' },
+    ];
+  });
+
   ngOnInit(): void {
     this.cargarBonos();
+    this.bonosService.listarPrecios().subscribe({
+      next: (p) => this.precios.set(p),
+      error: () => undefined,
+    });
   }
 
   cargarBonos(): void {
@@ -383,11 +426,21 @@ export class VecinoBonosTabComponent implements OnInit {
     });
   }
 
-  comprar(tipo: TipoBono): void {
-    if (this.comprandoTipo() !== null) {
-      return;
-    }
+  solicitarCompra(tipo: TipoBono): void {
+    if (this.comprandoTipo() !== null) return;
+    this.mensajeCompra.set(null);
+    this.errorCompra.set(null);
+    this.tipoPendiente.set(tipo);
+  }
 
+  cancelarCompra(): void {
+    if (this.comprandoTipo() !== null) return;
+    this.tipoPendiente.set(null);
+  }
+
+  confirmarCompra(): void {
+    const tipo = this.tipoPendiente();
+    if (!tipo || this.comprandoTipo() !== null) return;
     this.comprandoTipo.set(tipo);
     this.mensajeCompra.set(null);
     this.errorCompra.set(null);
@@ -397,16 +450,21 @@ export class VecinoBonosTabComponent implements OnInit {
         const actualizada = ordenarBonos([...this.bonos(), nuevoBono]);
         this.bonos.set(actualizada);
         this.comprandoTipo.set(null);
-        this.mensajeCompra.set(
-          `${this.tituloTipo(nuevoBono.tipo)} añadido a tu cuenta con ${nuevoBono.usosTotales} usos disponibles.`,
-        );
+        this.tipoPendiente.set(null);
+        this.mensajeCompra.set(`${this.tituloTipo(nuevoBono.tipo)} añadido a tu cuenta con ${nuevoBono.usosTotales} usos disponibles.`);
         this.bonosActualizados.emit(actualizada);
       },
       error: (err) => {
         this.comprandoTipo.set(null);
+        this.tipoPendiente.set(null);
         this.errorCompra.set(extraerMensajeError(err, 'No se pudo completar la adquisición del bono.'));
       },
     });
+  }
+
+  precioTexto(tipo: TipoBono): string {
+    const importe = precioBono(tipo, this.precios());
+    return importe === null ? '—' : formatearEuros(importe);
   }
 
   tituloTipo(tipo: TipoBono): string {

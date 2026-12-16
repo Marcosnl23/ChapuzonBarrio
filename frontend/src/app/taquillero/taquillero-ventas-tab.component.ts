@@ -13,6 +13,8 @@ import {
 import * as QRCode from 'qrcode';
 import { JornadaResponse, formatearFechaIso, sumarDias } from '../jornadas/jornadas.models';
 import { JornadasService } from '../jornadas/jornadas.service';
+import { formatearEuros } from '../bonos/bonos.models';
+import { ConfirmPurchaseDialogComponent, LineaResumenCompra } from '../shared/patterns/confirm-purchase-dialog.component';
 import { ReservaResponse } from '../reservas/reservas.models';
 import { ReservasService } from '../reservas/reservas.service';
 import { extraerMensajeError } from '../shared/api-error.util';
@@ -60,6 +62,7 @@ function capitalizarPrimera(texto: string): string {
     InputDirective,
     PlazasStepperComponent,
     SkeletonComponent,
+    ConfirmPurchaseDialogComponent,
   ],
   template: `
     <section class="grid gap-6" aria-labelledby="taquillero-ventas-titulo">
@@ -284,6 +287,12 @@ function capitalizarPrimera(texto: string): string {
               />
             </div>
 
+            @if (jornadaDisponible(); as jd) {
+              <p class="text-[13px] tabular-nums text-[var(--ink-muted)]" data-testid="venta-precio-resumen">
+                {{ plazas() }} {{ plazas() === 1 ? 'plaza' : 'plazas' }} x {{ formatearEuros(jd.precioEntradaCentimos) }} = <span class="font-semibold text-[var(--ink)]">{{ formatearEuros(totalVentaCentimos()) }}</span>
+              </p>
+            }
+
             <button
               type="button"
               uiButton
@@ -292,7 +301,7 @@ function capitalizarPrimera(texto: string): string {
               class="w-full"
               [loading]="vendiendo()"
               [disabled]="!jornadaDisponible() || vendiendo()"
-              (click)="registrarVenta()"
+              (click)="abrirConfirmacionVenta()"
               data-testid="venta-registrar-btn"
             >
               <lucide-icon [img]="ticketIcon" [size]="18" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
@@ -384,6 +393,20 @@ function capitalizarPrimera(texto: string): string {
           </div>
         }
       </ui-dialog>
+
+      <app-confirm-purchase-dialog
+        [open]="confirmacionAbierta()"
+        title="Confirmar venta en taquilla"
+        description="Revisa el importe antes de registrar la venta. El cobro se realiza en taquilla."
+        [lineas]="lineasConfirmacionVenta()"
+        totalEtiqueta="Total a cobrar"
+        [totalValor]="formatearEuros(totalVentaCentimos())"
+        nota="Pago simulado en taquilla."
+        confirmLabel="Confirmar venta"
+        [loading]="vendiendo()"
+        (confirmed)="registrarVenta()"
+        (cancelled)="cancelarConfirmacionVenta()"
+      />
     </section>
   `,
 })
@@ -415,6 +438,7 @@ export class TaquilleroVentasTabComponent implements OnInit, OnDestroy {
   readonly ventaEmitida = signal<ReservaResponse | null>(null);
   readonly qrSvg = signal<SafeHtml | null>(null);
   readonly copiado = signal(false);
+  readonly confirmacionAbierta = signal(false);
 
   private temporizadorCopiado: ReturnType<typeof setTimeout> | null = null;
 
@@ -433,6 +457,25 @@ export class TaquilleroVentasTabComponent implements OnInit, OnDestroy {
     }
     return Math.max(1, Math.min(4, disponible.plazasLibres));
   });
+
+  readonly totalVentaCentimos = computed(() => {
+    const j = this.jornadaDisponible();
+    if (!j) return 0;
+    return j.precioEntradaCentimos * this.plazas();
+  });
+
+  readonly lineasConfirmacionVenta = computed<LineaResumenCompra[]>(() => {
+    const j = this.jornadaDisponible();
+    if (!j) return [];
+    return [
+      { etiqueta: 'Fecha', valor: j.fecha },
+      { etiqueta: 'Horario', valor: this.formatearHora(j.horaInicio) + '-' + this.formatearHora(j.horaFin) },
+      { etiqueta: 'Plazas', valor: String(this.plazas()) },
+      { etiqueta: 'Precio por plaza', valor: formatearEuros(j.precioEntradaCentimos) },
+    ];
+  });
+
+  protected formatearEuros = formatearEuros;
 
   ngOnInit(): void {
     this.cargarJornada();
@@ -473,6 +516,17 @@ export class TaquilleroVentasTabComponent implements OnInit, OnDestroy {
     });
   }
 
+  abrirConfirmacionVenta(): void {
+    if (!this.jornadaDisponible() || this.vendiendo()) return;
+    this.errorVenta.set(null);
+    this.confirmacionAbierta.set(true);
+  }
+
+  cancelarConfirmacionVenta(): void {
+    if (this.vendiendo()) return;
+    this.confirmacionAbierta.set(false);
+  }
+
   registrarVenta(): void {
     const disponible = this.jornadaDisponible();
     if (!disponible) {
@@ -485,6 +539,7 @@ export class TaquilleroVentasTabComponent implements OnInit, OnDestroy {
     this.reservasService.venderEnTaquilla({ jornadaId: disponible.id, plazas: this.plazas() }).subscribe({
       next: (reserva) => {
         this.vendiendo.set(false);
+        this.confirmacionAbierta.set(false);
         this.ventaEmitida.set(reserva);
         this.copiado.set(false);
         void this.generarQrSvg(reserva.tokenQr);
@@ -493,6 +548,7 @@ export class TaquilleroVentasTabComponent implements OnInit, OnDestroy {
       },
       error: (err: unknown) => {
         this.vendiendo.set(false);
+        this.confirmacionAbierta.set(false);
         this.errorVenta.set(extraerMensajeError(err, 'No se ha podido registrar la venta presencial.'));
         this.cargarJornada();
       },

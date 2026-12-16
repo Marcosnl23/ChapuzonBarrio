@@ -22,6 +22,7 @@ const JORNADA_HOY: JornadaResponse = {
   plazasOcupadas: 58,
   plazasLibres: 42,
   estado: 'ABIERTO',
+precioEntradaCentimos: 300,
 };
 
 const JORNADA_ULTIMAS_PLAZAS: JornadaResponse = {
@@ -33,6 +34,7 @@ const JORNADA_ULTIMAS_PLAZAS: JornadaResponse = {
   plazasOcupadas: 88,
   plazasLibres: 12,
   estado: 'ABIERTO',
+precioEntradaCentimos: 300,
 };
 
 const JORNADA_COMPLETA: JornadaResponse = {
@@ -44,6 +46,7 @@ const JORNADA_COMPLETA: JornadaResponse = {
   plazasOcupadas: 100,
   plazasLibres: 0,
   estado: 'ABIERTO',
+precioEntradaCentimos: 300,
 };
 
 const RESERVAS_DEMO: ReservaResponse[] = [
@@ -56,6 +59,7 @@ const RESERVAS_DEMO: ReservaResponse[] = [
     modalidadPago: 'BONO',
     plazas: 2,
     estado: 'ACTIVA',
+    importeCentimos: 0,
     tokenQr: 'djE6MToxMDoyMDI2LTA3LTE1OjI=.firma',
     creadoEn: '2026-07-14T10:00:00Z',
   },
@@ -68,6 +72,7 @@ const RESERVAS_DEMO: ReservaResponse[] = [
     modalidadPago: 'PAGADO_TAQUILLA',
     plazas: 1,
     estado: 'VALIDADA',
+    importeCentimos: 0,
     tokenQr: 'djE6Mjo5OjIwMjYtMDctMTQ6MQ==.firma',
     creadoEn: '2026-07-13T10:00:00Z',
   },
@@ -83,6 +88,7 @@ const BONOS_DEMO: BonoResponse[] = [
     fechaCompra: '2026-06-01',
     fechaCaducidad: '2026-08-30',
     estado: 'ACTIVO',
+    precioCentimos: 2000,
   },
 ];
 
@@ -208,6 +214,12 @@ describe('VecinoHomeComponent', () => {
 
     http.expectOne('/api/vecino/reservas').flush(RESERVAS_DEMO);
     http.expectOne('/api/vecino/bonos').flush(BONOS_DEMO);
+    http.expectOne('/api/precios').flush({
+      entradaEntreSemanaCentimos: 300,
+      entradaFinSemanaCentimos: 450,
+      bonoDiezCentimos: 2000,
+      bonoVeinteCentimos: 3500,
+    });
     fixture.detectChanges();
 
     expect(root().querySelector('app-vecino-bonos-tab')).not.toBeNull();

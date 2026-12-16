@@ -16,6 +16,7 @@ const RESERVA_BONO: ReservaResponse = {
   modalidadPago: 'BONO',
   plazas: 2,
   estado: 'ACTIVA',
+  importeCentimos: 0,
   tokenQr: TOKEN_VALIDO,
   creadoEn: '2026-07-14T11:00:00Z',
   fecha: '2026-07-15',
@@ -30,6 +31,7 @@ const RESERVA_TAQUILLA: ReservaResponse = {
   modalidadPago: 'PAGADO_TAQUILLA',
   plazas: 1,
   estado: 'VALIDADA',
+  importeCentimos: 0,
 };
 
 async function esperarQr(fixture: ComponentFixture<QrPassCardComponent>): Promise<void> {

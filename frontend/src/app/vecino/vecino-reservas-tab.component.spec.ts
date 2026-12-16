@@ -22,6 +22,7 @@ const RESERVA_ACTIVA: ReservaResponse = {
   modalidadPago: 'BONO',
   plazas: 2,
   estado: 'ACTIVA',
+  importeCentimos: 0,
   tokenQr: crearToken(12, 3, '2026-07-15', 2),
   creadoEn: '2026-07-12T09:30:00Z',
   fecha: '2026-07-15',
@@ -38,6 +39,7 @@ const RESERVA_VALIDADA: ReservaResponse = {
   modalidadPago: 'PAGADO_TAQUILLA',
   plazas: 1,
   estado: 'VALIDADA',
+  importeCentimos: 0,
   tokenQr: crearToken(10, 1, '2026-07-10', 1),
   creadoEn: '2026-07-09T18:00:00Z',
   fecha: '2026-07-10',
@@ -49,6 +51,7 @@ const RESERVA_CANCELADA: ReservaResponse = {
   ...RESERVA_ACTIVA,
   id: 12,
   estado: 'CANCELADA',
+  importeCentimos: 0,
 };
 
 describe('VecinoReservasTabComponent', () => {

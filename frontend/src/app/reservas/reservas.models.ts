@@ -1,4 +1,4 @@
-export type OrigenReserva = 'VECINO' | 'TAQUILLA';
+﻿export type OrigenReserva = 'VECINO' | 'TAQUILLA';
 
 export type ModalidadPago = 'BONO' | 'PAGADO_TAQUILLA';
 
@@ -19,6 +19,7 @@ export interface ReservaResponse {
   horaInicio?: string | null;
   horaFin?: string | null;
   emailVecino?: string | null;
+  importeCentimos: number;
 }
 
 export interface CrearReservaVecinoRequest {
