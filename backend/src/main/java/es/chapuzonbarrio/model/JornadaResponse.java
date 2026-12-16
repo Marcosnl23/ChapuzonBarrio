@@ -11,9 +11,10 @@ public record JornadaResponse(
         int aforoMaximo,
         int plazasOcupadas,
         int plazasLibres,
-        EstadoJornada estado) {
+        EstadoJornada estado,
+        int precioEntradaCentimos) {
 
-    public static JornadaResponse desde(Jornada jornada) {
+    public static JornadaResponse desde(Jornada jornada, int precioEntradaCentimos) {
         return new JornadaResponse(
                 jornada.getId(),
                 jornada.getFecha(),
@@ -22,6 +23,7 @@ public record JornadaResponse(
                 jornada.getAforoMaximo(),
                 jornada.getPlazasOcupadas(),
                 jornada.getPlazasLibres(),
-                jornada.getEstado());
+                jornada.getEstado(),
+                precioEntradaCentimos);
     }
 }

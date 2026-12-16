@@ -67,11 +67,11 @@ class DemoUsersSeederTest {
         when(bonoService.comprar("vecino@demo.es", TipoBono.VEINTE_BANOS))
                 .thenReturn(new BonoResponse(
                         100L, 1L, TipoBono.VEINTE_BANOS, 20, 20,
-                        LocalDate.of(2026, 7, 1), LocalDate.of(2026, 9, 29), EstadoBono.ACTIVO));
+                        LocalDate.of(2026, 7, 1), LocalDate.of(2026, 9, 29), EstadoBono.ACTIVO, 3500));
         when(bonoService.comprar("vecino@demo.es", TipoBono.DIEZ_BANOS))
                 .thenReturn(new BonoResponse(
                         101L, 1L, TipoBono.DIEZ_BANOS, 10, 10,
-                        LocalDate.of(2026, 7, 1), LocalDate.of(2026, 9, 29), EstadoBono.ACTIVO));
+                        LocalDate.of(2026, 7, 1), LocalDate.of(2026, 9, 29), EstadoBono.ACTIVO, 2000));
 
         when(reservaRepository.findByUsuarioIdOrderByCreadoEnDescIdDesc(1L)).thenReturn(List.of());
 
@@ -130,3 +130,4 @@ class DemoUsersSeederTest {
         verify(reservaService, never()).reservarVecino(any(), any());
     }
 }
+

@@ -18,7 +18,8 @@ public record ReservaResponse(
         LocalDate fecha,
         LocalTime horaInicio,
         LocalTime horaFin,
-        String emailVecino) {
+        String emailVecino,
+        int importeCentimos) {
 
     public ReservaResponse(
             Long id,
@@ -30,9 +31,10 @@ public record ReservaResponse(
             int plazas,
             EstadoReserva estado,
             String tokenQr,
-            Instant creadoEn) {
+            Instant creadoEn,
+            int importeCentimos) {
         this(id, jornadaId, usuarioId, bonoId, origen, modalidadPago, plazas, estado,
-                tokenQr, creadoEn, null, null, null, null);
+                tokenQr, creadoEn, null, null, null, null, importeCentimos);
     }
 
     public static ReservaResponse desde(Reserva reserva) {
@@ -40,8 +42,8 @@ public record ReservaResponse(
         return new ReservaResponse(
                 reserva.getId(),
                 jornada.getId(),
-                reserva.getUsuario() == null ? null : reserva.getUsuario().getId(),
-                reserva.getBono() == null ? null : reserva.getBono().getId(),
+                reserva.getUsuario() != null ? reserva.getUsuario().getId() : null,
+                reserva.getBono() != null ? reserva.getBono().getId() : null,
                 reserva.getOrigen(),
                 reserva.getModalidadPago(),
                 reserva.getPlazas(),
@@ -51,6 +53,7 @@ public record ReservaResponse(
                 jornada.getFecha(),
                 jornada.getHoraInicio(),
                 jornada.getHoraFin(),
-                reserva.getUsuario() == null ? null : reserva.getUsuario().getEmail());
+                reserva.getUsuario() != null ? reserva.getUsuario().getEmail() : null,
+                reserva.getImporteCentimos());
     }
 }

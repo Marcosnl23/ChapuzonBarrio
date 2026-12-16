@@ -4,6 +4,7 @@ import es.chapuzonbarrio.filter.JwtAuthenticationFilter;
 import jakarta.servlet.http.HttpServletResponse;
 import java.nio.charset.StandardCharsets;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import es.chapuzonbarrio.security.PreciosProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -17,7 +18,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
-@EnableConfigurationProperties(JwtProperties.class)
+@EnableConfigurationProperties({JwtProperties.class, PreciosProperties.class})
 public class SecurityConfig {
 
     @Bean
@@ -51,6 +52,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/me").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/jornadas").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/precios").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/jornadas/*").permitAll()
                         .requestMatchers("/api/vecino/**").hasRole("VECINO")
                         .requestMatchers("/api/taquillero/**").hasRole("TAQUILLERO")
@@ -59,3 +61,6 @@ public class SecurityConfig {
                 .build();
     }
 }
+
+
+

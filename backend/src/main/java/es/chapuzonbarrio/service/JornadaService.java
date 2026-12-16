@@ -23,9 +23,11 @@ public class JornadaService {
     private static final LocalTime CIERRE_POR_DEFECTO = LocalTime.of(20, 30);
 
     private final JornadaRepository jornadaRepository;
+    private final PrecioService precioService;
 
-    public JornadaService(JornadaRepository jornadaRepository) {
+    public JornadaService(JornadaRepository jornadaRepository, PrecioService precioService) {
         this.jornadaRepository = jornadaRepository;
+        this.precioService = precioService;
     }
 
     @Transactional
@@ -41,7 +43,8 @@ public class JornadaService {
         }
         Jornada jornada = new Jornada(
                 request.fecha(), horario.inicio(), horario.fin(), request.aforoMaximo());
-        return JornadaResponse.desde(jornadaRepository.save(jornada));
+        Jornada guardada = jornadaRepository.save(jornada);
+        return JornadaResponse.desde(guardada, precioService.precioEntradaCentimos(guardada.getFecha()));
     }
 
     @Transactional
@@ -60,14 +63,16 @@ public class JornadaService {
             }
             Jornada jornada = new Jornada(
                     fecha, horario.inicio(), horario.fin(), request.aforoMaximo());
-            creadas.add(JornadaResponse.desde(jornadaRepository.save(jornada)));
+            Jornada guardadaLote = jornadaRepository.save(jornada);
+            creadas.add(JornadaResponse.desde(guardadaLote, precioService.precioEntradaCentimos(guardadaLote.getFecha())));
         }
         return new JornadasLoteResponse(creadas, creadas.size(), omitidas);
     }
 
     @Transactional(readOnly = true)
     public JornadaResponse obtenerPorId(Long jornadaId) {
-        return JornadaResponse.desde(buscar(jornadaId));
+        Jornada jornada = buscar(jornadaId);
+        return JornadaResponse.desde(jornada, precioService.precioEntradaCentimos(jornada.getFecha()));
     }
 
     @Transactional(readOnly = true)
@@ -76,7 +81,7 @@ public class JornadaService {
             throw new IllegalArgumentException("La fecha es obligatoria");
         }
         return jornadaRepository.findByFecha(fecha).stream()
-                .map(JornadaResponse::desde)
+                .map(j -> JornadaResponse.desde(j, precioService.precioEntradaCentimos(j.getFecha())))
                 .toList();
     }
 
@@ -85,7 +90,7 @@ public class JornadaService {
         validarRango(fechaDesde, fechaHasta);
         return jornadaRepository.findByFechaBetweenOrderByFechaAsc(fechaDesde, fechaHasta)
                 .stream()
-                .map(JornadaResponse::desde)
+                .map(j -> JornadaResponse.desde(j, precioService.precioEntradaCentimos(j.getFecha())))
                 .toList();
     }
 
@@ -98,7 +103,7 @@ public class JornadaService {
                     "El aforo máximo no puede ser inferior a las plazas ocupadas");
         }
         jornada.actualizarAforo(aforoMaximo);
-        return JornadaResponse.desde(jornada);
+        return JornadaResponse.desde(jornada, precioService.precioEntradaCentimos(jornada.getFecha()));
     }
 
     @Transactional
@@ -108,7 +113,7 @@ public class JornadaService {
         }
         Jornada jornada = buscar(jornadaId);
         jornada.cambiarEstado(estado);
-        return JornadaResponse.desde(jornada);
+        return JornadaResponse.desde(jornada, precioService.precioEntradaCentimos(jornada.getFecha()));
     }
 
     @Transactional
@@ -123,7 +128,7 @@ public class JornadaService {
             throw new ConflictoAforoJornadaException("No hay plazas libres suficientes en la jornada");
         }
         jornada.ocupar(cantidad);
-        return JornadaResponse.desde(jornada);
+        return JornadaResponse.desde(jornada, precioService.precioEntradaCentimos(jornada.getFecha()));
     }
 
     @Transactional
@@ -135,7 +140,7 @@ public class JornadaService {
                     "No se pueden liberar más plazas de las ocupadas");
         }
         jornada.liberar(cantidad);
-        return JornadaResponse.desde(jornada);
+        return JornadaResponse.desde(jornada, precioService.precioEntradaCentimos(jornada.getFecha()));
     }
 
     private void validarLote(CrearJornadasLoteRequest request) {

@@ -108,7 +108,7 @@ class BonoWebSecurityTest {
         when(bonoService.comprar(eq("vecino@demo.es"), eq(TipoBono.DIEZ_BANOS)))
                 .thenReturn(new BonoResponse(
                         1L, 7L, TipoBono.DIEZ_BANOS, 10, 10,
-                        HOY, HOY.plusDays(90), EstadoBono.ACTIVO));
+                        HOY, HOY.plusDays(90), EstadoBono.ACTIVO, 2000));
 
         mockMvc.perform(post("/api/vecino/bonos")
                         .header("Authorization", "Bearer " + token(Rol.VECINO))
@@ -120,7 +120,8 @@ class BonoWebSecurityTest {
                 .andExpect(jsonPath("$.usosTotales").value(10))
                 .andExpect(jsonPath("$.usosRestantes").value(10))
                 .andExpect(jsonPath("$.fechaCaducidad").value("2026-10-13"))
-                .andExpect(jsonPath("$.estado").value("ACTIVO"));
+                .andExpect(jsonPath("$.estado").value("ACTIVO"))
+                .andExpect(jsonPath("$.precioCentimos").value(2000));
     }
 
     @Test
@@ -128,7 +129,7 @@ class BonoWebSecurityTest {
         when(bonoService.listarPropios("vecino@demo.es"))
                 .thenReturn(List.of(new BonoResponse(
                         1L, 7L, TipoBono.VEINTE_BANOS, 20, 0,
-                        HOY, HOY.plusDays(90), EstadoBono.AGOTADO)));
+                        HOY, HOY.plusDays(90), EstadoBono.AGOTADO, 3500)));
 
         mockMvc.perform(get("/api/vecino/bonos")
                         .header("Authorization", "Bearer " + token(Rol.VECINO)))
@@ -188,7 +189,7 @@ class BonoWebSecurityTest {
         when(bonoService.emitirEnTaquilla(eq("vecino@demo.es"), eq(TipoBono.VEINTE_BANOS)))
                 .thenReturn(new BonoResponse(
                         5L, 7L, TipoBono.VEINTE_BANOS, 20, 20,
-                        HOY, HOY.plusDays(90), EstadoBono.ACTIVO));
+                        HOY, HOY.plusDays(90), EstadoBono.ACTIVO, 3500));
 
         mockMvc.perform(post("/api/taquillero/bonos")
                         .header("Authorization", "Bearer " + token(Rol.TAQUILLERO))
@@ -287,3 +288,4 @@ class BonoWebSecurityTest {
                 rol));
     }
 }
+

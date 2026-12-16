@@ -43,6 +43,7 @@ public class ReservaService {
     private final BonoService bonoService;
     private final QrTokenService qrTokenService;
     private final ReintentoOptimistaExecutor reintentoOptimistaExecutor;
+    private final PrecioService precioService;
     private final Clock clock;
 
     public ReservaService(
@@ -63,6 +64,7 @@ public class ReservaService {
                 bonoService,
                 qrTokenService,
                 ReintentoOptimistaExecutor.directo(),
+                new PrecioService(new es.chapuzonbarrio.security.PreciosProperties()),
                 clock);
     }
 
@@ -76,6 +78,7 @@ public class ReservaService {
             BonoService bonoService,
             QrTokenService qrTokenService,
             ReintentoOptimistaExecutor reintentoOptimistaExecutor,
+            PrecioService precioService,
             Clock clock) {
         this.reservaRepository = reservaRepository;
         this.usuarioRepository = usuarioRepository;
@@ -85,6 +88,7 @@ public class ReservaService {
         this.bonoService = bonoService;
         this.qrTokenService = qrTokenService;
         this.reintentoOptimistaExecutor = reintentoOptimistaExecutor;
+        this.precioService = precioService;
         this.clock = clock;
     }
 
@@ -119,8 +123,11 @@ public class ReservaService {
             modalidadPago = ModalidadPago.BONO;
         }
 
+        int importeCentimos = modalidadPago == ModalidadPago.BONO
+                ? 0
+                : precioService.precioEntradaCentimos(jornada.getFecha()) * request.plazas();
         Reserva reserva = new Reserva(
-                jornada, vecino, bono, OrigenReserva.VECINO, modalidadPago, request.plazas());
+                jornada, vecino, bono, OrigenReserva.VECINO, modalidadPago, request.plazas(), importeCentimos);
         reservaRepository.save(reserva);
         reserva.asignarTokenQr(qrTokenService.generar(
                 reserva.getId(), jornada.getId(), jornada.getFecha(), reserva.getPlazas()));
@@ -179,13 +186,15 @@ public class ReservaService {
         validarJornadaVigente(jornada);
         jornadaService.ocuparPlazas(request.jornadaId(), request.plazas());
 
+        int importeCentimos = precioService.precioEntradaCentimos(jornada.getFecha()) * request.plazas();
         Reserva reserva = new Reserva(
                 jornada,
                 null,
                 null,
                 OrigenReserva.TAQUILLA,
                 ModalidadPago.PAGADO_TAQUILLA,
-                request.plazas());
+                request.plazas(),
+                importeCentimos);
         reservaRepository.save(reserva);
         reserva.asignarTokenQr(qrTokenService.generar(
                 reserva.getId(), jornada.getId(), jornada.getFecha(), reserva.getPlazas()));
@@ -354,3 +363,5 @@ public class ReservaService {
                         "La jornada " + jornadaId + " no existe"));
     }
 }
+
+

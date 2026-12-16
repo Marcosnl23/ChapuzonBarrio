@@ -189,7 +189,7 @@ class ReservaServiceTest {
                 VECINO_ID, JORNADA_ID, EstadoReserva.ACTIVA)).thenReturn(false);
         when(jornadaRepository.findById(JORNADA_ID)).thenReturn(Optional.of(jornada));
         when(jornadaService.ocuparPlazas(JORNADA_ID, 2))
-                .thenThrow(new ConflictoAforoJornadaException("La jornada está cerrada"));
+                .thenThrow(new ConflictoAforoJornadaException("La jornada estÃ¡ cerrada"));
 
         assertThatThrownBy(() -> servicio(CLOCK).reservarVecino(
                 EMAIL_VECINO, new CrearReservaVecinoRequest(JORNADA_ID, 2, null)))
@@ -301,6 +301,67 @@ class ReservaServiceTest {
     }
 
     @Test
+    void deberia_guardar_importe_entre_semana_en_venta_de_taquilla() {
+        when(jornadaRepository.findById(JORNADA_ID)).thenReturn(Optional.of(jornada));
+
+        ReservaResponse respuesta = servicio(CLOCK).venderTaquilla(
+                new CrearVentaTaquillaRequest(JORNADA_ID, 3));
+
+        assertThat(respuesta.importeCentimos()).isEqualTo(900);
+    }
+
+    @Test
+    void deberia_guardar_importe_fin_de_semana_en_venta_de_taquilla() {
+        Jornada sabado = jornada(JORNADA_ID, LocalDate.of(2026, 7, 18));
+        when(jornadaRepository.findById(JORNADA_ID)).thenReturn(Optional.of(sabado));
+
+        ReservaResponse respuesta = servicio(CLOCK).venderTaquilla(
+                new CrearVentaTaquillaRequest(JORNADA_ID, 2));
+
+        assertThat(respuesta.importeCentimos()).isEqualTo(900);
+    }
+
+    @Test
+    void deberia_guardar_importe_fin_de_semana_en_reserva_pagada_en_taquilla() {
+        Jornada domingo = jornada(JORNADA_ID, LocalDate.of(2026, 7, 19));
+        when(reservaRepository.existsByUsuarioIdAndJornadaIdAndEstado(
+                VECINO_ID, JORNADA_ID, EstadoReserva.ACTIVA)).thenReturn(false);
+        when(jornadaRepository.findById(JORNADA_ID)).thenReturn(Optional.of(domingo));
+
+        ReservaResponse respuesta = servicio(CLOCK).reservarVecino(
+                EMAIL_VECINO, new CrearReservaVecinoRequest(JORNADA_ID, 4, null));
+
+        assertThat(respuesta.importeCentimos()).isEqualTo(1800);
+    }
+
+    @Test
+    void deberia_guardar_importe_entre_semana_en_reserva_pagada_en_taquilla() {
+        when(reservaRepository.existsByUsuarioIdAndJornadaIdAndEstado(
+                VECINO_ID, JORNADA_ID, EstadoReserva.ACTIVA)).thenReturn(false);
+        when(jornadaRepository.findById(JORNADA_ID)).thenReturn(Optional.of(jornada));
+
+        ReservaResponse respuesta = servicio(CLOCK).reservarVecino(
+                EMAIL_VECINO, new CrearReservaVecinoRequest(JORNADA_ID, 2, null));
+
+        assertThat(respuesta.importeCentimos()).isEqualTo(600);
+    }
+
+    @Test
+    void deberia_guardar_importe_cero_en_reserva_con_bono() {
+        Jornada sabado = jornada(JORNADA_ID, LocalDate.of(2026, 7, 18));
+        when(reservaRepository.existsByUsuarioIdAndJornadaIdAndEstado(
+                VECINO_ID, JORNADA_ID, EstadoReserva.ACTIVA)).thenReturn(false);
+        when(jornadaRepository.findById(JORNADA_ID)).thenReturn(Optional.of(sabado));
+        when(bonoRepository.findById(BONO_ID)).thenReturn(Optional.of(bono(BONO_ID, 10)));
+
+        ReservaResponse respuesta = servicio(CLOCK).reservarVecino(
+                EMAIL_VECINO, new CrearReservaVecinoRequest(JORNADA_ID, 3, BONO_ID));
+
+        assertThat(respuesta.importeCentimos()).isZero();
+        verify(bonoService).consumirUsos(BONO_ID, VECINO_ID, 3);
+    }
+
+    @Test
     void deberia_rechazar_venta_en_taquilla_si_la_jornada_no_admite_ocupaciones() {
         when(jornadaRepository.findById(JORNADA_ID)).thenReturn(Optional.of(jornada));
         when(jornadaService.ocuparPlazas(JORNADA_ID, 2))
@@ -336,7 +397,7 @@ class ReservaServiceTest {
     @Test
     void deberia_rechazar_token_alterado_sin_consultar_la_base_de_datos() {
         when(qrTokenService.validar("token-alterado"))
-                .thenThrow(new QrInvalidoException("La firma del token QR no es válida"));
+                .thenThrow(new QrInvalidoException("La firma del token QR no es vÃ¡lida"));
         clearInvocations(reservaRepository);
 
         assertThatThrownBy(() -> servicio(CLOCK)
@@ -453,7 +514,7 @@ class ReservaServiceTest {
         validada.marcarValidada(Instant.now(CLOCK));
         Reserva taquilla = new Reserva(
                 jornada, null, null, OrigenReserva.TAQUILLA,
-                ModalidadPago.PAGADO_TAQUILLA, 3);
+                ModalidadPago.PAGADO_TAQUILLA, 3, 900);
         ReflectionTestUtils.setField(taquilla, "id", 3L);
         ReflectionTestUtils.setField(jornada, "plazasOcupadas", 6);
         when(jornadaRepository.findById(JORNADA_ID)).thenReturn(Optional.of(jornada));
@@ -598,7 +659,7 @@ class ReservaServiceTest {
         ReflectionTestUtils.setField(vecinoFormula, "id", 55L);
         Reserva reservaVecino = reserva(10L, jornada, vecinoFormula, null, ModalidadPago.BONO, 2);
         Reserva reservaTaquilla = new Reserva(
-                jornada, null, null, OrigenReserva.TAQUILLA, ModalidadPago.PAGADO_TAQUILLA, 1);
+                jornada, null, null, OrigenReserva.TAQUILLA, ModalidadPago.PAGADO_TAQUILLA, 1, 300);
         ReflectionTestUtils.setField(reservaTaquilla, "id", 11L);
 
         when(jornadaRepository.findById(JORNADA_ID)).thenReturn(Optional.of(jornada));
@@ -664,7 +725,7 @@ class ReservaServiceTest {
     }
 
     private Bono bono(Long id, int usosRestantes) {
-        Bono bono = new Bono(vecino, TipoBono.DIEZ_BANOS, HOY.minusDays(5), HOY.plusDays(10));
+        Bono bono = new Bono(vecino, TipoBono.DIEZ_BANOS, HOY.minusDays(5), HOY.plusDays(10), 2000);
         ReflectionTestUtils.setField(bono, "id", id);
         ReflectionTestUtils.setField(bono, "usosRestantes", usosRestantes);
         return bono;
@@ -678,9 +739,11 @@ class ReservaServiceTest {
             ModalidadPago modalidadPago,
             int plazas) {
         Reserva reserva = new Reserva(
-                jornada, usuario, bono, OrigenReserva.VECINO, modalidadPago, plazas);
+                jornada, usuario, bono, OrigenReserva.VECINO, modalidadPago, plazas,
+                modalidadPago == ModalidadPago.BONO ? 0 : 300 * plazas);
         ReflectionTestUtils.setField(reserva, "id", id);
         reserva.asignarTokenQr("token-qr");
         return reserva;
     }
 }
+

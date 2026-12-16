@@ -69,7 +69,7 @@ class JornadaWebSecurityTest {
     void deberia_permitir_get_publico_de_jornadas_por_fecha() throws Exception {
         when(jornadaService.listarPorFecha(FECHA)).thenReturn(List.of(new JornadaResponse(
                 1L, FECHA, LocalTime.of(10, 0), LocalTime.of(20, 30),
-                100, 40, 60, EstadoJornada.ABIERTO)));
+                100, 40, 60, EstadoJornada.ABIERTO, 300)));
 
         mockMvc.perform(get("/api/jornadas").param("fecha", "2026-07-15"))
                 .andExpect(status().isOk())
@@ -86,10 +86,10 @@ class JornadaWebSecurityTest {
         when(jornadaService.listarPorRango(FECHA, FECHA.plusDays(6))).thenReturn(List.of(
                 new JornadaResponse(
                         1L, FECHA, LocalTime.of(10, 0), LocalTime.of(20, 30),
-                        100, 40, 60, EstadoJornada.ABIERTO),
+                        100, 40, 60, EstadoJornada.ABIERTO, 300),
                 new JornadaResponse(
                         2L, FECHA.plusDays(1), LocalTime.of(10, 0), LocalTime.of(20, 30),
-                        100, 0, 100, EstadoJornada.ABIERTO)));
+                        100, 0, 100, EstadoJornada.ABIERTO, 300)));
 
         mockMvc.perform(get("/api/jornadas")
                         .param("fechaDesde", "2026-07-15")
@@ -125,7 +125,7 @@ class JornadaWebSecurityTest {
     @Test
     void deberia_responder_400_cuando_el_servicio_rechaza_el_rango() throws Exception {
         when(jornadaService.listarPorRango(FECHA, FECHA.plusDays(40)))
-                .thenThrow(new IllegalArgumentException("El rango de fechas supera 31 días"));
+                .thenThrow(new IllegalArgumentException("El rango de fechas supera 31 dÃ­as"));
 
         mockMvc.perform(get("/api/jornadas")
                         .param("fechaDesde", "2026-07-15")
@@ -137,7 +137,7 @@ class JornadaWebSecurityTest {
     void deberia_permitir_get_publico_de_una_jornada_por_id() throws Exception {
         when(jornadaService.obtenerPorId(1L)).thenReturn(new JornadaResponse(
                 1L, FECHA, LocalTime.of(10, 0), LocalTime.of(20, 30),
-                100, 40, 60, EstadoJornada.ABIERTO));
+                100, 40, 60, EstadoJornada.ABIERTO, 300));
 
         mockMvc.perform(get("/api/jornadas/1"))
                 .andExpect(status().isOk())
@@ -174,7 +174,7 @@ class JornadaWebSecurityTest {
     void deberia_responder_201_al_crear_jornada_con_rol_taquillero() throws Exception {
         when(jornadaService.crear(any(CrearJornadaRequest.class))).thenReturn(new JornadaResponse(
                 1L, FECHA, LocalTime.of(10, 0), LocalTime.of(20, 30),
-                100, 0, 100, EstadoJornada.ABIERTO));
+                100, 0, 100, EstadoJornada.ABIERTO, 300));
 
         mockMvc.perform(post("/api/taquillero/jornadas")
                         .header("Authorization", "Bearer " + token(Rol.TAQUILLERO))
@@ -212,7 +212,7 @@ class JornadaWebSecurityTest {
     @Test
     void deberia_responder_400_al_crear_jornada_con_horario_invalido() throws Exception {
         when(jornadaService.crear(any(CrearJornadaRequest.class)))
-                .thenThrow(new HorarioJornadaInvalidoException("Horario inválido"));
+                .thenThrow(new HorarioJornadaInvalidoException("Horario invÃ¡lido"));
 
         mockMvc.perform(post("/api/taquillero/jornadas")
                         .header("Authorization", "Bearer " + token(Rol.TAQUILLERO))
@@ -240,7 +240,7 @@ class JornadaWebSecurityTest {
     void deberia_responder_200_al_actualizar_aforo() throws Exception {
         when(jornadaService.actualizarAforo(eq(1L), eq(120))).thenReturn(new JornadaResponse(
                 1L, FECHA, LocalTime.of(10, 0), LocalTime.of(20, 30),
-                120, 40, 80, EstadoJornada.ABIERTO));
+                120, 40, 80, EstadoJornada.ABIERTO, 300));
 
         mockMvc.perform(patch("/api/taquillero/jornadas/1/aforo")
                         .header("Authorization", "Bearer " + token(Rol.TAQUILLERO))
@@ -318,7 +318,7 @@ class JornadaWebSecurityTest {
         when(jornadaService.cambiarEstado(1L, EstadoJornada.CERRADO)).thenReturn(
                 new JornadaResponse(
                         1L, FECHA, LocalTime.of(10, 0), LocalTime.of(20, 30),
-                        100, 40, 60, EstadoJornada.CERRADO));
+                        100, 40, 60, EstadoJornada.CERRADO, 300));
 
         mockMvc.perform(patch("/api/taquillero/jornadas/1/estado")
                         .header("Authorization", "Bearer " + token(Rol.TAQUILLERO))
@@ -350,7 +350,7 @@ class JornadaWebSecurityTest {
                 new JornadasLoteResponse(List.of(
                         new JornadaResponse(
                                 1L, FECHA, LocalTime.of(10, 0), LocalTime.of(20, 30),
-                                100, 0, 100, EstadoJornada.ABIERTO)), 1, 2));
+                                100, 0, 100, EstadoJornada.ABIERTO, 300)), 1, 2));
 
         mockMvc.perform(post("/api/taquillero/jornadas/lote")
                         .header("Authorization", "Bearer " + token(Rol.TAQUILLERO))
@@ -366,7 +366,7 @@ class JornadaWebSecurityTest {
     void deberia_responder_400_al_crear_lote_con_rango_invalido() throws Exception {
         when(jornadaService.crearLote(any(CrearJornadasLoteRequest.class)))
                 .thenThrow(new IllegalArgumentException(
-                        "El rango de fechas no puede superar los 31 días"));
+                        "El rango de fechas no puede superar los 31 dÃ­as"));
 
         mockMvc.perform(post("/api/taquillero/jornadas/lote")
                         .header("Authorization", "Bearer " + token(Rol.TAQUILLERO))
@@ -409,3 +409,4 @@ class JornadaWebSecurityTest {
                 rol));
     }
 }
+
