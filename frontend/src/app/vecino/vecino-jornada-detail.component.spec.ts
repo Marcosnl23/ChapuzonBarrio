@@ -17,6 +17,7 @@ const JORNADA_ABIERTA: JornadaResponse = {
   plazasOcupadas: 58,
   plazasLibres: 42,
   estado: 'ABIERTO',
+precioEntradaCentimos: 300,
 };
 const JORNADA_CERRADA: JornadaResponse = {
   ...JORNADA_ABIERTA,
@@ -33,6 +34,7 @@ const BONO_CADUCA_ANTES: BonoResponse = {
   fechaCompra: '2026-06-01',
   fechaCaducidad: '2026-08-01',
   estado: 'ACTIVO',
+  precioCentimos: 2000,
 };
 const BONO_CADUCA_DESPUES: BonoResponse = {
   id: 9,
@@ -43,6 +45,7 @@ const BONO_CADUCA_DESPUES: BonoResponse = {
   fechaCompra: '2026-06-01',
   fechaCaducidad: '2026-12-01',
   estado: 'ACTIVO',
+  precioCentimos: 2000,
 };
 const RESERVA_CREADA: ReservaResponse = {
   id: 99,
@@ -53,6 +56,7 @@ const RESERVA_CREADA: ReservaResponse = {
   modalidadPago: 'BONO',
   plazas: 1,
   estado: 'ACTIVA',
+  importeCentimos: 0,
   tokenQr: `${btoa('v1:99:7:2026-07-15:1').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}.firma-demo`,
   creadoEn: '2026-07-14T10:00:00Z',
   fecha: '2026-07-15',
@@ -130,6 +134,11 @@ describe('VecinoJornadaDetailComponent', () => {
     root().querySelector<HTMLButtonElement>('[data-testid="btn-confirmar-reserva"]')!.click();
     fixture.detectChanges();
 
+    expect(root().querySelector('[data-testid="confirmacion-compra"]')).not.toBeNull();
+    http.expectNone('/api/vecino/reservas');
+    root().querySelector<HTMLButtonElement>('[data-testid="btn-aceptar-confirmacion"]')!.click();
+    fixture.detectChanges();
+
     const peticionReserva = http.expectOne('/api/vecino/reservas');
     expect(peticionReserva.request.body).toEqual({
       jornadaId: 7,
@@ -154,6 +163,11 @@ describe('VecinoJornadaDetailComponent', () => {
     fixture.detectChanges();
 
     root().querySelector<HTMLButtonElement>('[data-testid="btn-confirmar-reserva"]')!.click();
+    fixture.detectChanges();
+
+    expect(root().querySelector('[data-testid="confirmacion-compra"]')).not.toBeNull();
+    http.expectNone('/api/vecino/reservas');
+    root().querySelector<HTMLButtonElement>('[data-testid="btn-aceptar-confirmacion"]')!.click();
     fixture.detectChanges();
 
     const peticionReserva = http.expectOne('/api/vecino/reservas');
@@ -190,6 +204,11 @@ describe('VecinoJornadaDetailComponent', () => {
 
     const botonConfirmar = root().querySelector<HTMLButtonElement>('[data-testid="btn-confirmar-reserva"]')!;
     botonConfirmar.click();
+    fixture.detectChanges();
+
+    expect(root().querySelector('[data-testid="confirmacion-compra"]')).not.toBeNull();
+    http.expectNone('/api/vecino/reservas');
+    root().querySelector<HTMLButtonElement>('[data-testid="btn-aceptar-confirmacion"]')!.click();
     fixture.detectChanges();
 
     const peticionReserva = http.expectOne('/api/vecino/reservas');
@@ -234,6 +253,11 @@ describe('VecinoJornadaDetailComponent', () => {
     root().querySelector<HTMLButtonElement>('[data-testid="btn-confirmar-reserva"]')!.click();
     fixture.detectChanges();
 
+    expect(root().querySelector('[data-testid="confirmacion-compra"]')).not.toBeNull();
+    http.expectNone('/api/vecino/reservas');
+    root().querySelector<HTMLButtonElement>('[data-testid="btn-aceptar-confirmacion"]')!.click();
+    fixture.detectChanges();
+
     const peticionReserva = http.expectOne('/api/vecino/reservas');
     expect(peticionReserva.request.body).toEqual({ jornadaId: 7, plazas: 1, bonoId: null });
     peticionReserva.flush({
@@ -254,6 +278,24 @@ describe('VecinoJornadaDetailComponent', () => {
     expect(root().querySelector('[role="dialog"] app-qr-pass-card')).not.toBeNull();
   });
 
+  it('deberia_cancelar_la_confirmacion_sin_enviar_la_reserva', () => {
+    configurar('7');
+
+    http.expectOne('/api/jornadas/7').flush(JORNADA_ABIERTA);
+    http.expectOne('/api/vecino/bonos').flush([BONO_CADUCA_ANTES]);
+    http.expectOne({ method: 'GET', url: '/api/vecino/reservas' }).flush([]);
+    fixture.detectChanges();
+
+    root().querySelector<HTMLButtonElement>('[data-testid="btn-confirmar-reserva"]')!.click();
+    fixture.detectChanges();
+
+    expect(root().querySelector('[data-testid="confirmacion-compra"]')).not.toBeNull();
+    root().querySelector<HTMLButtonElement>('[data-testid="btn-cancelar-confirmacion"]')!.click();
+    fixture.detectChanges();
+
+    http.expectNone('/api/vecino/reservas');
+  });
+
   it('deberia_mostrar_alerta_en_conflicto_409_sin_perder_formulario_y_recargar_aforo', () => {
     configurar('7');
 
@@ -263,6 +305,11 @@ describe('VecinoJornadaDetailComponent', () => {
     fixture.detectChanges();
 
     root().querySelector<HTMLButtonElement>('[data-testid="btn-confirmar-reserva"]')!.click();
+    fixture.detectChanges();
+
+    expect(root().querySelector('[data-testid="confirmacion-compra"]')).not.toBeNull();
+    http.expectNone('/api/vecino/reservas');
+    root().querySelector<HTMLButtonElement>('[data-testid="btn-aceptar-confirmacion"]')!.click();
     fixture.detectChanges();
 
     http.expectOne('/api/vecino/reservas').flush(

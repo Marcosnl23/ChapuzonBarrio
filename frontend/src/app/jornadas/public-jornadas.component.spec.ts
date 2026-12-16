@@ -17,6 +17,7 @@ const JORNADA_ABIERTA: JornadaResponse = {
   plazasOcupadas: 40,
   plazasLibres: 60,
   estado: 'ABIERTO',
+precioEntradaCentimos: 300,
 };
 
 const JORNADA_COMPLETA: JornadaResponse = {
@@ -28,6 +29,7 @@ const JORNADA_COMPLETA: JornadaResponse = {
   plazasOcupadas: 100,
   plazasLibres: 0,
   estado: 'ABIERTO',
+precioEntradaCentimos: 300,
 };
 
 const USUARIO_VECINO: UsuarioResponse = {

@@ -63,6 +63,7 @@ describe('QrValidatorPanelComponent', () => {
       jornadaId: 7,
       plazas: 3,
       estado: 'VALIDADA',
+      importeCentimos: 0,
       validadaEn: '2026-07-15T10:15:30Z',
       fecha: '2026-07-15',
       horaInicio: '10:00',
@@ -97,6 +98,7 @@ describe('QrValidatorPanelComponent', () => {
       jornadaId: 7,
       plazas: 3,
       estado: 'VALIDADA',
+      importeCentimos: 0,
       validadaEn: '2026-07-15T10:15:30Z',
     };
     req.flush(respuesta);
@@ -205,6 +207,7 @@ describe('QrValidatorPanelComponent', () => {
       jornadaId: 3,
       plazas: 1,
       estado: 'VALIDADA',
+      importeCentimos: 0,
       validadaEn: '2026-07-15T11:00:00Z',
     });
     fixture.detectChanges();

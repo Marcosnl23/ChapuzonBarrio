@@ -62,6 +62,9 @@ public class Reserva {
     @Column(nullable = false)
     private long version;
 
+    @Column(name = "importe_centimos", nullable = false)
+    private int importeCentimos;
+
     @Column(name = "creado_en", nullable = false, updatable = false)
     private Instant creadoEn;
 
@@ -74,13 +77,15 @@ public class Reserva {
             Bono bono,
             OrigenReserva origen,
             ModalidadPago modalidadPago,
-            int plazas) {
+            int plazas,
+            int importeCentimos) {
         this.jornada = jornada;
         this.usuario = usuario;
         this.bono = bono;
         this.origen = origen;
         this.modalidadPago = modalidadPago;
         this.plazas = plazas;
+        this.importeCentimos = importeCentimos;
         this.estado = EstadoReserva.ACTIVA;
         this.creadoEn = Instant.now();
     }
@@ -99,55 +104,18 @@ public class Reserva {
         this.canceladaEn = momento;
     }
 
-    public Long getId() {
-        return id;
-    }
-
-    public Jornada getJornada() {
-        return jornada;
-    }
-
-    public Usuario getUsuario() {
-        return usuario;
-    }
-
-    public Bono getBono() {
-        return bono;
-    }
-
-    public OrigenReserva getOrigen() {
-        return origen;
-    }
-
-    public ModalidadPago getModalidadPago() {
-        return modalidadPago;
-    }
-
-    public int getPlazas() {
-        return plazas;
-    }
-
-    public EstadoReserva getEstado() {
-        return estado;
-    }
-
-    public String getTokenQr() {
-        return tokenQr;
-    }
-
-    public Instant getValidadaEn() {
-        return validadaEn;
-    }
-
-    public Instant getCanceladaEn() {
-        return canceladaEn;
-    }
-
-    public long getVersion() {
-        return version;
-    }
-
-    public Instant getCreadoEn() {
-        return creadoEn;
-    }
+    public Long getId() { return id; }
+    public Jornada getJornada() { return jornada; }
+    public Usuario getUsuario() { return usuario; }
+    public Bono getBono() { return bono; }
+    public OrigenReserva getOrigen() { return origen; }
+    public ModalidadPago getModalidadPago() { return modalidadPago; }
+    public int getPlazas() { return plazas; }
+    public EstadoReserva getEstado() { return estado; }
+    public String getTokenQr() { return tokenQr; }
+    public Instant getValidadaEn() { return validadaEn; }
+    public Instant getCanceladaEn() { return canceladaEn; }
+    public long getVersion() { return version; }
+    public int getImporteCentimos() { return importeCentimos; }
+    public Instant getCreadoEn() { return creadoEn; }
 }

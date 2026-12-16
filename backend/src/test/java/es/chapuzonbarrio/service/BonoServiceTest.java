@@ -15,6 +15,8 @@ import es.chapuzonbarrio.model.Usuario;
 import es.chapuzonbarrio.repository.BonoRepository;
 import es.chapuzonbarrio.repository.UsuarioRepository;
 import es.chapuzonbarrio.security.BonoProperties;
+import es.chapuzonbarrio.security.PreciosProperties;
+import es.chapuzonbarrio.service.PrecioService;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -52,6 +54,7 @@ class BonoServiceTest {
                 bonoRepository,
                 usuarioRepository,
                 new BonoProperties(90),
+                new PrecioService(new PreciosProperties()),
                 CLOCK);
         vecino = usuario(VECINO_ID, "vecino@demo.es", Rol.VECINO);
     }
@@ -373,9 +376,11 @@ class BonoServiceTest {
                 vecino,
                 usosRestantes > 10 ? TipoBono.VEINTE_BANOS : TipoBono.DIEZ_BANOS,
                 HOY.minusDays(5),
-                fechaCaducidad);
+                fechaCaducidad,
+                usosRestantes > 10 ? 3500 : 2000);
         ReflectionTestUtils.setField(bono, "id", id);
         ReflectionTestUtils.setField(bono, "usosRestantes", usosRestantes);
         return bono;
     }
 }
+

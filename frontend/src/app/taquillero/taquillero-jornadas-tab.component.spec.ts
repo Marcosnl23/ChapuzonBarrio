@@ -16,6 +16,7 @@ const JORNADA_HOY: JornadaResponse = {
   plazasOcupadas: 40,
   plazasLibres: 60,
   estado: 'ABIERTO',
+precioEntradaCentimos: 300,
 };
 
 describe('TaquilleroJornadasTabComponent', () => {

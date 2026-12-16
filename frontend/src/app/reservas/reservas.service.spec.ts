@@ -21,6 +21,7 @@ const RESERVA: ReservaResponse = {
   modalidadPago: 'BONO',
   plazas: 2,
   estado: 'ACTIVA',
+  importeCentimos: 0,
   tokenQr: 'djE6MTI6MzoyMDI2LTA3LTE1OjI=.firma-simulada',
   creadoEn: '2026-07-12T09:30:00Z',
 };
@@ -105,6 +106,7 @@ describe('ReservasService', () => {
       jornadaId: 3,
       plazas: 2,
       estado: 'VALIDADA',
+      importeCentimos: 0,
       validadaEn: '2026-07-15T10:12:00Z',
     });
 
@@ -143,6 +145,7 @@ describe('ReservasService', () => {
           reservaId: 12,
           plazas: 2,
           estado: 'ACTIVA',
+          importeCentimos: 0,
           origen: 'VECINO',
           modalidadPago: 'BONO',
           nombreVecino: 'Vecino Demo',
@@ -173,6 +176,7 @@ describe('ReservasService', () => {
       jornadaId: 3,
       plazas: 2,
       estado: 'VALIDADA',
+      importeCentimos: 0,
       validadaEn: '2026-07-15T10:15:00Z',
     });
 

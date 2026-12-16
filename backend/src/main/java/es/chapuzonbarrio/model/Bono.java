@@ -43,6 +43,9 @@ public class Bono {
     @Column(name = "fecha_caducidad", nullable = false)
     private LocalDate fechaCaducidad;
 
+    @Column(name = "precio_centimos", nullable = false)
+    private int precioCentimos;
+
     @Version
     @Column(nullable = false)
     private long version;
@@ -53,13 +56,14 @@ public class Bono {
     protected Bono() {
     }
 
-    public Bono(Usuario usuario, TipoBono tipo, LocalDate fechaCompra, LocalDate fechaCaducidad) {
+    public Bono(Usuario usuario, TipoBono tipo, LocalDate fechaCompra, LocalDate fechaCaducidad, int precioCentimos) {
         this.usuario = usuario;
         this.tipo = tipo;
         this.usosTotales = tipo.getUsosTotales();
         this.usosRestantes = this.usosTotales;
         this.fechaCompra = fechaCompra;
         this.fechaCaducidad = fechaCaducidad;
+        this.precioCentimos = precioCentimos;
         this.creadoEn = Instant.now();
     }
 
@@ -71,39 +75,14 @@ public class Bono {
         this.usosRestantes += cantidad;
     }
 
-    public Long getId() {
-        return id;
-    }
-
-    public Usuario getUsuario() {
-        return usuario;
-    }
-
-    public TipoBono getTipo() {
-        return tipo;
-    }
-
-    public int getUsosTotales() {
-        return usosTotales;
-    }
-
-    public int getUsosRestantes() {
-        return usosRestantes;
-    }
-
-    public LocalDate getFechaCompra() {
-        return fechaCompra;
-    }
-
-    public LocalDate getFechaCaducidad() {
-        return fechaCaducidad;
-    }
-
-    public long getVersion() {
-        return version;
-    }
-
-    public Instant getCreadoEn() {
-        return creadoEn;
-    }
+    public Long getId() { return id; }
+    public Usuario getUsuario() { return usuario; }
+    public TipoBono getTipo() { return tipo; }
+    public int getUsosTotales() { return usosTotales; }
+    public int getUsosRestantes() { return usosRestantes; }
+    public LocalDate getFechaCompra() { return fechaCompra; }
+    public LocalDate getFechaCaducidad() { return fechaCaducidad; }
+    public int getPrecioCentimos() { return precioCentimos; }
+    public long getVersion() { return version; }
+    public Instant getCreadoEn() { return creadoEn; }
 }

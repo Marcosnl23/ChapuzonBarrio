@@ -13,6 +13,7 @@ const BONO_ACTIVO: BonoResponse = {
   fechaCompra: '2026-07-01',
   fechaCaducidad: '2026-09-29',
   estado: 'ACTIVO',
+  precioCentimos: 2000,
 };
 
 describe('BonosService', () => {
@@ -73,5 +74,26 @@ describe('BonosService', () => {
       tipo: 'DIEZ_BANOS',
     });
     peticion.flush(BONO_ACTIVO);
+  });
+
+  it('deberia_obtener_los_precios_configurados_desde_api', () => {
+    let resultado: unknown;
+    service.listarPrecios().subscribe((p) => (resultado = p));
+
+    const peticion = http.expectOne('/api/precios');
+    expect(peticion.request.method).toBe('GET');
+    peticion.flush({
+      entradaLaborableCentimos: 300,
+      entradaFinDeSemanaCentimos: 450,
+      bonoDiezCentimos: 2000,
+      bonoVeinteCentimos: 3500,
+    });
+
+    expect(resultado).toEqual({
+      entradaLaborableCentimos: 300,
+      entradaFinDeSemanaCentimos: 450,
+      bonoDiezCentimos: 2000,
+      bonoVeinteCentimos: 3500,
+    });
   });
 });

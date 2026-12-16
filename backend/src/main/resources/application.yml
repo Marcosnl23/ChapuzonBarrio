@@ -1,4 +1,4 @@
-server:
+﻿server:
   port: ${PORT:8080}
 
 spring:
@@ -29,3 +29,10 @@ app:
     validez-dias: ${BONOS_VALIDEZ_DIAS:90}
   demo-seed:
     enabled: ${DEMO_SEED_ENABLED:false}
+
+  precios:
+    entrada-entre-semana-centimos: ${APP_PRECIO_ENTRADA_ENTRE_SEMANA_CENTIMOS:300}
+    entrada-fin-semana-centimos: ${APP_PRECIO_ENTRADA_FIN_SEMANA_CENTIMOS:450}
+    bono-diez-centimos: ${APP_PRECIO_BONO_DIEZ_CENTIMOS:2000}
+    bono-veinte-centimos: ${APP_PRECIO_BONO_VEINTE_CENTIMOS:3500}
+

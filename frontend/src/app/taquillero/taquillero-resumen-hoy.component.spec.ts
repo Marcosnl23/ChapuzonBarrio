@@ -17,6 +17,7 @@ function jornada(ocupadas: number, maximo = 100): JornadaResponse {
     plazasOcupadas: ocupadas,
     plazasLibres: maximo - ocupadas,
     estado: 'ABIERTO',
+  precioEntradaCentimos: 300,
   };
 }
 

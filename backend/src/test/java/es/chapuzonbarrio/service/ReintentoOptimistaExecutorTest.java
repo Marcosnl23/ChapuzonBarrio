@@ -12,6 +12,7 @@ import es.chapuzonbarrio.repository.BonoRepository;
 import es.chapuzonbarrio.repository.ReservaRepository;
 import es.chapuzonbarrio.repository.JornadaRepository;
 import es.chapuzonbarrio.repository.UsuarioRepository;
+import es.chapuzonbarrio.service.PrecioService;
 import java.time.Clock;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
@@ -99,6 +100,7 @@ class ReintentoOptimistaExecutorTest {
             ctx.registerBean(JornadaService.class, () -> mock(JornadaService.class));
             ctx.registerBean(BonoService.class, () -> mock(BonoService.class));
             ctx.registerBean(QrTokenService.class, () -> mock(QrTokenService.class));
+            ctx.registerBean(PrecioService.class, () -> mock(PrecioService.class));
             ctx.registerBean(
                     PlatformTransactionManager.class, () -> mock(PlatformTransactionManager.class));
             ctx.registerBean(Clock.class, Clock::systemUTC);

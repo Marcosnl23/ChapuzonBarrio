@@ -1,4 +1,4 @@
-export type EstadoJornada = 'ABIERTO' | 'CERRADO';
+﻿export type EstadoJornada = 'ABIERTO' | 'CERRADO';
 
 export interface JornadaResponse {
   id: number;
@@ -9,6 +9,8 @@ export interface JornadaResponse {
   plazasOcupadas: number;
   plazasLibres: number;
   estado: EstadoJornada;
+  /** Precio por plaza calculado por el backend según la fecha. */
+  precioEntradaCentimos: number;
 }
 
 export interface CrearJornadaRequest {

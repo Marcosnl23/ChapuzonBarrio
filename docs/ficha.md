@@ -11,6 +11,7 @@ En días de calor se forman colas en la taquilla sin saber si queda sitio dentro
 - **Límite por vecino y día:** un vecino solo puede tener 1 reserva activa por jornada (día) y un máximo de 4 entradas por operación (1 titular + hasta 3 acompañantes o menores).
 - **Gestión de bonos de baños:** las entradas pueden canjearse descontando usos de un bono activo (10 o 20 baños); un bono caducado o con usos insuficientes para el grupo debe rechazarse sin dejar saldo negativo.
 - **Ventana de cancelación y liberación automática:** si un vecino cancela con al menos 2 horas de antelación respecto al inicio de la jornada (apertura del día), recupera el uso de su bono y la plaza vuelve al aforo disponible; pasada esa hora, el uso se pierde.
+- **Precios y confirmación (pago simulado):** entrada 3,00 €/plaza de lunes a viernes y 4,50 €/plaza en sábado/domingo (según fecha de la jornada); bono 10 baños 20,00 € y bono 20 baños 35,00 € (precio fijo). El importe se muestra y se requiere confirmación antes de comprar bono, reservar, emitir bono o vender entrada; no hay pasarela real.
 
 ## Fuera de alcance
 - Pasarela de pago real con tarjeta o Bizum (las compras de entradas o recargas de bonos se simulan o se marcan como «pagado en taquilla»).

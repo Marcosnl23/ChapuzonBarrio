@@ -15,6 +15,7 @@ import es.chapuzonbarrio.model.Jornada;
 import es.chapuzonbarrio.model.JornadaResponse;
 import es.chapuzonbarrio.model.JornadasLoteResponse;
 import es.chapuzonbarrio.repository.JornadaRepository;
+import es.chapuzonbarrio.service.PrecioService;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -29,6 +30,11 @@ import org.springframework.test.util.ReflectionTestUtils;
 @ExtendWith(MockitoExtension.class)
 class JornadaServiceTest {
 
+    @org.junit.jupiter.api.BeforeEach
+    void stubPrecio() {
+        org.mockito.Mockito.lenient().when(precioService.precioEntradaCentimos(any(LocalDate.class))).thenReturn(300);
+    }
+
     private static final LocalDate FECHA = LocalDate.of(2026, 7, 15);
     private static final Long JORNADA_ID = 1L;
     private static final LocalTime APERTURA_POR_DEFECTO = LocalTime.of(10, 0);
@@ -36,6 +42,9 @@ class JornadaServiceTest {
 
     @Mock
     private JornadaRepository jornadaRepository;
+
+    @Mock
+    private PrecioService precioService;
 
     @InjectMocks
     private JornadaService jornadaService;
@@ -407,3 +416,4 @@ class JornadaServiceTest {
         return jornada;
     }
 }
+

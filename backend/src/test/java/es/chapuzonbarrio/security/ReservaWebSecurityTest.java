@@ -147,7 +147,7 @@ class ReservaWebSecurityTest {
                 .thenReturn(new ReservaResponse(
                         2L, 1L, null, null, OrigenReserva.TAQUILLA,
                         ModalidadPago.PAGADO_TAQUILLA, 2, EstadoReserva.ACTIVA,
-                        "token-venta", Instant.parse("2026-07-15T09:00:00Z")));
+                        "token-venta", Instant.parse("2026-07-15T09:00:00Z"), 600));
 
         mockMvc.perform(post("/api/taquillero/ventas")
                         .header("Authorization", "Bearer " + token(Rol.TAQUILLERO))
@@ -155,7 +155,8 @@ class ReservaWebSecurityTest {
                         .content("{\"jornadaId\":1,\"plazas\":2}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.origen").value("TAQUILLA"))
-                .andExpect(jsonPath("$.tokenQr").value("token-venta"));
+                .andExpect(jsonPath("$.tokenQr").value("token-venta"))
+                .andExpect(jsonPath("$.importeCentimos").value(600));
     }
 
     @Test
@@ -211,14 +212,14 @@ class ReservaWebSecurityTest {
     @Test
     void deberia_responder_400_ante_un_qr_invalido() throws Exception {
         when(reservaService.validarAcceso(any()))
-                .thenThrow(new QrInvalidoException("La firma del token QR no es válida"));
+                .thenThrow(new QrInvalidoException("La firma del token QR no es vÃ¡lida"));
 
         mockMvc.perform(post("/api/taquillero/accesos/validar")
                         .header("Authorization", "Bearer " + token(Rol.TAQUILLERO))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"tokenQr\":\"alterado\"}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").value("La firma del token QR no es válida"));
+                .andExpect(jsonPath("$.error").value("La firma del token QR no es vÃ¡lida"));
     }
 
     @Test
@@ -431,7 +432,7 @@ class ReservaWebSecurityTest {
         return new ReservaResponse(
                 id, 1L, 7L, 3L, OrigenReserva.VECINO, ModalidadPago.BONO,
                 3, EstadoReserva.ACTIVA, "token-qr",
-                Instant.parse("2026-07-15T09:00:00Z"));
+                Instant.parse("2026-07-15T09:00:00Z"), 0);
     }
 
     private String token(Rol rol) {
@@ -442,3 +443,4 @@ class ReservaWebSecurityTest {
                 rol));
     }
 }
+

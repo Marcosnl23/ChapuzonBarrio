@@ -10,7 +10,8 @@ public record BonoResponse(
         int usosRestantes,
         LocalDate fechaCompra,
         LocalDate fechaCaducidad,
-        EstadoBono estado) {
+        EstadoBono estado,
+        int precioCentimos) {
 
     public static BonoResponse desde(Bono bono, LocalDate hoy) {
         return new BonoResponse(
@@ -21,6 +22,7 @@ public record BonoResponse(
                 bono.getUsosRestantes(),
                 bono.getFechaCompra(),
                 bono.getFechaCaducidad(),
-                EstadoBono.calcular(bono.getFechaCaducidad(), bono.getUsosRestantes(), hoy));
+                EstadoBono.calcular(bono.getFechaCaducidad(), bono.getUsosRestantes(), hoy),
+                bono.getPrecioCentimos());
     }
 }

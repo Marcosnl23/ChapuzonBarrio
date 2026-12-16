@@ -136,34 +136,34 @@ class ReservaIT {
                 LocalDate.of(2026, 7, 20), 10).id();
 
         assertThatThrownBy(() -> jdbcTemplate.update(
-                "INSERT INTO reservas (jornada_id, origen, modalidad_pago, plazas) "
-                        + "VALUES (?, 'TAQUILLA', 'PAGADO_TAQUILLA', 0)", jornadaId))
+                "INSERT INTO reservas (jornada_id, origen, modalidad_pago, plazas, importe_centimos) "
+                        + "VALUES (?, 'TAQUILLA', 'PAGADO_TAQUILLA', 0, 0)", jornadaId))
                 .isInstanceOf(DataAccessException.class);
 
         assertThatThrownBy(() -> jdbcTemplate.update(
-                "INSERT INTO reservas (jornada_id, origen, modalidad_pago, plazas) "
-                        + "VALUES (?, 'TAQUILLA', 'PAGADO_TAQUILLA', 5)", jornadaId))
+                "INSERT INTO reservas (jornada_id, origen, modalidad_pago, plazas, importe_centimos) "
+                        + "VALUES (?, 'TAQUILLA', 'PAGADO_TAQUILLA', 5, 1500)", jornadaId))
                 .isInstanceOf(DataAccessException.class);
 
         assertThatThrownBy(() -> jdbcTemplate.update(
-                "INSERT INTO reservas (jornada_id, origen, modalidad_pago, plazas) "
-                        + "VALUES (?, 'VECINO', 'PAGADO_TAQUILLA', 2)", jornadaId))
+                "INSERT INTO reservas (jornada_id, origen, modalidad_pago, plazas, importe_centimos) "
+                        + "VALUES (?, 'VECINO', 'PAGADO_TAQUILLA', 2, 600)", jornadaId))
                 .isInstanceOf(DataAccessException.class);
 
         AuthResponse vecino = registrarVecino("reservas-checks@demo.es");
         Long usuarioId = vecino.usuario().id();
 
         assertThatThrownBy(() -> jdbcTemplate.update(
-                "INSERT INTO reservas (jornada_id, usuario_id, origen, modalidad_pago, plazas) "
-                        + "VALUES (?, ?, 'VECINO', 'BONO', 2)", jornadaId, usuarioId))
+                "INSERT INTO reservas (jornada_id, usuario_id, origen, modalidad_pago, plazas, importe_centimos) "
+                        + "VALUES (?, ?, 'VECINO', 'BONO', 2, 0)", jornadaId, usuarioId))
                 .isInstanceOf(DataAccessException.class);
 
         jdbcTemplate.update(
-                "INSERT INTO reservas (jornada_id, usuario_id, origen, modalidad_pago, plazas) "
-                        + "VALUES (?, ?, 'VECINO', 'PAGADO_TAQUILLA', 2)", jornadaId, usuarioId);
+                "INSERT INTO reservas (jornada_id, usuario_id, origen, modalidad_pago, plazas, importe_centimos) "
+                        + "VALUES (?, ?, 'VECINO', 'PAGADO_TAQUILLA', 2, 600)", jornadaId, usuarioId);
         assertThatThrownBy(() -> jdbcTemplate.update(
-                "INSERT INTO reservas (jornada_id, usuario_id, origen, modalidad_pago, plazas) "
-                        + "VALUES (?, ?, 'VECINO', 'PAGADO_TAQUILLA', 1)", jornadaId, usuarioId))
+                "INSERT INTO reservas (jornada_id, usuario_id, origen, modalidad_pago, plazas, importe_centimos) "
+                        + "VALUES (?, ?, 'VECINO', 'PAGADO_TAQUILLA', 1, 300)", jornadaId, usuarioId))
                 .isInstanceOf(DataAccessException.class);
     }
 

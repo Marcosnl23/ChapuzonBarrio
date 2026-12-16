@@ -13,6 +13,7 @@ const JORNADA: JornadaResponse = {
   plazasOcupadas: 58,
   plazasLibres: 42,
   estado: 'ABIERTO',
+precioEntradaCentimos: 300,
 };
 
 describe('JornadasService', () => {
