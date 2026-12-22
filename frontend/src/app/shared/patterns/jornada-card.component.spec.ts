@@ -13,6 +13,7 @@ function crearJornada(parcial: Partial<JornadaResponse> = {}): JornadaResponse {
     plazasOcupadas: 40,
     plazasLibres: 60,
     estado: 'ABIERTO',
+    precioEntradaCentimos: 300,
     ...parcial,
   };
 }
@@ -54,14 +55,16 @@ describe('JornadaCardComponent', () => {
 
     expect(imagen).toBeNull();
     expect(card.dataset['padding']).toBe('md');
-    expect(card.dataset['radius']).toBe('xl');
+    expect(card.dataset['radius']).toBe('lg');
     expect(badge.dataset['tone']).toBe('open');
     expect(badge.textContent?.trim()).toBe('Abierto');
     expect(fixture.nativeElement.textContent).toContain('15');
     expect(fixture.nativeElement.textContent).toContain('JUL');
     expect(fixture.nativeElement.textContent).toContain('Miércoles');
-    expect(fixture.nativeElement.textContent).toContain('10:00 – 20:30');
-    expect(fixture.nativeElement.textContent).toContain('60 de 100 plazas libres');
+    expect(fixture.nativeElement.textContent).toContain('10:00–20:30');
+    expect(fixture.nativeElement.textContent).toContain('60 plazas libres');
+    expect(fixture.nativeElement.textContent).toContain('40 / 100');
+    expect(fixture.nativeElement.textContent).toContain('3,00');
     expect(boton.disabled).toBe(false);
     expect(boton.textContent?.trim()).toBe('Reservar');
 
@@ -120,10 +123,11 @@ describe('JornadaCardComponent', () => {
     const badge = fixture.nativeElement.querySelector<HTMLElement>('ui-badge span[data-tone]')!;
     const boton = fixture.nativeElement.querySelector<HTMLButtonElement>('[data-jornada-cta]')!;
 
-    expect(badge.dataset['tone']).toBe('closed');
+    expect(badge.dataset['tone']).toBe('neutral');
     expect(badge.textContent?.trim()).toBe('Cerrado');
     expect(boton.disabled).toBe(true);
     expect(fixture.nativeElement.textContent).toContain('Jornada cerrada');
+    expect(fixture.nativeElement.textContent).toContain('No disponible');
   });
 
   it('deberia_permitir_abrir_el_detalle_de_una_jornada_cerrada_cuando_se_habilita', () => {

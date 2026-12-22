@@ -213,6 +213,6 @@ describe('QrPassCardComponent', () => {
     expect(codigo.classList.contains('whitespace-nowrap')).toBe(true);
 
     expect(btnDescargar.classList.contains('w-full')).toBe(true);
-    expect(btnCopiar.classList.contains('w-full')).toBe(true);
+    expect(btnCopiar.classList.contains('shrink-0')).toBe(true);
   });
 });

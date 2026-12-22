@@ -76,7 +76,7 @@ describe('QrValidatorPanelComponent', () => {
     const tarjeta = fixture.nativeElement.querySelector<HTMLElement>('[data-testid="qr-veredicto-permitido"]');
     expect(tarjeta).not.toBeNull();
     expect(tarjeta?.textContent).toContain('Acceso permitido');
-    expect(tarjeta?.textContent).toContain('#42');
+    expect(tarjeta?.textContent).toContain('#RES-42');
     expect(tarjeta?.textContent).toContain('3');
 
     const contexto = fixture.nativeElement.querySelector<HTMLElement>('[data-testid="qr-veredicto-contexto"]');
@@ -109,7 +109,7 @@ describe('QrValidatorPanelComponent', () => {
     );
     expect(tarjeta).not.toBeNull();
     expect(tarjeta?.textContent).toContain('Acceso permitido');
-    expect(tarjeta?.textContent).toContain('#42');
+    expect(tarjeta?.textContent).toContain('#RES-42');
     expect(tarjeta?.textContent).toContain('Jornada #7');
     expect(tarjeta?.textContent).toContain('3');
     expect(tarjeta?.textContent).toContain('plazas');
