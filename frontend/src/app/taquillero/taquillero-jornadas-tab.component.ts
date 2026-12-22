@@ -15,6 +15,7 @@ import {
   SlidersHorizontal,
   Users,
 } from 'lucide-angular';
+import { formatearEuros } from '../bonos/bonos.models';
 import {
   CrearJornadaRequest,
   CrearJornadasLoteRequest,
@@ -78,16 +79,16 @@ function capitalizarPrimera(texto: string): string {
     SkeletonComponent,
   ],
   template: `
-    <section class="grid min-w-0 gap-6" aria-labelledby="taquillero-jornadas-titulo">
+    <section class="grid min-w-0 gap-5" aria-labelledby="taquillero-jornadas-titulo">
       <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2
             id="taquillero-jornadas-titulo"
-            class="text-[20px] font-bold tracking-[-0.02em] text-[var(--ink)]"
+            class="font-display text-[22px] font-extrabold leading-tight tracking-[-0.02em] text-[var(--ink)]"
           >
             Jornadas y control de aforo
           </h2>
-          <p class="mt-0.5 text-[15px] text-[var(--ink-muted)]">
+          <p class="mt-0.5 text-[14px] text-[var(--ink-muted)]">
             Calendario, aforo y control de puerta.
           </p>
         </div>
@@ -101,7 +102,7 @@ function capitalizarPrimera(texto: string): string {
             (click)="abrirDialogoLote()"
             data-testid="jornadas-abrir-lote-btn"
           >
-            <lucide-icon [img]="calendarIcon" [size]="18" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
+            <lucide-icon [img]="calendarIcon" [size]="16" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
             <span>Programar calendario</span>
           </button>
           <button
@@ -112,14 +113,14 @@ function capitalizarPrimera(texto: string): string {
             (click)="abrirDialogoCrear()"
             data-testid="jornadas-abrir-crear-btn"
           >
-            <lucide-icon [img]="plusIcon" [size]="18" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
-            <span>Crear jornada</span>
+            <lucide-icon [img]="plusIcon" [size]="16" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
+            <span>+ Crear jornada</span>
           </button>
         </div>
       </div>
 
-      <ui-card padding="md" radius="xl">
-        <div class="flex flex-wrap items-end justify-between gap-4">
+      <div class="rounded-md border border-[var(--border)] bg-[var(--surface)] p-3">
+        <div class="flex flex-wrap items-end justify-between gap-3">
           <div class="flex flex-wrap items-end gap-3">
             <div class="w-full sm:w-48">
               <ui-field label="Fecha de inicio (7 días)" forId="taquillero-jornadas-fecha">
@@ -165,7 +166,7 @@ function capitalizarPrimera(texto: string): string {
                 Próx. semana
               </button>
               <span
-                class="inline-flex min-h-11 items-center rounded-full bg-[var(--surface-subtle)] px-3.5 text-[13px] font-semibold tabular-nums text-[var(--ink-muted)]"
+                class="inline-flex min-h-11 items-center rounded-md bg-[var(--surface-subtle)] px-3.5 text-[13px] font-semibold tabular-nums text-[var(--ink-muted)]"
                 data-testid="jornadas-rango-texto"
               >
                 {{ rangoTexto() }}
@@ -186,7 +187,7 @@ function capitalizarPrimera(texto: string): string {
             <span>Actualizar</span>
           </button>
         </div>
-      </ui-card>
+      </div>
 
       @if (mensajeExito()) {
         <ui-alert tone="success" data-testid="jornadas-exito-alert">
@@ -206,18 +207,18 @@ function capitalizarPrimera(texto: string): string {
           <ui-skeleton variant="card" />
         </div>
       } @else if (jornadasOrdenadas().length === 0) {
-        <ui-card padding="lg" radius="xl">
+        <ui-card padding="lg" radius="lg">
           <div class="grid justify-items-center gap-3 py-6 text-center" data-testid="jornadas-vacio">
             <span
-              class="inline-flex h-12 w-12 items-center justify-center rounded-full bg-[var(--primary-soft)] text-[var(--primary)]"
+              class="inline-flex h-12 w-12 items-center justify-center rounded-md bg-[var(--neutral-soft)] text-[var(--cobalt)]"
               aria-hidden="true"
             >
               <lucide-icon [img]="calendarIcon" [size]="24" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
             </span>
-            <h3 class="text-[17px] font-bold text-[var(--ink)]">
+            <h3 class="font-display text-[18px] font-bold text-[var(--ink)]">
               No hay jornadas publicadas para esta semana
             </h3>
-            <p class="max-w-md text-[15px] text-[var(--ink-muted)]">
+            <p class="max-w-md text-[14px] text-[var(--ink-muted)]">
               Crea una jornada diaria o programa el calendario para habilitar la reserva online y la venta en taquilla.
             </p>
             <div class="mt-1 flex flex-wrap justify-center gap-2">
@@ -238,7 +239,7 @@ function capitalizarPrimera(texto: string): string {
                 (click)="abrirDialogoCrear()"
                 data-testid="jornadas-vacio-crear-btn"
               >
-                <lucide-icon [img]="plusIcon" [size]="18" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
+                <lucide-icon [img]="plusIcon" [size]="16" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
                 <span>Crear jornada para esta fecha</span>
               </button>
             </div>
@@ -247,183 +248,185 @@ function capitalizarPrimera(texto: string): string {
       } @else {
         <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
           @for (jornada of jornadasOrdenadas(); track jornada.id) {
-            <ui-card padding="lg" radius="xl" [attr.data-testid]="'jornada-card-' + jornada.id">
-              <div class="grid gap-5">
-                <div class="flex flex-wrap items-start justify-between gap-3">
-                  <div class="flex items-start gap-3">
-                    <span
-                      class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[var(--primary-soft)] text-[var(--primary)]"
-                      aria-hidden="true"
-                    >
+            <article
+              class="grid gap-4 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-[22px]"
+              [attr.data-testid]="'jornada-card-' + jornada.id"
+            >
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div class="flex items-start gap-3">
+                  <span
+                    class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-[var(--neutral-soft)] text-[var(--cobalt)]"
+                    aria-hidden="true"
+                  >
+                    <lucide-icon
+                      [img]="calendarIcon"
+                      [size]="19"
+                      [strokeWidth]="2"
+                      [absoluteStrokeWidth]="true"
+                    />
+                  </span>
+                  <div>
+                    <h3 class="font-display text-[18px] font-bold leading-snug tracking-[-0.015em] text-[var(--ink)]">
+                      {{ tituloFecha(jornada.fecha) }}
+                    </h3>
+                    <p class="mt-0.5 flex flex-wrap items-center gap-1.5 tabular-nums text-[13px] text-[var(--ink-muted)]">
                       <lucide-icon
-                        [img]="calendarIcon"
-                        [size]="20"
-                        [strokeWidth]="2"
+                        [img]="clockIcon"
+                        [size]="13"
+                        [strokeWidth]="1.75"
                         [absoluteStrokeWidth]="true"
                       />
-                    </span>
-                    <div>
-                      <h3 class="text-[17px] font-bold tracking-[-0.015em] text-[var(--ink)]">
-                        {{ tituloFecha(jornada.fecha) }}
-                      </h3>
-                      <p class="mt-0.5 flex items-center gap-1.5 tabular-nums text-[14px] text-[var(--ink-muted)]">
-                        <lucide-icon
-                          [img]="clockIcon"
-                          [size]="14"
-                          [strokeWidth]="1.75"
-                          [absoluteStrokeWidth]="true"
-                        />
-                        <span>{{ formatearHora(jornada.horaInicio) }} – {{ formatearHora(jornada.horaFin) }}</span>
-                      </p>
-                    </div>
-                  </div>
-
-                  <div class="flex flex-wrap items-center gap-1.5">
-                    @if (alertaAforo(jornada); as alerta) {
-                      <ui-badge
-                        [tone]="alerta.tono"
-                        [dot]="true"
-                        [attr.data-testid]="alerta.testId + '-' + jornada.id"
-                      >
-                        {{ alerta.etiqueta }}
-                      </ui-badge>
-                    }
-                    <ui-badge [tone]="tonoBadge(jornada)" [dot]="true">
-                      {{ etiquetaBadge(jornada) }}
-                    </ui-badge>
-                  </div>
-                </div>
-
-                <div class="grid gap-3 rounded-[12px] bg-[var(--surface-subtle)] p-4">
-                  <div class="flex flex-wrap items-baseline justify-between gap-2">
-                    <div class="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--ink-muted)]">
-                      <lucide-icon [img]="usersIcon" [size]="15" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
-                      <span class="tabular-nums">
-                        {{ jornada.plazasOcupadas }} / {{ jornada.aforoMaximo }} ocupadas
-                      </span>
-                    </div>
-                    <p class="tabular-nums text-[20px] font-extrabold text-[var(--ink)]">
-                      {{ jornada.plazasLibres }}
-                      <span class="text-[13px] font-semibold text-[var(--ink-muted)]">libres</span>
+                      <span>{{ formatearHora(jornada.horaInicio) }} – {{ formatearHora(jornada.horaFin) }} · {{ formatearEuros(jornada.precioEntradaCentimos) }} / plaza</span>
                     </p>
                   </div>
-
-                  <ui-aforo-bar
-                    [ocupadas]="jornada.plazasOcupadas"
-                    [maximo]="jornada.aforoMaximo"
-                    [estado]="jornada.estado"
-                  />
                 </div>
 
-                @if (errorPorJornada()[jornada.id]) {
-                  <ui-alert tone="error" [attr.data-testid]="'jornada-error-' + jornada.id">
-                    {{ errorPorJornada()[jornada.id] }}
-                  </ui-alert>
-                }
-
-                @if (jornadaEditandoAforoId() === jornada.id) {
-                  <form
-                    class="grid gap-3 rounded-[12px] border border-[var(--border)] bg-[var(--background)] p-4"
-                    (ngSubmit)="guardarAforo(jornada)"
-                    [attr.data-testid]="'form-aforo-' + jornada.id"
-                    novalidate
-                  >
-                    <ui-field
-                      label="Nuevo aforo máximo"
-                      [forId]="'aforo-input-' + jornada.id"
-                      [hint]="'Ocupación actual: ' + jornada.plazasOcupadas + ' plazas.'"
+                <div class="flex flex-wrap items-center gap-1.5">
+                  @if (alertaAforo(jornada); as alerta) {
+                    <ui-badge
+                      [tone]="alerta.tono"
+                      [dot]="true"
+                      [attr.data-testid]="alerta.testId + '-' + jornada.id"
                     >
-                      <input
-                        [id]="'aforo-input-' + jornada.id"
-                        type="number"
-                        min="1"
-                        uiInput
-                        class="tabular-nums"
-                        name="nuevoAforo"
-                        [value]="nuevoAforo()"
-                        (input)="nuevoAforo.set($any($event.target).value)"
-                        [attr.data-testid]="'aforo-input-' + jornada.id"
-                      />
-                    </ui-field>
-
-                    <div class="flex flex-wrap items-center gap-2">
-                      <button
-                        type="submit"
-                        uiButton
-                        variant="primary"
-                        size="sm"
-                        [loading]="guardandoAforoId() === jornada.id"
-                        [disabled]="guardandoAforoId() === jornada.id"
-                        [attr.data-testid]="'guardar-aforo-btn-' + jornada.id"
-                      >
-                        Guardar aforo
-                      </button>
-                      <button
-                        type="button"
-                        uiButton
-                        variant="secondary"
-                        size="sm"
-                        [disabled]="guardandoAforoId() === jornada.id"
-                        (click)="cancelarEdicionAforo()"
-                      >
-                        Cancelar
-                      </button>
-                    </div>
-                  </form>
-                }
-
-                <div class="grid gap-2.5 border-t border-[var(--border)] pt-4">
-                  <div class="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      uiButton
-                      variant="secondary"
-                      size="sm"
-                      (click)="iniciarEdicionAforo(jornada)"
-                      [attr.data-testid]="'editar-aforo-btn-' + jornada.id"
-                    >
-                      <lucide-icon [img]="slidersIcon" [size]="15" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
-                      <span>Ajustar aforo</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      uiButton
-                      variant="secondary"
-                      size="sm"
-                      (click)="abrirControlPuerta(jornada)"
-                      [attr.data-testid]="'control-puerta-btn-' + jornada.id"
-                    >
-                      <lucide-icon [img]="doorIcon" [size]="15" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
-                      <span>Control de puerta</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      uiButton
-                      size="sm"
-                      [variant]="jornada.estado === 'ABIERTO' ? 'outline' : 'primary'"
-                      [loading]="cambiandoEstadoId() === jornada.id"
-                      [disabled]="cambiandoEstadoId() === jornada.id"
-                      (click)="alternarEstado(jornada)"
-                      [attr.data-testid]="'cambiar-estado-btn-' + jornada.id"
-                    >
-                      <lucide-icon
-                        [img]="jornada.estado === 'ABIERTO' ? lockIcon : unlockIcon"
-                        [size]="15"
-                        [strokeWidth]="2"
-                        [absoluteStrokeWidth]="true"
-                      />
-                      <span>{{ jornada.estado === 'ABIERTO' ? 'Cerrar jornada' : 'Reabrir jornada' }}</span>
-                    </button>
-                  </div>
-
-                  <p class="text-[12px] text-[var(--ink-muted)]">
-                    Cerrar una jornada bloquea nuevas reservas y ventas, pero mantiene válidas las entradas ya emitidas.
-                  </p>
+                      {{ alerta.etiqueta }}
+                    </ui-badge>
+                  }
+                  <ui-badge [tone]="tonoBadge(jornada)" [dot]="true">
+                    {{ etiquetaBadge(jornada) }}
+                  </ui-badge>
                 </div>
               </div>
-            </ui-card>
+
+              <div class="grid gap-2.5 rounded-md bg-[var(--surface-subtle)] p-3.5">
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                  <div class="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--ink-muted)]">
+                    <lucide-icon [img]="usersIcon" [size]="15" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
+                    <span class="tabular-nums">
+                      {{ jornada.plazasOcupadas }} / {{ jornada.aforoMaximo }} ocupadas
+                    </span>
+                  </div>
+                  <p class="font-display tabular-nums text-[20px] font-extrabold leading-none text-[var(--ink)]">
+                    {{ jornada.plazasLibres }}
+                    <span class="font-sans text-[13px] font-semibold text-[var(--ink-muted)]">libres</span>
+                  </p>
+                </div>
+
+                <ui-aforo-bar
+                  [ocupadas]="jornada.plazasOcupadas"
+                  [maximo]="jornada.aforoMaximo"
+                  [estado]="jornada.estado"
+                  [mostrarTexto]="false"
+                />
+              </div>
+
+              @if (errorPorJornada()[jornada.id]) {
+                <ui-alert tone="error" [attr.data-testid]="'jornada-error-' + jornada.id">
+                  {{ errorPorJornada()[jornada.id] }}
+                </ui-alert>
+              }
+
+              @if (jornadaEditandoAforoId() === jornada.id) {
+                <form
+                  class="grid gap-3 rounded-md border border-[var(--border)] bg-[var(--background)] p-4"
+                  (ngSubmit)="guardarAforo(jornada)"
+                  [attr.data-testid]="'form-aforo-' + jornada.id"
+                  novalidate
+                >
+                  <ui-field
+                    label="Nuevo aforo máximo"
+                    [forId]="'aforo-input-' + jornada.id"
+                    [hint]="'Ocupación actual: ' + jornada.plazasOcupadas + ' plazas.'"
+                  >
+                    <input
+                      [id]="'aforo-input-' + jornada.id"
+                      type="number"
+                      min="1"
+                      uiInput
+                      class="tabular-nums"
+                      name="nuevoAforo"
+                      [value]="nuevoAforo()"
+                      (input)="nuevoAforo.set($any($event.target).value)"
+                      [attr.data-testid]="'aforo-input-' + jornada.id"
+                    />
+                  </ui-field>
+
+                  <div class="flex flex-wrap items-center gap-2">
+                    <button
+                      type="submit"
+                      uiButton
+                      variant="primary"
+                      size="sm"
+                      [loading]="guardandoAforoId() === jornada.id"
+                      [disabled]="guardandoAforoId() === jornada.id"
+                      [attr.data-testid]="'guardar-aforo-btn-' + jornada.id"
+                    >
+                      Guardar aforo
+                    </button>
+                    <button
+                      type="button"
+                      uiButton
+                      variant="secondary"
+                      size="sm"
+                      [disabled]="guardandoAforoId() === jornada.id"
+                      (click)="cancelarEdicionAforo()"
+                    >
+                      Cancelar
+                    </button>
+                  </div>
+                </form>
+              }
+
+              <div class="grid gap-2.5 border-t border-[var(--border)] pt-3.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    uiButton
+                    variant="secondary"
+                    size="sm"
+                    (click)="iniciarEdicionAforo(jornada)"
+                    [attr.data-testid]="'editar-aforo-btn-' + jornada.id"
+                  >
+                    <lucide-icon [img]="slidersIcon" [size]="15" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
+                    <span>Ajustar aforo</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    uiButton
+                    variant="secondary"
+                    size="sm"
+                    (click)="abrirControlPuerta(jornada)"
+                    [attr.data-testid]="'control-puerta-btn-' + jornada.id"
+                  >
+                    <lucide-icon [img]="doorIcon" [size]="15" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
+                    <span>Control de puerta</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    uiButton
+                    size="sm"
+                    [variant]="jornada.estado === 'ABIERTO' ? 'outline' : 'primary'"
+                    [loading]="cambiandoEstadoId() === jornada.id"
+                    [disabled]="cambiandoEstadoId() === jornada.id"
+                    (click)="alternarEstado(jornada)"
+                    [attr.data-testid]="'cambiar-estado-btn-' + jornada.id"
+                  >
+                    <lucide-icon
+                      [img]="jornada.estado === 'ABIERTO' ? lockIcon : unlockIcon"
+                      [size]="15"
+                      [strokeWidth]="2"
+                      [absoluteStrokeWidth]="true"
+                    />
+                    <span>{{ jornada.estado === 'ABIERTO' ? 'Cerrar jornada' : 'Reabrir jornada' }}</span>
+                  </button>
+                </div>
+
+                <p class="text-[12px] text-[var(--ink-muted)]">
+                  Cerrar una jornada bloquea nuevas reservas y ventas, pero mantiene válidas las entradas ya emitidas.
+                </p>
+              </div>
+            </article>
           }
         </div>
       }
@@ -698,21 +701,21 @@ function capitalizarPrimera(texto: string): string {
           } @else {
             @if (asistentes(); as info) {
             <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <div class="rounded-[12px] border border-[var(--border)] bg-[var(--surface-subtle)] p-3">
+              <div class="rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] p-3">
                 <p class="text-[12px] font-semibold text-[var(--ink-muted)]">Dentro (validadas)</p>
-                <p class="mt-1 tabular-nums text-[22px] font-extrabold text-[var(--ink)]" data-testid="kpi-validadas">{{ info.plazasYaValidadas }}</p>
+                <p class="font-display mt-1 tabular-nums text-[22px] font-extrabold text-[var(--ink)]" data-testid="kpi-validadas">{{ info.plazasYaValidadas }}</p>
               </div>
-              <div class="rounded-[12px] border border-[var(--border)] bg-[var(--surface-subtle)] p-3">
+              <div class="rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] p-3">
                 <p class="text-[12px] font-semibold text-[var(--ink-muted)]">Por llegar (activas)</p>
-                <p class="mt-1 tabular-nums text-[22px] font-extrabold text-[var(--ink)]" data-testid="kpi-activas">{{ info.plazasPendientesLlegar }}</p>
+                <p class="font-display mt-1 tabular-nums text-[22px] font-extrabold text-[var(--ink)]" data-testid="kpi-activas">{{ info.plazasPendientesLlegar }}</p>
               </div>
-              <div class="rounded-[12px] border border-[var(--border)] bg-[var(--surface-subtle)] p-3">
+              <div class="rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] p-3">
                 <p class="text-[12px] font-semibold text-[var(--ink-muted)]">Ventas taquilla</p>
-                <p class="mt-1 tabular-nums text-[22px] font-extrabold text-[var(--ink)]" data-testid="kpi-taquilla">{{ info.plazasVentaTaquilla }}</p>
+                <p class="font-display mt-1 tabular-nums text-[22px] font-extrabold text-[var(--ink)]" data-testid="kpi-taquilla">{{ info.plazasVentaTaquilla }}</p>
               </div>
-              <div class="rounded-[12px] border border-[var(--border)] bg-[var(--surface-subtle)] p-3">
+              <div class="rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] p-3">
                 <p class="text-[12px] font-semibold text-[var(--ink-muted)]">Libres</p>
-                <p class="mt-1 tabular-nums text-[22px] font-extrabold text-[var(--ink)]" data-testid="kpi-libres">{{ info.plazasLibres }}</p>
+                <p class="font-display mt-1 tabular-nums text-[22px] font-extrabold text-[var(--ink)]" data-testid="kpi-libres">{{ info.plazasLibres }}</p>
               </div>
             </div>
 
@@ -752,7 +755,7 @@ function capitalizarPrimera(texto: string): string {
                 No hay asistentes que coincidan con la búsqueda.
               </p>
             } @else {
-              <div class="overflow-x-auto rounded-[12px] border border-[var(--border)]">
+              <div class="overflow-x-auto rounded-md border border-[var(--border)]">
                 <table class="min-w-full border-collapse text-left text-[14px]">
                   <thead class="bg-[var(--surface-subtle)] text-[12px] font-semibold text-[var(--ink-muted)]">
                     <tr>
@@ -823,6 +826,7 @@ export class TaquilleroJornadasTabComponent implements OnInit {
   readonly doorIcon = DoorOpen;
   readonly downloadIcon = Download;
   readonly searchIcon = Search;
+  protected readonly formatearEuros = formatearEuros;
 
   readonly hoy = formatearFechaIso(new Date());
   readonly proximaSemana = sumarDias(this.hoy, 7);

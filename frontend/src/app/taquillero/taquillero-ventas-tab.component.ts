@@ -65,27 +65,27 @@ function capitalizarPrimera(texto: string): string {
     ConfirmPurchaseDialogComponent,
   ],
   template: `
-    <section class="grid gap-6" aria-labelledby="taquillero-ventas-titulo">
-      <div>
-        <h2
-          id="taquillero-ventas-titulo"
-          class="text-[20px] font-bold tracking-[-0.02em] text-[var(--ink)]"
-        >
-          Venta presencial en taquilla
-        </h2>
-        <p class="mt-0.5 text-[15px] text-[var(--ink-muted)]">
-          Emite entradas directas en puerta con pase QR instantáneo y descuento real de aforo.
-        </p>
-      </div>
+    <section class="grid gap-5" aria-labelledby="taquillero-ventas-titulo">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h2
+            id="taquillero-ventas-titulo"
+            class="font-display text-[22px] font-extrabold leading-tight tracking-[-0.02em] text-[var(--ink)]"
+          >
+            Venta presencial en taquilla
+          </h2>
+          <p class="mt-0.5 text-[14px] text-[var(--ink-muted)]">
+            Emite entradas directas en puerta con pase QR instantáneo y descuento real de aforo.
+          </p>
+        </div>
 
-      <ui-card padding="md" radius="xl">
-        <div class="flex flex-wrap items-end gap-3">
-          <div class="w-48">
+        <div class="flex flex-wrap items-end gap-2.5 rounded-md border border-[var(--border)] bg-[var(--surface)] p-2.5">
+          <div class="w-44">
             <ui-field label="Fecha de la jornada" forId="taquillero-ventas-fecha">
               <lucide-icon
                 uiFieldIcon
                 [img]="calendarIcon"
-                [size]="16"
+                [size]="15"
                 [strokeWidth]="2"
                 [absoluteStrokeWidth]="true"
               />
@@ -93,7 +93,7 @@ function capitalizarPrimera(texto: string): string {
                 id="taquillero-ventas-fecha"
                 type="date"
                 uiInput
-                class="ui-date-input relative pl-10 tabular-nums"
+                class="ui-date-input relative pl-9 tabular-nums"
                 [value]="fecha()"
                 (input)="cambiarFecha($any($event.target).value)"
                 (change)="cambiarFecha($any($event.target).value)"
@@ -102,30 +102,28 @@ function capitalizarPrimera(texto: string): string {
             </ui-field>
           </div>
 
-          <div class="flex items-center gap-2">
-            <button
-              type="button"
-              uiButton
-              size="md"
-              [variant]="fecha() === hoy ? 'primary' : 'secondary'"
-              (click)="cambiarFecha(hoy)"
-              data-testid="ventas-hoy-btn"
-            >
-              Hoy
-            </button>
-            <button
-              type="button"
-              uiButton
-              size="md"
-              [variant]="fecha() === diaSiguiente ? 'primary' : 'secondary'"
-              (click)="cambiarFecha(diaSiguiente)"
-              data-testid="ventas-siguiente-btn"
-            >
-              Día siguiente
-            </button>
-          </div>
+          <button
+            type="button"
+            uiButton
+            size="md"
+            [variant]="fecha() === hoy ? 'primary' : 'secondary'"
+            (click)="cambiarFecha(hoy)"
+            data-testid="ventas-hoy-btn"
+          >
+            Hoy
+          </button>
+          <button
+            type="button"
+            uiButton
+            size="md"
+            [variant]="fecha() === diaSiguiente ? 'primary' : 'secondary'"
+            (click)="cambiarFecha(diaSiguiente)"
+            data-testid="ventas-siguiente-btn"
+          >
+            Día siguiente
+          </button>
         </div>
-      </ui-card>
+      </div>
 
       @if (errorCarga()) {
         <ui-alert tone="error" title="No se pudo cargar la jornada" data-testid="ventas-error-carga">
@@ -133,18 +131,20 @@ function capitalizarPrimera(texto: string): string {
         </ui-alert>
       }
 
-      <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1.2fr_0.8fr]">
-        <div class="grid gap-4">
-          <h3 class="text-[15px] font-bold text-[var(--ink)]">1. Jornada del día</h3>
+      <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+        <div class="grid min-w-0 gap-4">
+          <h3 class="text-[14px] font-bold uppercase tracking-[0.04em] text-[var(--ink-muted)]">
+            1. Jornada del día
+          </h3>
 
           @if (cargando()) {
             <div class="grid gap-4" data-testid="ventas-skeletons">
               <ui-skeleton variant="card" />
             </div>
           } @else if (!jornada()) {
-            <ui-card padding="lg" radius="xl">
+            <ui-card padding="lg" radius="lg">
               <div class="grid justify-items-center gap-2 py-6 text-center" data-testid="ventas-sin-jornada">
-                <p class="text-[16px] font-bold text-[var(--ink)]">
+                <p class="font-display text-[17px] font-bold text-[var(--ink)]">
                   No hay jornada publicada para esta fecha
                 </p>
                 <p class="max-w-sm text-[14px] text-[var(--ink-muted)]">
@@ -154,36 +154,36 @@ function capitalizarPrimera(texto: string): string {
             </ui-card>
           } @else {
             @if (jornada(); as actual) {
-              <ui-card padding="lg" radius="xl" data-testid="venta-jornada-card">
+              <ui-card padding="lg" radius="lg" data-testid="venta-jornada-card">
                 <div class="grid gap-4">
                   <div class="flex flex-wrap items-start justify-between gap-3">
                     <div class="flex items-start gap-3">
                       <span
-                        class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[var(--primary-soft)] text-[var(--primary)]"
+                        class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-[var(--neutral-soft)] text-[var(--cobalt)]"
                         aria-hidden="true"
                       >
                         <lucide-icon
                           [img]="calendarIcon"
-                          [size]="20"
+                          [size]="19"
                           [strokeWidth]="2"
                           [absoluteStrokeWidth]="true"
                         />
                       </span>
                       <div>
-                        <p class="text-[17px] font-bold tracking-[-0.015em] text-[var(--ink)]">
+                        <p class="font-display text-[18px] font-bold tracking-[-0.015em] text-[var(--ink)]">
                           {{ tituloFecha(actual.fecha) }}
                         </p>
                         <p
-                          class="mt-0.5 flex items-center gap-1.5 tabular-nums text-[14px] text-[var(--ink-muted)]"
+                          class="mt-0.5 flex items-center gap-1.5 tabular-nums text-[13px] text-[var(--ink-muted)]"
                         >
                           <lucide-icon
                             [img]="clockIcon"
-                            [size]="14"
+                            [size]="13"
                             [strokeWidth]="1.75"
                             [absoluteStrokeWidth]="true"
                           />
                           <span>
-                            {{ formatearHora(actual.horaInicio) }} – {{ formatearHora(actual.horaFin) }}
+                            {{ formatearHora(actual.horaInicio) }} – {{ formatearHora(actual.horaFin) }} · {{ formatearEuros(actual.precioEntradaCentimos) }} / plaza
                           </span>
                         </p>
                       </div>
@@ -198,8 +198,11 @@ function capitalizarPrimera(texto: string): string {
                     <span class="tabular-nums font-semibold text-[var(--ink-muted)]">
                       {{ actual.plazasOcupadas }} / {{ actual.aforoMaximo }} ocupadas
                     </span>
-                    <span class="tabular-nums font-bold text-[var(--ink)]">
-                      {{ actual.plazasLibres }} {{ actual.plazasLibres === 1 ? 'libre' : 'libres' }}
+                    <span class="font-display tabular-nums text-[18px] font-extrabold text-[var(--ink)]">
+                      {{ actual.plazasLibres }}
+                      <span class="font-sans text-[13px] font-semibold text-[var(--ink-muted)]">
+                        {{ actual.plazasLibres === 1 ? 'libre' : 'libres' }}
+                      </span>
                     </span>
                   </div>
 
@@ -207,17 +210,80 @@ function capitalizarPrimera(texto: string): string {
                     [ocupadas]="actual.plazasOcupadas"
                     [maximo]="actual.aforoMaximo"
                     [estado]="actual.estado"
+                    [mostrarTexto]="false"
                   />
                 </div>
               </ui-card>
             }
           }
+
+          @if (ultimaVentaEmitida(); as ultima) {
+            <article
+              class="grid gap-3.5 rounded-lg border border-l-[3px] border-[var(--border)] border-l-[var(--open)] bg-[var(--surface)] p-[18px]"
+              data-testid="venta-ultimo-pase"
+              aria-label="Último pase emitido en taquilla"
+            >
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center gap-3.5 min-w-0">
+                  @if (ultimoQrSvg(); as svgMini) {
+                    <div
+                      class="flex h-14 w-14 shrink-0 items-center justify-center rounded-md border border-[var(--border)] bg-white p-1 [&>svg]:h-full [&>svg]:w-full"
+                      [innerHTML]="svgMini"
+                      role="img"
+                      [attr.aria-label]="'Miniatura QR de la reserva ' + ultima.id"
+                    ></div>
+                  } @else {
+                    <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--ink-muted)]">
+                      <lucide-icon [img]="qrIcon" [size]="24" [strokeWidth]="1.5" [absoluteStrokeWidth]="true" />
+                    </div>
+                  }
+
+                  <div class="min-w-0">
+                    <p class="text-[12px] font-bold uppercase tracking-[0.04em] text-[var(--open)]">
+                      Último pase emitido en taquilla
+                    </p>
+                    <p class="font-display mt-0.5 text-[16px] font-bold tabular-nums text-[var(--ink)]">
+                      #RES-{{ ultima.id }} · {{ ultima.plazas }} {{ ultima.plazas === 1 ? 'plaza' : 'plazas' }} · {{ formatearEuros(ultima.importeCentimos) }}
+                    </p>
+                  </div>
+                </div>
+
+                <ui-badge class="shrink-0" tone="open" [dot]="true">Emitido</ui-badge>
+              </div>
+
+              <div class="flex min-w-0 items-center justify-between gap-2 rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] px-3 py-2">
+                <code
+                  class="block min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap font-mono text-[12px] font-medium text-[var(--ink)] select-all"
+                  [title]="ultima.tokenQr"
+                >
+                  {{ ultima.tokenQr }}
+                </code>
+                <button
+                  type="button"
+                  uiButton
+                  variant="secondary"
+                  size="sm"
+                  class="shrink-0"
+                  data-testid="venta-ultimo-copiar-btn"
+                  (click)="copiarTokenUltimo(ultima.tokenQr)"
+                >
+                  <lucide-icon
+                    [img]="copiadoUltimo() ? checkIcon : copyIcon"
+                    [size]="14"
+                    [strokeWidth]="2"
+                    [absoluteStrokeWidth]="true"
+                  />
+                  <span>{{ copiadoUltimo() ? 'Copiado' : 'Copiar código' }}</span>
+                </button>
+              </div>
+            </article>
+          }
         </div>
 
-        <ui-card padding="lg" radius="xl">
+        <ui-card padding="lg" radius="lg">
           <div class="grid gap-5">
             <div>
-              <h3 class="text-[17px] font-bold tracking-[-0.015em] text-[var(--ink)]">
+              <h3 class="font-display text-[18px] font-bold tracking-[-0.015em] text-[var(--ink)]">
                 2. Emisión de entradas
               </h3>
               <p class="mt-0.5 text-[14px] text-[var(--ink-muted)]">
@@ -235,12 +301,12 @@ function capitalizarPrimera(texto: string): string {
               <ui-skeleton variant="row" data-testid="venta-cargando-jornada" />
             } @else {
               @if (jornadaDisponible(); as disponible) {
-                <div class="grid gap-2 rounded-[12px] bg-[var(--surface-subtle)] p-4">
+                <div class="grid gap-2 rounded-md bg-[var(--surface-subtle)] p-4">
                   <div class="flex items-center justify-between gap-2">
                     <span class="text-[14px] font-bold text-[var(--ink)]">
                       Día completo
                     </span>
-                    <span class="tabular-nums text-[13px] font-semibold text-[var(--ink-muted)]">
+                    <span class="font-mono text-[12px] font-semibold tabular-nums text-[var(--ink-muted)]">
                       {{ disponible.fecha }}
                     </span>
                   </div>
@@ -288,9 +354,17 @@ function capitalizarPrimera(texto: string): string {
             </div>
 
             @if (jornadaDisponible(); as jd) {
-              <p class="text-[13px] tabular-nums text-[var(--ink-muted)]" data-testid="venta-precio-resumen">
-                {{ plazas() }} {{ plazas() === 1 ? 'plaza' : 'plazas' }} x {{ formatearEuros(jd.precioEntradaCentimos) }} = <span class="font-semibold text-[var(--ink)]">{{ formatearEuros(totalVentaCentimos()) }}</span>
-              </p>
+              <div
+                class="flex items-baseline justify-between gap-3 rounded-md bg-[var(--surface-subtle)] px-4 py-3"
+                data-testid="venta-precio-resumen"
+              >
+                <span class="text-[13px] font-medium tabular-nums text-[var(--ink-muted)]">
+                  {{ plazas() }} {{ plazas() === 1 ? 'plaza' : 'plazas' }} × {{ formatearEuros(jd.precioEntradaCentimos) }}
+                </span>
+                <span class="font-display text-[26px] font-extrabold leading-none tracking-[-0.025em] tabular-nums text-[var(--ink)]">
+                  {{ formatearEuros(totalVentaCentimos()) }}
+                </span>
+              </div>
             }
 
             <button
@@ -307,6 +381,10 @@ function capitalizarPrimera(texto: string): string {
               <lucide-icon [img]="ticketIcon" [size]="18" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
               <span>Registrar venta en taquilla</span>
             </button>
+
+            <p class="text-center text-[12px] text-[var(--ink-muted)]">
+              Pago presencial simulado · Se emitirá un token QR firmado HMAC-SHA256.
+            </p>
           </div>
         </ui-card>
       </div>
@@ -319,17 +397,17 @@ function capitalizarPrimera(texto: string): string {
       >
         @if (ventaEmitida(); as venta) {
           <div class="flex min-w-0 flex-col gap-5" data-testid="venta-qr-dialog">
-            <div class="flex flex-col items-center gap-3 rounded-[16px] bg-[var(--surface-subtle)] p-5">
+            <div class="flex flex-col items-center gap-3 rounded-md bg-[var(--surface-subtle)] p-5">
               @if (qrSvg(); as svg) {
                 <div
-                  class="flex h-56 w-56 items-center justify-center rounded-[12px] border border-[var(--border)] bg-white p-3 [&>svg]:h-full [&>svg]:w-full"
+                  class="flex h-56 w-56 items-center justify-center rounded-md border border-[var(--border)] bg-white p-3 [&>svg]:h-full [&>svg]:w-full"
                   [innerHTML]="svg"
                   data-testid="venta-qr-svg"
                   role="img"
                   [attr.aria-label]="'Código QR de la reserva ' + venta.id"
                 ></div>
               } @else {
-                <div class="flex h-56 w-56 items-center justify-center rounded-[12px] bg-white text-[var(--ink-muted)]">
+                <div class="flex h-56 w-56 items-center justify-center rounded-md bg-white text-[var(--ink-muted)]">
                   <lucide-icon [img]="qrIcon" [size]="48" [strokeWidth]="1.5" [absoluteStrokeWidth]="true" />
                 </div>
               }
@@ -338,13 +416,13 @@ function capitalizarPrimera(texto: string): string {
             </div>
 
             <dl class="grid grid-cols-2 gap-3">
-              <div class="rounded-[12px] bg-[var(--surface-subtle)] px-4 py-3">
+              <div class="rounded-md bg-[var(--surface-subtle)] px-4 py-3">
                 <dt class="text-[12px] font-semibold text-[var(--ink-muted)]">Reserva</dt>
                 <dd class="mt-0.5 font-mono text-[15px] font-semibold text-[var(--ink)]">
                   #{{ venta.id }}
                 </dd>
               </div>
-              <div class="rounded-[12px] bg-[var(--surface-subtle)] px-4 py-3">
+              <div class="rounded-md bg-[var(--surface-subtle)] px-4 py-3">
                 <dt class="text-[12px] font-semibold text-[var(--ink-muted)]">Plazas</dt>
                 <dd class="mt-0.5 tabular-nums text-[15px] font-semibold text-[var(--ink)]">
                   {{ venta.plazas }} {{ venta.plazas === 1 ? 'plaza' : 'plazas' }}
@@ -355,7 +433,7 @@ function capitalizarPrimera(texto: string): string {
             <div class="flex min-w-0 flex-col gap-1.5">
               <p class="text-[12px] font-semibold text-[var(--ink-muted)]">Código token QR</p>
               <code
-                class="block break-all rounded-[12px] border border-[var(--border)] bg-[var(--background)] px-3.5 py-2.5 font-mono text-[13px] font-medium text-[var(--ink)]"
+                class="block break-all rounded-md border border-[var(--border)] bg-[var(--background)] px-3.5 py-2.5 font-mono text-[13px] font-medium text-[var(--ink)]"
                 data-testid="venta-qr-token"
               >
                 {{ venta.tokenQr }}
@@ -386,6 +464,7 @@ function capitalizarPrimera(texto: string): string {
                 variant="primary"
                 size="md"
                 (click)="cerrarDialogoQr()"
+                data-testid="venta-cerrar-qr-btn"
               >
                 Listo
               </button>
@@ -436,11 +515,15 @@ export class TaquilleroVentasTabComponent implements OnInit, OnDestroy {
   readonly errorVenta = signal<string | null>(null);
 
   readonly ventaEmitida = signal<ReservaResponse | null>(null);
+  readonly ultimaVentaEmitida = signal<ReservaResponse | null>(null);
   readonly qrSvg = signal<SafeHtml | null>(null);
+  readonly ultimoQrSvg = signal<SafeHtml | null>(null);
   readonly copiado = signal(false);
+  readonly copiadoUltimo = signal(false);
   readonly confirmacionAbierta = signal(false);
 
   private temporizadorCopiado: ReturnType<typeof setTimeout> | null = null;
+  private temporizadorCopiadoUltimo: ReturnType<typeof setTimeout> | null = null;
 
   readonly jornadaDisponible = computed(() => {
     const actual = this.jornada();
@@ -485,6 +568,10 @@ export class TaquilleroVentasTabComponent implements OnInit, OnDestroy {
     if (this.temporizadorCopiado !== null) {
       clearTimeout(this.temporizadorCopiado);
       this.temporizadorCopiado = null;
+    }
+    if (this.temporizadorCopiadoUltimo !== null) {
+      clearTimeout(this.temporizadorCopiadoUltimo);
+      this.temporizadorCopiadoUltimo = null;
     }
   }
 
@@ -541,7 +628,9 @@ export class TaquilleroVentasTabComponent implements OnInit, OnDestroy {
         this.vendiendo.set(false);
         this.confirmacionAbierta.set(false);
         this.ventaEmitida.set(reserva);
+        this.ultimaVentaEmitida.set(reserva);
         this.copiado.set(false);
+        this.copiadoUltimo.set(false);
         void this.generarQrSvg(reserva.tokenQr);
         this.plazas.set(1);
         this.cargarJornada();
@@ -576,6 +665,24 @@ export class TaquilleroVentasTabComponent implements OnInit, OnDestroy {
       }, 2000);
     } catch {
       this.copiado.set(false);
+    }
+  }
+
+  async copiarTokenUltimo(tokenQr: string): Promise<void> {
+    if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(tokenQr);
+      this.copiadoUltimo.set(true);
+      if (this.temporizadorCopiadoUltimo !== null) {
+        clearTimeout(this.temporizadorCopiadoUltimo);
+      }
+      this.temporizadorCopiadoUltimo = setTimeout(() => {
+        this.copiadoUltimo.set(false);
+      }, 2000);
+    } catch {
+      this.copiadoUltimo.set(false);
     }
   }
 
@@ -627,13 +734,16 @@ export class TaquilleroVentasTabComponent implements OnInit, OnDestroy {
         type: 'svg',
         margin: 2,
         color: {
-          dark: '#0F2933',
+          dark: '#13202C',
           light: '#FFFFFF',
         },
       });
-      this.qrSvg.set(this.sanitizer.bypassSecurityTrustHtml(svg));
+      const safe = this.sanitizer.bypassSecurityTrustHtml(svg);
+      this.qrSvg.set(safe);
+      this.ultimoQrSvg.set(safe);
     } catch {
       this.qrSvg.set(null);
+      this.ultimoQrSvg.set(null);
     }
   }
 }
