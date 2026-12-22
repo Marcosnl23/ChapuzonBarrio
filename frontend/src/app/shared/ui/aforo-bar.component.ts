@@ -20,13 +20,15 @@ const FILL_CLASSES: Record<UiAforoTone, string> = {
         [attr.aria-valuenow]="ocupadas()"
         [attr.aria-valuemax]="maximo()"
         [attr.aria-label]="'Ocupación: ' + ocupadas() + ' de ' + maximo() + ' plazas'"
-        class="h-2 w-full overflow-hidden rounded-full bg-[var(--surface-subtle)]"
+        class="h-[7px] w-full overflow-hidden rounded-sm bg-[var(--surface-subtle)]"
       >
-        <div
-          class="h-full rounded-full transition-[width] duration-200 ease-out"
-          [class]="fillClasses()"
-          [style.width.%]="ocupacionPorcentaje()"
-        ></div>
+        @if (estado() !== 'CERRADO') {
+          <div
+            class="h-full rounded-sm transition-[width] duration-200 ease-out"
+            [class]="fillClasses()"
+            [style.width.%]="ocupacionPorcentaje()"
+          ></div>
+        }
       </div>
 
       @if (mostrarTexto()) {

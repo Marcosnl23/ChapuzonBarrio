@@ -11,7 +11,7 @@ let nextFieldId = 0;
   standalone: true,
   template: `
     <div class="grid gap-1.5">
-      <label [attr.for]="controlId()" class="text-[13px] font-semibold text-[var(--ink)]">
+      <label [attr.for]="controlId()" class="text-[13px] font-semibold leading-5 text-[var(--ink)]">
         {{ label() }}
       </label>
 

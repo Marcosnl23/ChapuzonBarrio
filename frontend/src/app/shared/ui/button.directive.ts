@@ -1,6 +1,13 @@
 import { Directive, ElementRef, Renderer2, effect, inject, input } from '@angular/core';
 
-export type UiButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'destructive';
+export type UiButtonVariant =
+  | 'primary'
+  | 'secondary'
+  | 'outline'
+  | 'ghost'
+  | 'destructive'
+  | 'destructive-outline'
+  | 'inverted';
 export type UiButtonSize = 'sm' | 'md' | 'lg' | 'icon';
 
 const BASE_CLASSES = [
@@ -8,7 +15,7 @@ const BASE_CLASSES = [
   'items-center',
   'justify-center',
   'gap-2',
-  'rounded-full',
+  'rounded-md',
   'border',
   'font-sans',
   'text-[13px]',
@@ -17,10 +24,10 @@ const BASE_CLASSES = [
   'whitespace-nowrap',
   'cursor-pointer',
   'select-none',
-  'transition-[background-color,border-color,box-shadow,transform,color]',
+  'transition-[background-color,border-color,color,transform]',
   'duration-150',
   'ease-out',
-  'active:scale-[0.98]',
+  'active:scale-[0.99]',
   'focus-visible:outline-none',
   'focus-visible:ring-2',
   'focus-visible:ring-[var(--primary)]',
@@ -33,9 +40,9 @@ const BASE_CLASSES = [
 ];
 
 const SIZE_CLASSES: Record<UiButtonSize, string[]> = {
-  sm: ['min-h-9', 'ps-4', 'pe-3.5', 'text-[13px]'],
-  md: ['min-h-11', 'ps-5', 'pe-4', 'text-[13px]'],
-  lg: ['min-h-12', 'ps-6', 'pe-5', 'text-[15px]'],
+  sm: ['min-h-9', 'px-3.5', 'text-[13px]'],
+  md: ['min-h-11', 'px-4', 'text-[13px]'],
+  lg: ['min-h-12', 'px-5', 'text-[15px]'],
   icon: ['h-11', 'w-11', 'min-h-11', 'min-w-11', 'p-0'],
 };
 
@@ -44,7 +51,6 @@ const VARIANT_CLASSES: Record<UiButtonVariant, string[]> = {
     'border-transparent',
     'bg-[var(--primary)]',
     'text-white',
-    'shadow-[var(--shadow-card)]',
     'hover:bg-[var(--primary-hover)]',
   ],
   secondary: [
@@ -57,13 +63,14 @@ const VARIANT_CLASSES: Record<UiButtonVariant, string[]> = {
     'border-[var(--primary)]',
     'bg-transparent',
     'text-[var(--primary)]',
-    'hover:bg-[var(--primary-soft)]',
+    'hover:bg-[var(--surface-subtle)]',
   ],
   ghost: [
     'border-transparent',
     'bg-transparent',
-    'text-[var(--ink)]',
+    'text-[var(--ink-muted)]',
     'hover:bg-[var(--surface-subtle)]',
+    'hover:text-[var(--ink)]',
   ],
   destructive: [
     'border-transparent',
@@ -71,11 +78,24 @@ const VARIANT_CLASSES: Record<UiButtonVariant, string[]> = {
     'text-white',
     'hover:brightness-95',
   ],
+  'destructive-outline': [
+    'border-[var(--destructive)]',
+    'bg-[var(--surface)]',
+    'text-[var(--destructive)]',
+    'hover:bg-[var(--destructive-soft)]',
+  ],
+  inverted: [
+    'border-transparent',
+    'bg-white',
+    'text-[var(--cobalt)]',
+    'font-bold',
+    'hover:bg-[#F4F6F8]',
+  ],
 };
 
 /**
- * Botón/píldora estandarizado del design system. Se aplica sobre `button` o `a`
- * y conserva las clases que añada el consumidor.
+ * Botón estandarizado del sistema Pizarra Serena (radio 6px, bordes estructurales).
+ * Se aplica sobre `button` o `a` y conserva las clases que añada el consumidor.
  */
 @Directive({
   selector: 'button[uiButton], a[uiButton]',

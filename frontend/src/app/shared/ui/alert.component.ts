@@ -11,10 +11,10 @@ import type { LucideIconData } from 'lucide-angular';
 export type UiAlertTone = 'error' | 'warning' | 'success' | 'info';
 
 const TONE_CLASSES: Record<UiAlertTone, string> = {
-  error: 'bg-[var(--destructive-soft)] text-[var(--destructive)]',
-  warning: 'bg-[var(--warning-soft)] text-[var(--warning)]',
-  success: 'bg-[var(--success-soft)] text-[var(--success)]',
-  info: 'bg-[var(--primary-soft)] text-[var(--primary-hover)]',
+  error: 'border border-[var(--destructive)]/40 bg-[var(--destructive-soft)] text-[var(--destructive)]',
+  warning: 'border border-[var(--warning)]/40 bg-[var(--warning-soft)] text-[var(--warning)]',
+  success: 'border border-[var(--success)]/40 bg-[var(--success-soft)] text-[var(--success)]',
+  info: 'border border-[var(--border)] border-l-[3px] border-l-[var(--cobalt)] bg-[var(--surface-subtle)] text-[var(--ink)]',
 };
 
 const TONE_ICONS: Record<UiAlertTone, LucideIconData> = {
@@ -46,7 +46,7 @@ const TONE_ICONS: Record<UiAlertTone, LucideIconData> = {
         @if (title()) {
           <p class="text-[13px] font-semibold leading-snug">{{ title() }}</p>
         }
-        <div class="text-[15px] leading-snug" [class.mt-0.5]="title()">
+        <div class="text-[14px] leading-snug" [class.mt-0.5]="title()">
           <ng-content />
         </div>
       </div>
@@ -62,7 +62,6 @@ export class AlertComponent {
   );
   readonly icon = computed(() => TONE_ICONS[this.tone()]);
   readonly classes = computed(
-    () =>
-      `flex items-start gap-2.5 rounded-[12px] border border-transparent p-3 ${TONE_CLASSES[this.tone()]}`,
+    () => `flex items-start gap-2.5 rounded-md p-3.5 ${TONE_CLASSES[this.tone()]}`,
   );
 }

@@ -20,7 +20,7 @@ let nextDialogId = 0;
   template: `
     @if (open()) {
       <div
-        class="fixed inset-0 z-50 flex items-center justify-center bg-[#0F2933]/45 p-4 backdrop-blur-[2px]"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-[#13202C]/50 p-4 backdrop-blur-[2px]"
         data-testid="ui-dialog-backdrop"
         (click)="onBackdrop($event)"
       >
@@ -31,25 +31,25 @@ let nextDialogId = 0;
           tabindex="-1"
           [attr.aria-labelledby]="titleId"
           [attr.aria-describedby]="description() ? descriptionId : null"
-          class="relative flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-[24px] border border-transparent bg-[var(--surface)] shadow-[var(--shadow-modal)] outline-none"
+          class="relative flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-modal)] outline-none"
           (click)="$event.stopPropagation()"
         >
           <button
             #closeButton
             type="button"
             aria-label="Cerrar diálogo"
-            class="absolute right-3 top-3 inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--ink-muted)] transition-colors duration-150 ease-out hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+            class="absolute right-3 top-3 inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-md text-[var(--ink-muted)] transition-colors duration-150 ease-out hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
             (click)="close()"
           >
             <lucide-icon [img]="closeIcon" [size]="20" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
           </button>
 
           <div class="shrink-0 px-5 pb-2 pt-5 pr-14 sm:px-6 sm:pt-6 sm:pr-16">
-            <h2 [id]="titleId" class="text-[17px] font-bold tracking-[-0.015em] text-[var(--ink)]">
+            <h2 [id]="titleId" class="font-display text-[19px] font-bold leading-6 tracking-[-0.015em] text-[var(--ink)]">
               {{ title() }}
             </h2>
             @if (description()) {
-              <p [id]="descriptionId" class="mt-1.5 text-[15px] text-[var(--ink-muted)]">
+              <p [id]="descriptionId" class="mt-1.5 text-[14px] text-[var(--ink-muted)]">
                 {{ description() }}
               </p>
             }
