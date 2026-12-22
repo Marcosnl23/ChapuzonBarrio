@@ -8,17 +8,16 @@ import {
   QrCode,
   Store,
   Ticket,
-  Waves,
 } from 'lucide-angular';
 import { AuthService } from '../../auth/auth.service';
-import { BadgeComponent, ButtonDirective } from '../ui';
+import { BrandMarkComponent, ButtonDirective } from '../ui';
 
 @Component({
   selector: 'app-navbar',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, LucideAngularModule, BadgeComponent, ButtonDirective],
+  imports: [RouterLink, RouterLinkActive, LucideAngularModule, BrandMarkComponent, ButtonDirective],
   template: `
-    <header class="sticky top-0 z-30 h-[68px] w-full overflow-x-clip bg-[var(--surface)] shadow-[var(--shadow-nav)]">
+    <header class="sticky top-0 z-30 h-[68px] w-full overflow-x-clip border-b border-[var(--border)] bg-[var(--surface)]">
       <nav
         class="container-page flex h-full items-center justify-between gap-2 sm:gap-3"
         aria-label="Navegación principal"
@@ -26,23 +25,15 @@ import { BadgeComponent, ButtonDirective } from '../ui';
         <a
           [routerLink]="rutaInicio()"
           data-nav-brand
-          class="inline-flex min-h-11 min-w-0 shrink-0 items-center gap-2.5 rounded-full pr-1 text-[var(--ink)] no-underline transition-opacity duration-150 hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+          class="inline-flex min-h-11 min-w-0 shrink-0 items-center gap-2.5 rounded-md pr-1 text-[var(--ink)] no-underline transition-opacity duration-150 hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
         >
-          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[var(--primary)] text-white">
-            <lucide-icon
-              [img]="iconoWaves"
-              [size]="20"
-              [strokeWidth]="2"
-              [absoluteStrokeWidth]="true"
-              aria-hidden="true"
-            />
-          </span>
-          <span class="truncate text-[0.9375rem] font-extrabold tracking-[-0.02em] sm:text-[1.0625rem]">
+          <ui-brand-mark variant="dark" [size]="34" />
+          <span class="font-display truncate text-[1rem] font-extrabold tracking-[-0.02em] text-[var(--ink)] sm:text-[1.1875rem]">
             ChapuzónBarrio
           </span>
         </a>
 
-        <div class="flex min-w-0 items-center gap-1.5 sm:gap-2">
+        <div class="flex min-w-0 items-center gap-2 sm:gap-3">
           @if (rol() === 'VECINO') {
             <div class="hidden" role="group" aria-label="Accesos de vecino">
               <a
@@ -51,66 +42,43 @@ import { BadgeComponent, ButtonDirective } from '../ui';
                 routerLinkActive="bg-[var(--primary-soft)] text-[var(--primary)]"
                 [routerLinkActiveOptions]="opcionesLinkActivo"
                 aria-label="Reservar"
-                class="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold text-[var(--ink-muted)] transition-colors duration-150 hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)]"
               >
-                <lucide-icon
-                  [img]="iconoCalendar"
-                  [size]="18"
-                  [strokeWidth]="2"
-                  [absoluteStrokeWidth]="true"
-                  aria-hidden="true"
-                />
+                <lucide-icon [img]="iconoCalendar" [size]="18" aria-hidden="true" />
                 <span>Reservar</span>
               </a>
-
               <a
                 [routerLink]="['/vecino']"
                 [queryParams]="{ tab: 'reservas' }"
                 routerLinkActive="bg-[var(--primary-soft)] text-[var(--primary)]"
                 [routerLinkActiveOptions]="opcionesLinkActivo"
                 aria-label="Mis entradas"
-                class="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold text-[var(--ink-muted)] transition-colors duration-150 hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)]"
               >
-                <lucide-icon
-                  [img]="iconoTicket"
-                  [size]="18"
-                  [strokeWidth]="2"
-                  [absoluteStrokeWidth]="true"
-                  aria-hidden="true"
-                />
+                <lucide-icon [img]="iconoTicket" [size]="18" aria-hidden="true" />
                 <span>Mis entradas</span>
               </a>
-
               <a
                 [routerLink]="['/vecino']"
                 [queryParams]="{ tab: 'bonos' }"
                 routerLinkActive="bg-[var(--primary-soft)] text-[var(--primary)]"
                 [routerLinkActiveOptions]="opcionesLinkActivo"
                 aria-label="Bonos"
-                class="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold text-[var(--ink-muted)] transition-colors duration-150 hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)]"
               >
-                <lucide-icon
-                  [img]="iconoCreditCard"
-                  [size]="18"
-                  [strokeWidth]="2"
-                  [absoluteStrokeWidth]="true"
-                  aria-hidden="true"
-                />
+                <lucide-icon [img]="iconoCreditCard" [size]="18" aria-hidden="true" />
                 <span>Bonos</span>
               </a>
             </div>
 
             <div
-              class="hidden items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface-subtle)] py-1 pl-1.5 pr-3 sm:flex"
+              class="hidden items-center gap-2 rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] py-1 pl-1.5 pr-3 sm:flex"
               data-user-chip
             >
               <span
-                class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--primary-soft)] text-[12px] font-bold text-[var(--primary)]"
+                class="flex h-7 w-7 shrink-0 items-center justify-center rounded-sm bg-[var(--cobalt)] text-[11px] font-bold text-white"
                 aria-hidden="true"
               >
                 {{ iniciales() }}
               </span>
-              <span class="max-w-[130px] truncate text-[13px] font-semibold text-[var(--ink)]">
+              <span class="max-w-[140px] truncate text-[13px] font-semibold text-[var(--ink)]">
                 {{ usuario()?.nombre }}
               </span>
             </div>
@@ -127,13 +95,13 @@ import { BadgeComponent, ButtonDirective } from '../ui';
             >
               <lucide-icon
                 [img]="iconoLogOut"
-                [size]="18"
+                [size]="16"
                 [strokeWidth]="2"
                 [absoluteStrokeWidth]="true"
                 aria-hidden="true"
               />
-              <span class="text-[13px] font-semibold lg:hidden">Salir</span>
-              <span class="hidden lg:inline">Cerrar sesión</span>
+              <span class="text-[13px] font-semibold sm:hidden">Salir</span>
+              <span class="hidden text-[13px] font-semibold sm:inline">Cerrar sesión</span>
             </button>
           } @else if (rol() === 'TAQUILLERO') {
             <div class="hidden" role="group" aria-label="Accesos de taquilla">
@@ -143,79 +111,52 @@ import { BadgeComponent, ButtonDirective } from '../ui';
                 routerLinkActive="bg-[var(--primary-soft)] text-[var(--primary)]"
                 [routerLinkActiveOptions]="opcionesLinkActivo"
                 aria-label="Jornadas"
-                class="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-2.5 text-[13px] font-semibold text-[var(--ink-muted)] transition-colors duration-150 hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)] md:px-3"
               >
-                <lucide-icon
-                  [img]="iconoCalendar"
-                  [size]="18"
-                  [strokeWidth]="2"
-                  [absoluteStrokeWidth]="true"
-                  aria-hidden="true"
-                />
-                <span class="hidden lg:inline">Jornadas</span>
+                <lucide-icon [img]="iconoCalendar" [size]="18" aria-hidden="true" />
+                <span>Jornadas</span>
               </a>
-
               <a
                 [routerLink]="['/taquillero']"
                 [queryParams]="{ tab: 'taquilla' }"
                 routerLinkActive="bg-[var(--primary-soft)] text-[var(--primary)]"
                 [routerLinkActiveOptions]="opcionesLinkActivo"
                 aria-label="Taquilla"
-                class="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-2.5 text-[13px] font-semibold text-[var(--ink-muted)] transition-colors duration-150 hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)] md:px-3"
               >
-                <lucide-icon
-                  [img]="iconoStore"
-                  [size]="18"
-                  [strokeWidth]="2"
-                  [absoluteStrokeWidth]="true"
-                  aria-hidden="true"
-                />
-                <span class="hidden lg:inline">Taquilla</span>
+                <lucide-icon [img]="iconoStore" [size]="18" aria-hidden="true" />
+                <span>Taquilla</span>
               </a>
-
               <a
                 [routerLink]="['/taquillero']"
                 [queryParams]="{ tab: 'qr' }"
                 routerLinkActive="bg-[var(--primary-soft)] text-[var(--primary)]"
                 [routerLinkActiveOptions]="opcionesLinkActivo"
                 aria-label="Validar QR"
-                class="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-2.5 text-[13px] font-semibold text-[var(--ink-muted)] transition-colors duration-150 hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)] md:px-3"
               >
-                <lucide-icon
-                  [img]="iconoQrCode"
-                  [size]="18"
-                  [strokeWidth]="2"
-                  [absoluteStrokeWidth]="true"
-                  aria-hidden="true"
-                />
-                <span class="hidden md:inline">Validar QR</span>
+                <lucide-icon [img]="iconoQrCode" [size]="18" aria-hidden="true" />
+                <span>Validar QR</span>
               </a>
-
               <a
                 [routerLink]="['/taquillero']"
                 [queryParams]="{ tab: 'bonos' }"
                 routerLinkActive="bg-[var(--primary-soft)] text-[var(--primary)]"
                 [routerLinkActiveOptions]="opcionesLinkActivo"
                 aria-label="Bonos"
-                class="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-2.5 text-[13px] font-semibold text-[var(--ink-muted)] transition-colors duration-150 hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)] md:px-3"
               >
-                <lucide-icon
-                  [img]="iconoCreditCard"
-                  [size]="18"
-                  [strokeWidth]="2"
-                  [absoluteStrokeWidth]="true"
-                  aria-hidden="true"
-                />
-                <span class="hidden lg:inline">Bonos</span>
+                <lucide-icon [img]="iconoCreditCard" [size]="18" aria-hidden="true" />
+                <span>Bonos</span>
               </a>
             </div>
 
-            <div class="hidden items-center gap-2 sm:flex" data-user-chip>
-              <ui-badge tone="info">Taquilla</ui-badge>
-              <span class="hidden max-w-[120px] truncate text-[13px] font-semibold text-[var(--ink)] xl:inline">
+            <div class="hidden items-center gap-2.5 sm:flex" data-user-chip>
+              <span class="rounded-sm bg-[var(--cobalt)] px-2.5 py-1 text-[12px] font-bold leading-4 text-[var(--buoy)]">
+                Taquilla
+              </span>
+              <span class="max-w-[140px] truncate text-[13px] font-semibold text-[var(--ink)]">
                 {{ usuario()?.nombre }}
               </span>
             </div>
+
+            <div class="hidden h-[18px] w-px shrink-0 bg-[var(--border)] sm:block" aria-hidden="true"></div>
 
             <button
               type="button"
@@ -224,23 +165,23 @@ import { BadgeComponent, ButtonDirective } from '../ui';
               size="md"
               data-logout
               aria-label="Cerrar sesión"
-              class="!px-2.5 sm:!px-3.5"
+              class="!px-2.5 sm:!px-3"
               (click)="cerrarSesion()"
             >
               <lucide-icon
                 [img]="iconoLogOut"
-                [size]="18"
+                [size]="16"
                 [strokeWidth]="2"
                 [absoluteStrokeWidth]="true"
                 aria-hidden="true"
               />
-              <span class="text-[13px] font-semibold xl:hidden">Salir</span>
-              <span class="hidden xl:inline">Cerrar sesión</span>
+              <span class="text-[13px] font-semibold sm:hidden">Salir</span>
+              <span class="hidden text-[13px] font-semibold sm:inline">Cerrar sesión</span>
             </button>
           } @else if (estaAutenticado()) {
             <a
               routerLink="/jornadas"
-              class="inline-flex min-h-11 items-center rounded-full px-3 text-[13px] font-semibold text-[var(--ink-muted)] transition-colors duration-150 hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)]"
+              class="inline-flex min-h-10 items-center rounded-md bg-[var(--surface-subtle)] px-3 text-[14px] font-semibold text-[var(--cobalt)] transition-colors duration-150 hover:bg-[var(--neutral-soft)]"
             >
               Jornadas
             </a>
@@ -255,7 +196,7 @@ import { BadgeComponent, ButtonDirective } from '../ui';
             >
               <lucide-icon
                 [img]="iconoLogOut"
-                [size]="18"
+                [size]="16"
                 [strokeWidth]="2"
                 [absoluteStrokeWidth]="true"
                 aria-hidden="true"
@@ -265,16 +206,17 @@ import { BadgeComponent, ButtonDirective } from '../ui';
           } @else {
             <a
               routerLink="/jornadas"
-              class="hidden min-h-11 items-center rounded-full px-3.5 text-[13px] font-semibold text-[var(--ink-muted)] transition-colors duration-150 hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)] sm:inline-flex"
+              class="hidden min-h-10 items-center rounded-md bg-[var(--surface-subtle)] px-3 text-[14px] font-semibold text-[var(--cobalt)] no-underline transition-colors duration-150 hover:bg-[var(--neutral-soft)] sm:inline-flex"
             >
               Jornadas
             </a>
+            <div class="hidden h-5 w-px shrink-0 bg-[var(--border)] sm:block" aria-hidden="true"></div>
             <a
               routerLink="/login"
               uiButton
               variant="secondary"
-              size="md"
-              class="!px-3.5 sm:!px-5"
+              size="sm"
+              class="min-h-10 !px-3 sm:!px-4 sm:text-[14px]"
             >
               Entrar
             </a>
@@ -282,8 +224,8 @@ import { BadgeComponent, ButtonDirective } from '../ui';
               routerLink="/register"
               uiButton
               variant="primary"
-              size="md"
-              class="!px-3.5 sm:!px-5"
+              size="sm"
+              class="min-h-10 !px-3 sm:!px-4.5 sm:text-[14px]"
             >
               Crear cuenta
             </a>
@@ -297,7 +239,6 @@ export class AppNavbarComponent {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
-  readonly iconoWaves = Waves;
   readonly iconoCalendar = Calendar;
   readonly iconoTicket = Ticket;
   readonly iconoCreditCard = CreditCard;

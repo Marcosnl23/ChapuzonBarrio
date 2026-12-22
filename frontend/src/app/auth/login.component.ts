@@ -1,20 +1,25 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   ArrowRight,
-  Clock,
   Eye,
   EyeOff,
   Lock,
   LucideAngularModule,
   Mail,
-  Ticket,
-  Waves,
 } from 'lucide-angular';
+import { PreciosResponse, formatearEuros } from '../bonos/bonos.models';
+import { BonosService } from '../bonos/bonos.service';
 import { extraerMensajeError } from '../shared/api-error.util';
-import { AlertComponent, ButtonDirective, FieldComponent, InputDirective } from '../shared/ui';
+import {
+  AlertComponent,
+  BrandMarkComponent,
+  ButtonDirective,
+  FieldComponent,
+  InputDirective,
+} from '../shared/ui';
 import { Rol } from './auth.models';
 import { AuthService } from './auth.service';
 
@@ -31,108 +36,156 @@ const CREDENCIALES_DEMO: Record<Rol, { email: string; password: string }> = {
     RouterLink,
     LucideAngularModule,
     AlertComponent,
+    BrandMarkComponent,
     ButtonDirective,
     FieldComponent,
     InputDirective,
   ],
   template: `
-    <div class="relative flex min-h-[calc(100vh-4rem)] w-full items-center justify-center overflow-hidden bg-[var(--background)] px-4 py-6 sm:px-6 sm:py-10">
-      <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-        @if (!fondoOculto()) {
-          <img
-            src="/images/pool-auth-hero.jpg"
-            alt=""
-            class="h-full w-full scale-105 object-cover opacity-25 blur-xl"
-            (error)="fondoOculto.set(true)"
-          />
-        }
-        <div class="absolute inset-0 bg-[var(--background)]/75 backdrop-blur-sm"></div>
-      </div>
-
-      <section
-        aria-labelledby="login-titulo"
-        class="relative z-10 grid w-full max-w-[960px] grid-cols-1 gap-3 rounded-[28px] border border-transparent bg-[var(--surface)] p-3 shadow-[var(--shadow-modal)] min-[900px]:grid-cols-2"
-      >
-        <div class="relative flex min-h-[100px] flex-col justify-between overflow-hidden rounded-[16px] bg-gradient-to-br from-[#0B5D73] to-[#08485A] p-4 text-white img-outline min-[900px]:min-h-[540px] min-[900px]:p-8">
-          @if (!fotoHeroOculta()) {
-            <img
-              src="/images/pool-auth-hero.jpg"
-              alt="Piscina municipal soleada de ChapuzónBarrio"
-              fetchpriority="high"
-              class="absolute inset-0 h-full w-full object-cover"
-              (error)="fotoHeroOculta.set(true)"
-            />
-          }
-          <div
-            class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#06242E]/90 via-[#06242E]/45 to-[#06242E]/25"
-            aria-hidden="true"
-          ></div>
-
-          <div class="relative z-10 flex items-center gap-2.5">
-            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-white/30 bg-white/15 backdrop-blur-sm">
-              <lucide-icon
-                [img]="iconoWaves"
-                [size]="20"
-                [strokeWidth]="2"
-                [absoluteStrokeWidth]="true"
-                aria-hidden="true"
-              />
-            </span>
-            <span class="text-[1rem] font-extrabold tracking-[-0.02em] text-white">
+    <div class="flex min-h-screen w-full flex-col bg-[var(--surface)] lg:flex-row">
+      <aside class="hidden w-[52%] max-w-[752px] shrink-0 flex-col justify-between bg-[var(--cobalt)] px-12 py-10 text-white lg:flex xl:px-14 xl:py-11">
+        <div class="flex items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <ui-brand-mark variant="light" [size]="36" />
+            <span class="font-display text-[20px] font-extrabold tracking-[-0.02em] text-white">
               ChapuzónBarrio
             </span>
           </div>
 
-          <div class="relative z-10 mt-6 grid gap-3 min-[900px]:mt-0 min-[900px]:gap-5">
-            <div>
-              <h1 class="text-[1.5rem] font-extrabold leading-[1.08] tracking-[-0.03em] text-white min-[900px]:text-[2.25rem]">
-                Bienvenido a ChapuzónBarrio
-              </h1>
-              <p class="mt-2 hidden max-w-[34ch] text-[0.9375rem] leading-[1.5] text-white/90 min-[900px]:block">
-                Tu piscina municipal, sin colas ni cartulinas. Reserva tu jornada y entra con tu pase QR.
-              </p>
-            </div>
-
-            <ul class="hidden gap-2.5 text-[0.875rem] font-medium text-white/95 min-[900px]:grid">
-              <li class="flex items-center gap-2.5">
-                <lucide-icon
-                  [img]="iconoClock"
-                  [size]="18"
-                  [strokeWidth]="2"
-                  [absoluteStrokeWidth]="true"
-                  aria-hidden="true"
-                />
-                <span>Aforo real por jornada diaria</span>
-              </li>
-              <li class="flex items-center gap-2.5">
-                <lucide-icon
-                  [img]="iconoTicket"
-                  [size]="18"
-                  [strokeWidth]="2"
-                  [absoluteStrokeWidth]="true"
-                  aria-hidden="true"
-                />
-                <span>Bonos de 10 y 20 baños siempre en tu móvil</span>
-              </li>
-            </ul>
+          <div class="flex items-center gap-2 rounded-sm border border-white/28 bg-white/12 px-3 py-1.5">
+            <span class="h-2 w-2 shrink-0 rounded-full bg-[var(--buoy)]" aria-hidden="true"></span>
+            <span class="text-[13px] font-semibold leading-4 tabular-nums text-white">
+              Jornada única · 10:00–20:30
+            </span>
           </div>
         </div>
 
-        <div class="flex flex-col justify-center px-3 py-4 sm:px-6 sm:py-6 min-[900px]:px-8 min-[900px]:py-7">
-          <div class="mb-6">
+        <div class="grid gap-6">
+          <div class="grid gap-3">
+            <h1 class="font-display text-[42px] font-extrabold leading-[1.04] tracking-[-0.035em] text-white xl:text-[50px]">
+              Tu baño del día,<br />sin hacer cola.
+            </h1>
+            <p class="max-w-[490px] text-[16px] leading-6 text-white/88">
+              Consulta el aforo en vivo, reserva hasta 4 plazas y accede en puerta con tu pase QR.
+            </p>
+          </div>
+
+          <div class="h-[320px] w-full overflow-hidden rounded-lg border border-white/25 bg-[var(--cobalt-dark)] xl:h-[360px]">
+            @if (!fotoHeroOculta()) {
+              <img
+                src="/images/pool-turno-tarde.jpg"
+                alt="Piscina municipal con calles de nado de ChapuzónBarrio"
+                fetchpriority="high"
+                class="block h-full w-full object-cover object-[center_56%]"
+                (error)="fotoHeroOculta.set(true)"
+              />
+            }
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-5 border-t border-white/24 pt-5" data-testid="login-metricas">
+          <div class="grid gap-1">
+            <span class="font-display text-[20px] font-bold leading-6 tabular-nums text-white xl:text-[22px]">
+              10:00–20:30
+            </span>
+            <span class="text-[13px] text-white/80">Jornada diaria continua</span>
+          </div>
+
+          <div class="grid gap-1 border-l border-white/20 pl-5">
+            <span
+              class="font-display text-[20px] font-bold leading-6 tabular-nums text-[var(--buoy)] xl:text-[22px]"
+              data-testid="login-tarifas-resumen"
+            >
+              {{ textoTarifaEntrada() }}
+            </span>
+            <span class="text-[13px] text-white/80">Entrada L–V y fin de semana</span>
+          </div>
+
+          <div class="grid gap-1 border-l border-white/20 pl-5">
+            <span class="font-display text-[20px] font-bold leading-6 tabular-nums text-white xl:text-[22px]">
+              10 y 20 baños
+            </span>
+            <span class="text-[13px] text-white/80">{{ subtituloBonos() }}</span>
+          </div>
+        </div>
+      </aside>
+
+      <div class="flex flex-col lg:hidden">
+        <div class="grid gap-3 bg-[var(--cobalt)] px-6 py-5 text-white">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+              <ui-brand-mark variant="light" [size]="30" />
+              <span class="font-display text-[17px] font-extrabold tracking-[-0.02em] text-white">
+                ChapuzónBarrio
+              </span>
+            </div>
+
+            <div class="flex items-center gap-1.5 rounded-sm border border-white/28 bg-white/14 px-2.5 py-1">
+              <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--buoy)]" aria-hidden="true"></span>
+              <span class="text-[12px] font-semibold tabular-nums text-white">10:00–20:30</span>
+            </div>
+          </div>
+
+          <p class="font-display text-[26px] font-extrabold leading-[1.1] tracking-[-0.03em] text-white">
+            Tu baño del día,<br />sin hacer cola.
+          </p>
+        </div>
+        <div class="h-1 w-full shrink-0 bg-[var(--buoy)]" aria-hidden="true"></div>
+      </div>
+
+      <section
+        aria-labelledby="login-titulo"
+        class="flex flex-1 flex-col justify-between bg-[var(--surface)] px-6 py-5 lg:px-14 lg:py-10"
+      >
+        <div class="hidden items-center justify-between gap-4 lg:flex">
+          <a
+            routerLink="/jornadas"
+            class="inline-flex items-center gap-1.5 text-[14px] font-semibold text-[var(--cobalt)] no-underline transition-opacity hover:opacity-80"
+          >
+            <span>Consultar jornadas sin entrar</span>
+            <lucide-icon [img]="iconoArrowRight" [size]="16" [strokeWidth]="2.2" [absoluteStrokeWidth]="true" aria-hidden="true" />
+          </a>
+
+          <div class="flex rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] p-[3px] gap-0.5">
+            <span class="rounded-sm bg-[var(--ink)] px-3.5 py-1.5 text-[13px] font-semibold text-white">
+              Entrar
+            </span>
+            <a
+              routerLink="/register"
+              class="rounded-sm px-3.5 py-1.5 text-[13px] font-semibold text-[var(--ink-muted)] no-underline transition-colors hover:text-[var(--ink)]"
+            >
+              Crear cuenta
+            </a>
+          </div>
+        </div>
+
+        <div class="mx-auto flex w-full max-w-[440px] flex-col gap-5 py-2 lg:gap-6 lg:py-6">
+          <div class="flex h-11 rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] p-[3px] gap-0.5 lg:hidden">
+            <span class="flex flex-1 items-center justify-center rounded-sm bg-[var(--ink)] text-[13px] font-semibold text-white">
+              Entrar
+            </span>
+            <a
+              routerLink="/register"
+              class="flex flex-1 items-center justify-center rounded-sm text-[13px] font-semibold text-[var(--ink-muted)] no-underline transition-colors hover:text-[var(--ink)]"
+            >
+              Crear cuenta
+            </a>
+          </div>
+
+          <div class="grid gap-1.5">
             <h2
               id="login-titulo"
-              class="text-[1.5rem] font-bold leading-[1.2] tracking-[-0.025em] text-[var(--ink)]"
+              class="font-display text-[24px] font-extrabold leading-tight tracking-[-0.03em] text-[var(--ink)] lg:text-[34px] lg:leading-[1.12]"
             >
-              Accede a tu cuenta
+              Inicia sesión
             </h2>
-            <p class="mt-1.5 text-[0.9375rem] text-[var(--ink-muted)]">
-              Reserva tu jornada y entra con tu pase QR sin hacer cola.
+            <p class="text-[14px] text-[var(--ink-muted)] lg:text-[15px]">
+              Accede con tu cuenta de vecino o taquillero.
             </p>
           </div>
 
           @if (mensajeError()) {
-            <ui-alert tone="error" class="mb-5 block">{{ mensajeError() }}</ui-alert>
+            <ui-alert tone="error">{{ mensajeError() }}</ui-alert>
           }
 
           <form class="grid gap-4" [formGroup]="formulario" (ngSubmit)="enviar()" novalidate>
@@ -146,20 +199,19 @@ const CREDENCIALES_DEMO: Record<Rol, { email: string; password: string }> = {
                 uiFieldIcon
                 [img]="iconoMail"
                 [size]="18"
-                [strokeWidth]="1.5"
+                [strokeWidth]="1.8"
                 [absoluteStrokeWidth]="true"
                 aria-hidden="true"
               />
               <input
                 uiInput
-                shape="pill"
                 id="login-email"
                 type="email"
                 formControlName="email"
                 autocomplete="email"
                 placeholder="vecino@demo.es"
                 required
-                class="!pl-11"
+                class="!pl-11 h-12"
                 [attr.aria-invalid]="campoInvalido('email')"
                 [attr.aria-describedby]="campoEmail.describedBy()"
               />
@@ -175,21 +227,20 @@ const CREDENCIALES_DEMO: Record<Rol, { email: string; password: string }> = {
                 uiFieldIcon
                 [img]="iconoLock"
                 [size]="18"
-                [strokeWidth]="1.5"
+                [strokeWidth]="1.8"
                 [absoluteStrokeWidth]="true"
                 aria-hidden="true"
               />
               <div class="relative w-full">
                 <input
                   uiInput
-                  shape="pill"
                   id="login-password"
                   [type]="mostrarPassword() ? 'text' : 'password'"
                   formControlName="password"
                   autocomplete="current-password"
                   placeholder="••••••••"
                   required
-                  class="!pl-11 !pr-12"
+                  class="!pl-11 !pr-12 h-12"
                   [attr.aria-invalid]="campoInvalido('password')"
                   [attr.aria-describedby]="campoPassword.describedBy()"
                 />
@@ -198,13 +249,13 @@ const CREDENCIALES_DEMO: Record<Rol, { email: string; password: string }> = {
                   data-testid="toggle-password-login"
                   [attr.aria-label]="mostrarPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
                   [attr.aria-pressed]="mostrarPassword()"
-                  class="absolute right-1 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-[var(--ink-muted)] transition-colors duration-150 hover:text-[var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+                  class="absolute right-1 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-[var(--ink-muted)] transition-colors duration-150 hover:text-[var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
                   (click)="mostrarPassword.set(!mostrarPassword())"
                 >
                   <lucide-icon
                     [img]="mostrarPassword() ? iconoEyeOff : iconoEye"
                     [size]="18"
-                    [strokeWidth]="1.75"
+                    [strokeWidth]="1.8"
                     [absoluteStrokeWidth]="true"
                     aria-hidden="true"
                   />
@@ -218,82 +269,90 @@ const CREDENCIALES_DEMO: Record<Rol, { email: string; password: string }> = {
               variant="primary"
               size="lg"
               type="submit"
-              class="mt-1 w-full"
+              class="mt-1 h-[50px] w-full"
               [loading]="enviando()"
               [disabled]="enviando()"
             >
-              {{ enviando() ? 'Entrando...' : 'Entrar' }}
+              <span>{{ enviando() ? 'Entrando...' : 'Entrar' }}</span>
+              @if (!enviando()) {
+                <lucide-icon
+                  [img]="iconoArrowRight"
+                  [size]="16"
+                  [strokeWidth]="2.2"
+                  [absoluteStrokeWidth]="true"
+                  aria-hidden="true"
+                />
+              }
             </button>
           </form>
 
-          <div class="mt-6 rounded-[16px] border border-[var(--border)] bg-[var(--surface-subtle)] p-3.5">
-            <p class="text-[13px] font-semibold text-[var(--ink)]">Acceso rápido demo</p>
-            <p class="mt-0.5 text-[13px] text-[var(--ink-muted)]">
-              Rellena las credenciales de prueba en el formulario y pulsa Entrar.
-            </p>
-            <div class="mt-3 flex flex-wrap gap-2">
+          <div class="grid gap-3 rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] p-4">
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-[13px] font-bold text-[var(--ink)]">Acceso rápido demo</p>
+              <span class="hidden text-[12px] font-medium text-[var(--ink-muted)] sm:inline">
+                Rellena el formulario
+              </span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
-                uiButton
-                variant="secondary"
-                size="sm"
                 data-demo="vecino"
                 (click)="rellenarDemo('VECINO')"
+                class="flex min-h-11 cursor-pointer flex-col items-start justify-center gap-0.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2.5 text-left transition-colors hover:border-[var(--cobalt)] hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)]"
               >
-                Vecino demo
+                <span class="text-[13px] font-semibold text-[var(--ink)]">Vecino demo</span>
+                <span class="hidden text-[12px] text-[var(--ink-muted)] sm:inline">vecino&#64;demo.es</span>
               </button>
+
               <button
                 type="button"
-                uiButton
-                variant="secondary"
-                size="sm"
                 data-demo="taquillero"
                 (click)="rellenarDemo('TAQUILLERO')"
+                class="flex min-h-11 cursor-pointer flex-col items-start justify-center gap-0.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2.5 text-left transition-colors hover:border-[var(--cobalt)] hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)]"
               >
-                Taquillero demo
+                <span class="text-[13px] font-semibold text-[var(--ink)]">Taquillero demo</span>
+                <span class="hidden text-[12px] text-[var(--ink-muted)] sm:inline">taquillero&#64;demo.es</span>
               </button>
             </div>
           </div>
+        </div>
 
-          <div class="mt-6 grid gap-1.5 border-t border-[var(--border)] pt-5 text-[0.9375rem]">
-            <p class="text-[var(--ink-muted)]">
-              ¿No tienes cuenta?
-              <a
-                routerLink="/register"
-                class="font-semibold text-[var(--primary)] underline decoration-[var(--primary)]/40 underline-offset-4 transition-colors duration-150 hover:text-[var(--primary-hover)]"
-              >
-                Crear cuenta
-              </a>
-            </p>
+        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-4 text-[14px]">
+          <p class="hidden text-[var(--ink-muted)] lg:block">
+            ¿No tienes cuenta?
             <a
-              routerLink="/jornadas"
-              class="inline-flex min-h-11 w-fit items-center gap-1.5 text-[13px] font-semibold text-[var(--primary)] transition-colors duration-150 hover:text-[var(--primary-hover)]"
+              routerLink="/register"
+              class="font-semibold text-[var(--cobalt)] underline underline-offset-4 transition-opacity hover:opacity-80"
             >
-              <span>Consultar jornadas disponibles sin entrar</span>
-              <lucide-icon
-                [img]="iconoArrowRight"
-                [size]="16"
-                [strokeWidth]="2"
-                [absoluteStrokeWidth]="true"
-                aria-hidden="true"
-              />
+              Crear cuenta
             </a>
-          </div>
+          </p>
+
+          <a
+            routerLink="/jornadas"
+            class="inline-flex min-h-10 items-center gap-1.5 text-[14px] font-semibold text-[var(--cobalt)] no-underline transition-opacity hover:opacity-80 lg:hidden"
+          >
+            <span>Consultar jornadas sin entrar</span>
+            <lucide-icon [img]="iconoArrowRight" [size]="16" [strokeWidth]="2.2" [absoluteStrokeWidth]="true" aria-hidden="true" />
+          </a>
+
+          <span class="hidden text-[13px] text-[var(--ink-muted)] lg:inline">
+            Piscina Municipal · Acceso QR
+          </span>
         </div>
       </section>
     </div>
   `,
 })
-export class LoginComponent {
+export class LoginComponent implements OnInit {
   private readonly auth = inject(AuthService);
+  private readonly bonosService = inject(BonosService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
   private readonly botonEnviar = viewChild<ElementRef<HTMLButtonElement>>('botonEnviar');
 
-  readonly iconoWaves = Waves;
-  readonly iconoClock = Clock;
-  readonly iconoTicket = Ticket;
   readonly iconoMail = Mail;
   readonly iconoLock = Lock;
   readonly iconoEye = Eye;
@@ -303,8 +362,24 @@ export class LoginComponent {
   readonly enviando = signal(false);
   readonly mostrarPassword = signal(false);
   readonly mensajeError = signal<string | null>(null);
-  readonly fondoOculto = signal(false);
   readonly fotoHeroOculta = signal(false);
+  readonly precios = signal<PreciosResponse | null>(null);
+
+  readonly textoTarifaEntrada = computed(() => {
+    const p = this.precios();
+    if (!p) {
+      return 'Tarifa municipal';
+    }
+    return `${formatearEuros(p.entradaEntreSemanaCentimos)} · ${formatearEuros(p.entradaFinSemanaCentimos)}`;
+  });
+
+  readonly subtituloBonos = computed(() => {
+    const p = this.precios();
+    if (!p) {
+      return 'Bonos digitales de temporada';
+    }
+    return `Bonos digitales (${formatearEuros(p.bonoDiezCentimos)} / ${formatearEuros(p.bonoVeinteCentimos)})`;
+  });
 
   readonly formulario = new FormGroup({
     email: new FormControl('', {
@@ -316,6 +391,13 @@ export class LoginComponent {
       validators: [Validators.required],
     }),
   });
+
+  ngOnInit(): void {
+    this.bonosService.listarPrecios().subscribe({
+      next: (p) => this.precios.set(p),
+      error: () => undefined,
+    });
+  }
 
   campoInvalido(nombre: 'email' | 'password'): boolean {
     const control = this.formulario.controls[nombre];

@@ -16,9 +16,9 @@ function parsearFechaLocal(fechaIso: string): Date {
   template: `
     <section
       aria-label="Filtros rápidos de semana y disponibilidad"
-      class="rounded-[20px] border border-transparent bg-[var(--surface)] p-3 shadow-[var(--shadow-card)]"
+      class="rounded-md border border-[var(--border)] bg-[var(--surface)] p-3 sm:px-3.5 sm:py-2.5"
     >
-      <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div class="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
         <div
           class="flex flex-wrap items-center gap-2"
           role="group"
@@ -44,7 +44,7 @@ function parsearFechaLocal(fechaIso: string): Date {
             Próx. semana
           </button>
 
-          <div class="relative inline-flex min-w-[11.25rem] shrink-0 items-center" data-testid="filtro-fecha-wrap">
+          <div class="relative inline-flex min-w-[11.25rem] flex-1 items-center sm:flex-none" data-testid="filtro-fecha-wrap">
             <label class="sr-only" for="quick-filter-date">Elegir fecha de inicio</label>
             <span
               aria-hidden="true"
@@ -66,12 +66,12 @@ function parsearFechaLocal(fechaIso: string): Date {
         </div>
 
         <div
-          class="flex flex-wrap items-center gap-2.5"
+          class="flex flex-wrap items-center gap-2.5 sm:gap-3"
           role="group"
           aria-label="Filtrar por disponibilidad"
         >
           <span
-            class="hidden min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--surface-subtle)] px-3.5 tabular-nums text-[13px] font-semibold text-[var(--ink-muted)] sm:inline-flex"
+            class="hidden min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm bg-[var(--surface-subtle)] px-3 tabular-nums text-[13px] font-semibold text-[var(--ink-muted)] sm:inline-flex"
             data-testid="filtro-rango"
           >
             <lucide-icon
@@ -84,7 +84,7 @@ function parsearFechaLocal(fechaIso: string): Date {
             <span>{{ etiquetaRango() }}</span>
           </span>
 
-          <div class="hidden h-6 w-px shrink-0 bg-[var(--border)] sm:block" aria-hidden="true"></div>
+          <div class="hidden h-[22px] w-px shrink-0 bg-[var(--border)] sm:block" aria-hidden="true"></div>
 
           <button
             type="button"
@@ -93,15 +93,23 @@ function parsearFechaLocal(fechaIso: string): Date {
             (click)="soloConPlazasChange.emit(!soloConPlazas())"
             [class]="clasesChipFiltro(soloConPlazas())"
           >
-            @if (soloConPlazas()) {
-              <lucide-icon
-                [img]="iconoCheck"
-                [size]="15"
-                [strokeWidth]="2.5"
-                [absoluteStrokeWidth]="true"
-                aria-hidden="true"
-              />
-            }
+            <span
+              aria-hidden="true"
+              [class]="
+                soloConPlazas()
+                  ? 'inline-flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-[3px] border-[1.5px] border-[var(--cobalt)] bg-[var(--cobalt)] text-white'
+                  : 'inline-flex h-[15px] w-[15px] shrink-0 rounded-[3px] border-[1.5px] border-[var(--border-strong)] bg-[var(--surface)]'
+              "
+            >
+              @if (soloConPlazas()) {
+                <lucide-icon
+                  [img]="iconoCheck"
+                  [size]="11"
+                  [strokeWidth]="3"
+                  [absoluteStrokeWidth]="true"
+                />
+              }
+            </span>
             <span>Con plazas</span>
           </button>
         </div>
@@ -153,25 +161,25 @@ export class QuickFilterStripComponent {
 
   clasesInputFecha(): string {
     const base =
-      'ui-date-input relative min-h-11 w-full min-w-[11.25rem] cursor-pointer rounded-full border pl-10 pr-4 text-[13px] font-semibold tabular-nums transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]';
+      'ui-date-input relative min-h-10 w-full min-w-[11.25rem] cursor-pointer rounded-md border pl-10 pr-3 text-[13px] font-semibold tabular-nums transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]';
     return this.esFechaPersonalizada()
-      ? `${base} border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary)]`
+      ? `${base} border-[var(--primary)] bg-[var(--surface-subtle)] text-[var(--primary)]`
       : `${base} border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--primary)]`;
   }
 
   clasesChipFecha(activo: boolean): string {
     const base =
-      'inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[13px] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]';
+      'inline-flex min-h-10 flex-1 shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md border px-3.5 text-[13px] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] sm:flex-none';
     return activo
-      ? `${base} border-[var(--primary)] bg-[var(--primary)] text-white`
-      : `${base} border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--ink)] hover:border-[var(--border-strong)] hover:bg-[var(--primary-soft)]`;
+      ? `${base} border-[var(--cobalt)] bg-[var(--cobalt)] text-white`
+      : `${base} border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--ink)] hover:border-[var(--border-strong)]`;
   }
 
   clasesChipFiltro(activo: boolean): string {
     const base =
-      'inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[13px] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]';
+      'inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-md border px-3.5 text-[13px] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]';
     return activo
-      ? `${base} border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary)]`
-      : `${base} border-[var(--border)] bg-[var(--surface)] text-[var(--ink-muted)] hover:border-[var(--border-strong)] hover:text-[var(--ink)]`;
+      ? `${base} border-[var(--cobalt)] bg-[var(--surface-subtle)] text-[var(--cobalt)]`
+      : `${base} border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink)] hover:bg-[var(--surface-subtle)]`;
   }
 }
