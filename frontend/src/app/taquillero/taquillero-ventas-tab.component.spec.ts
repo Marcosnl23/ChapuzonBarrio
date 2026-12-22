@@ -164,6 +164,15 @@ describe('TaquilleroVentasTabComponent', () => {
       venta.tokenQr,
     );
     expect(fixture.nativeElement.querySelector('[data-testid="venta-qr-svg"] svg')).not.toBeNull();
+
+    fixture.nativeElement.querySelector<HTMLButtonElement>('[data-testid="venta-cerrar-qr-btn"]')!.click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[data-testid="venta-qr-dialog"]')).toBeNull();
+    const ultimoPase = fixture.nativeElement.querySelector<HTMLElement>('[data-testid="venta-ultimo-pase"]');
+    expect(ultimoPase).not.toBeNull();
+    expect(ultimoPase?.textContent).toContain('#RES-99');
+    expect(ultimoPase?.textContent).toContain(venta.tokenQr);
   });
 
   it('deberia_mostrar_error_409_y_refrescar_jornada_cuando_no_quedan_plazas', () => {

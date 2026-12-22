@@ -18,7 +18,7 @@ export interface LineaResumenCompra {
   template: `
     <ui-dialog [open]="open()" [title]="title()" [description]="description()" (closed)="cancelar()">
       <div class="grid gap-5" data-testid="confirmacion-compra">
-        <dl class="grid gap-0 overflow-hidden rounded-[16px] border border-[var(--border)]">
+        <dl class="grid gap-0 overflow-hidden rounded-md border border-[var(--border)]">
           @for (linea of lineas(); track linea.etiqueta) {
             <div
               class="flex items-baseline justify-between gap-4 border-b border-[var(--border)] px-4 py-3 text-[14px] last:border-b-0"
@@ -30,16 +30,16 @@ export interface LineaResumenCompra {
         </dl>
 
         <div
-          class="flex items-end justify-between gap-4 rounded-[16px] bg-[var(--primary-soft)] px-4 py-3.5"
+          class="flex items-end justify-between gap-4 rounded-md bg-[var(--cobalt)] px-4 py-3.5 text-white"
           data-testid="confirmacion-total"
         >
           <div class="grid gap-0.5">
-            <span class="text-[13px] font-semibold text-[var(--primary-hover)]">{{ totalEtiqueta() }}</span>
+            <span class="text-[13px] font-semibold text-white/90">{{ totalEtiqueta() }}</span>
             @if (nota()) {
-              <span class="text-[12px] text-[var(--ink-muted)]">{{ nota() }}</span>
+              <span class="text-[12px] text-white/75">{{ nota() }}</span>
             }
           </div>
-          <span class="text-[1.75rem] font-extrabold leading-none tracking-[-0.03em] tabular-nums text-[var(--primary)]">
+          <span class="font-display text-[26px] font-extrabold leading-none tracking-[-0.03em] tabular-nums text-[var(--buoy)]">
             {{ totalValor() }}
           </span>
         </div>

@@ -204,6 +204,22 @@ describe('VecinoReservasTabComponent', () => {
     expect(dialogo.textContent).toContain(RESERVA_ACTIVA.tokenQr);
   });
 
+  it('deberia_mostrar_panel_qr_inline_con_la_reserva_seleccionada', () => {
+    http.expectOne('/api/vecino/reservas').flush([RESERVA_ACTIVA, RESERVA_VALIDADA]);
+    fixture.detectChanges();
+
+    const panel = root().querySelector<HTMLElement>('[data-testid="panel-qr-inline"]')!;
+    expect(panel).not.toBeNull();
+    expect(panel.querySelector('app-qr-pass-card')).not.toBeNull();
+    expect(panel.textContent).toContain(RESERVA_ACTIVA.tokenQr);
+
+    const tarjetas = root().querySelectorAll<HTMLElement>('[data-testid="tarjeta-reserva"]');
+    tarjetas[1].click();
+    fixture.detectChanges();
+
+    expect(panel.textContent).toContain(RESERVA_VALIDADA.tokenQr);
+  });
+
   it('deberia_cancelar_con_reembolsado_true_y_mostrar_alerta_success', () => {
     http.expectOne('/api/vecino/reservas').flush([RESERVA_ACTIVA]);
     fixture.detectChanges();

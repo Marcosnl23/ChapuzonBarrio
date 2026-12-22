@@ -1,27 +1,18 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import {
-  Clock,
-  CreditCard,
-  LucideAngularModule,
-  QrCode,
-  ShieldCheck,
-  Ticket,
-  Users,
-} from 'lucide-angular';
+import { LucideAngularModule, QrCode } from 'lucide-angular';
 import { BonoResponse, TipoBono, formatearEuros } from '../bonos/bonos.models';
 import { BonosService } from '../bonos/bonos.service';
 import { JornadaResponse } from '../jornadas/jornadas.models';
-import { ConfirmPurchaseDialogComponent, LineaResumenCompra } from '../shared/patterns/confirm-purchase-dialog.component';
 import { JornadasService } from '../jornadas/jornadas.service';
 import { CrearReservaVecinoRequest, ReservaResponse } from '../reservas/reservas.models';
 import { ReservasService } from '../reservas/reservas.service';
 import { extraerMensajeError } from '../shared/api-error.util';
+import { ConfirmPurchaseDialogComponent, LineaResumenCompra } from '../shared/patterns/confirm-purchase-dialog.component';
 import { JornadaDetailHeaderComponent } from '../shared/patterns/jornada-detail-header.component';
 import { QrPassCardComponent } from '../shared/patterns/qr-pass-card.component';
 import {
   AlertComponent,
-  BadgeComponent,
   ButtonDirective,
   CardComponent,
   DialogComponent,
@@ -62,7 +53,6 @@ function leerJornadaDesdeState(jornadaId: number): JornadaResponse | null {
   imports: [
     RouterLink,
     AlertComponent,
-    BadgeComponent,
     ButtonDirective,
     CardComponent,
     DialogComponent,
@@ -74,14 +64,14 @@ function leerJornadaDesdeState(jornadaId: number): JornadaResponse | null {
     ConfirmPurchaseDialogComponent,
   ],
   template: `
-    <div>
+    <div class="pt-6">
       @if (cargandoJornada()) {
-        <div class="mx-auto grid max-w-2xl gap-5" aria-label="Cargando detalle de la jornada">
-          <div class="flex items-center justify-between gap-4">
-            <ui-skeleton variant="row" class="max-w-md" />
-            <ui-skeleton variant="kpi" />
+        <div class="grid gap-5" aria-label="Cargando detalle de la jornada">
+          <ui-skeleton variant="kpi" class="w-full" />
+          <div class="grid grid-cols-1 gap-6 lg:grid-cols-[1.15fr_0.85fr]">
+            <ui-skeleton variant="card" />
+            <ui-skeleton variant="card" />
           </div>
-          <ui-skeleton variant="card" />
         </div>
       } @else if (errorCargaJornada()) {
         <div class="mx-auto grid max-w-xl gap-4 py-8">
@@ -90,143 +80,218 @@ function leerJornadaDesdeState(jornadaId: number): JornadaResponse | null {
           </ui-alert>
           <div>
             <button type="button" uiButton variant="primary" size="md" (click)="volverAJornadas()">
-              Volver a jornadas
+              Volver a días disponibles
             </button>
           </div>
         </div>
       } @else {
         @if (jornada(); as jornadaActual) {
-        <div class="mx-auto grid max-w-2xl gap-5">
-          <app-jornada-detail-header [jornada]="jornadaActual" (volver)="volverAJornadas()" />
+          <div class="grid gap-6">
+            <app-jornada-detail-header [jornada]="jornadaActual" (volver)="volverAJornadas()" />
 
-          @if (reservaActiva(); as activa) {
-            <ui-alert tone="success" title="Ya tienes reserva" data-testid="banner-ya-tienes-reserva">
-              <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <p class="m-0 text-[14px]">
-                  Tienes una reserva activa para esta jornada ({{ activa.plazas }} {{ activa.plazas === 1 ? 'plaza' : 'plazas' }}).
-                </p>
-                <button
-                  type="button"
-                  uiButton
-                  variant="primary"
-                  size="sm"
-                  class="shrink-0"
-                  data-testid="btn-ver-qr-reserva-activa"
-                  (click)="abrirQrReservaActiva()"
-                >
-                  <lucide-icon [img]="qrIcon" [size]="15" [strokeWidth]="2" [absoluteStrokeWidth]="true" aria-hidden="true" />
-                  <span>Ver QR del pase</span>
-                </button>
-              </div>
-            </ui-alert>
-          }
-
-          <ui-card padding="lg" radius="xl">
-            <form class="grid gap-5" (submit)="onSubmit($event)">
-              <div class="grid gap-1">
-                <h2 class="text-[1.125rem] font-bold tracking-[-0.02em] text-[var(--ink)]">
-                  Sacar pase para esta jornada
-                </h2>
-                <p class="text-[14px] text-[var(--ink-muted)]">
-                  Indica cuántas personas venís y si usas bono o pagas en taquilla.
-                </p>
-              </div>
-
-              @if (errorReserva(); as errReserva) {
-                <ui-alert tone="error" title="No se pudo confirmar la reserva" data-testid="alerta-error-reserva">
-                  {{ errReserva }}
-                </ui-alert>
-              }
-
-              @if (jornadaActual.estado === 'CERRADO') {
-                <ui-alert tone="warning" title="Jornada cerrada">
-                  Esta jornada no admite nuevas reservas en este momento.
-                </ui-alert>
-              } @else if (jornadaActual.plazasLibres === 0) {
-                <ui-alert tone="warning" title="Aforo completo">
-                  No quedan plazas libres en esta jornada.
-                </ui-alert>
-              }
-
-              <div class="flex items-center justify-between gap-4 rounded-[12px] bg-[var(--surface-subtle)] p-3.5">
-                <div class="grid gap-0.5">
-                  <span class="text-[13px] font-semibold text-[var(--ink)]">Plazas</span>
-                  <span class="text-[13px] tabular-nums text-[var(--ink-muted)]">
-                    Hasta {{ maxPlazas() }} {{ maxPlazas() === 1 ? 'plaza' : 'plazas' }} (titular y acompañantes)
-                  </span>
+            @if (reservaActiva(); as activa) {
+              <ui-alert tone="success" title="Ya tienes reserva" data-testid="banner-ya-tienes-reserva">
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <p class="m-0 text-[14px]">
+                    Tienes una reserva activa para esta jornada ({{ activa.plazas }} {{ activa.plazas === 1 ? 'plaza' : 'plazas' }}).
+                  </p>
+                  <button
+                    type="button"
+                    uiButton
+                    variant="primary"
+                    size="sm"
+                    class="shrink-0"
+                    data-testid="btn-ver-qr-reserva-activa"
+                    (click)="abrirQrReservaActiva()"
+                  >
+                    <lucide-icon [img]="qrIcon" [size]="15" [strokeWidth]="2" [absoluteStrokeWidth]="true" aria-hidden="true" />
+                    <span>Ver QR del pase</span>
+                  </button>
                 </div>
-                <ui-plazas-stepper
-                  [value]="plazas()"
-                  [max]="maxPlazas()"
-                  [disabled]="!jornadaDisponible() || enviando()"
-                  (valueChange)="actualizarPlazas($event)"
-                />
+              </ui-alert>
+            }
+
+            <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1.15fr_0.85fr]">
+              <div class="grid gap-5">
+                <ui-card padding="md" radius="lg" class="[&>div]:p-5.5" data-testid="detalles-jornada-card">
+                  <div class="grid gap-3.5">
+                    <h2 class="font-display text-[19px] font-bold leading-6 text-[var(--ink)]">
+                      Detalles de la jornada
+                    </h2>
+
+                    <dl class="grid">
+                      <div class="flex items-center justify-between border-b border-[var(--border)] py-2.5 text-[14px]">
+                        <dt class="font-semibold text-[var(--ink)]">Horario continuo</dt>
+                        <dd class="tabular-nums text-[var(--ink-muted)]">
+                          {{ jornadaActual.horaInicio.slice(0, 5) }}–{{ jornadaActual.horaFin.slice(0, 5) }}
+                        </dd>
+                      </div>
+                      <div class="flex items-center justify-between border-b border-[var(--border)] py-2.5 text-[14px]">
+                        <dt class="font-semibold text-[var(--ink)]">Plazas ocupadas</dt>
+                        <dd class="tabular-nums text-[var(--ink-muted)]">
+                          {{ jornadaActual.plazasOcupadas }} / {{ jornadaActual.aforoMaximo }}
+                        </dd>
+                      </div>
+                      <div class="flex items-center justify-between border-b border-[var(--border)] py-2.5 text-[14px]">
+                        <dt class="font-semibold text-[var(--ink)]">Plazas libres</dt>
+                        <dd class="font-bold tabular-nums text-[var(--ink)]">
+                          {{ jornadaActual.plazasLibres }}
+                        </dd>
+                      </div>
+                      <div class="flex items-center justify-between border-b border-[var(--border)] py-2.5 text-[14px]">
+                        <dt class="font-semibold text-[var(--ink)]">Tarifa por plaza</dt>
+                        <dd class="font-bold tabular-nums text-[var(--ink)]">
+                          {{ formatearEuros(jornadaActual.precioEntradaCentimos) }}
+                        </dd>
+                      </div>
+                      <div class="flex items-center justify-between py-2.5 text-[14px]">
+                        <dt class="font-semibold text-[var(--ink)]">Estado</dt>
+                        <dd class="font-semibold text-[var(--ink-muted)]">
+                          {{ jornadaActual.estado === 'ABIERTO' ? 'Abierta' : 'Cerrada' }}
+                        </dd>
+                      </div>
+                    </dl>
+                  </div>
+                </ui-card>
+
+                <ui-card padding="md" radius="lg" aria-label="Normas de la jornada">
+                  <div class="grid gap-2.5">
+                    <h2 class="font-display text-[16px] font-bold leading-5 text-[var(--ink)]">
+                      Normas de la jornada
+                    </h2>
+                    <ul class="m-0 grid list-none gap-2 p-0 text-[13px] leading-5 text-[var(--ink-muted)]">
+                      <li>· Máx. 4 plazas por reserva (titular y acompañantes).</li>
+                      <li>· 1 reserva activa por vecino y jornada diaria.</li>
+                      <li>· Cancelación con reembolso hasta 2 horas antes de la apertura de la jornada.</li>
+                      <li>· Pase QR inmediato de un solo uso para validar en puerta.</li>
+                    </ul>
+                  </div>
+                </ui-card>
               </div>
 
-              <fieldset class="m-0 grid gap-3 border-0 p-0">
-                <legend class="mb-2 text-[13px] font-semibold text-[var(--ink)]">
-                  Cómo vas a entrar
-                </legend>
+              <ui-card padding="lg" radius="lg">
+                <form class="grid gap-4.5" (submit)="onSubmit($event)">
+                  <div class="grid gap-1">
+                    <h2 class="font-display text-[20px] font-extrabold leading-6 text-[var(--ink)]">
+                      Sacar pase para esta jornada
+                    </h2>
+                    <p class="text-[14px] text-[var(--ink-muted)]">
+                      Indica cuántas personas venís y cómo quieres entrar.
+                    </p>
+                  </div>
 
-                <label
-                  [class]="claseModalidad('BONO')"
-                >
-                  <input
-                    type="radio"
-                    name="modalidad"
-                    value="BONO"
-                    class="mt-1 h-4 w-4 accent-[var(--primary)]"
-                    [checked]="modalidad() === 'BONO'"
-                    [disabled]="bonosActivos().length === 0 || enviando()"
-                    data-testid="radio-modalidad-bono"
-                    (change)="seleccionarModalidad('BONO')"
-                  />
-                  <div class="grid min-w-0 flex-1 gap-1.5">
-                    <span class="inline-flex items-center gap-1.5 text-[14px] font-semibold text-[var(--ink)]">
-                      <lucide-icon [img]="ticketIcon" [size]="15" [strokeWidth]="2" [absoluteStrokeWidth]="true" aria-hidden="true" />
-                      <span>Usar bono activo</span>
-                    </span>
+                  @if (errorReserva(); as errReserva) {
+                    <ui-alert tone="error" title="No se pudo confirmar la reserva" data-testid="alerta-error-reserva">
+                      {{ errReserva }}
+                    </ui-alert>
+                  }
 
-                    @if (cargandoBonos()) {
-                      <ui-skeleton variant="row" />
-                    } @else if (bonosActivos().length > 0) {
-                      <div class="grid gap-2" role="group" aria-label="Selecciona tu bono activo">
-                        @for (bono of bonosActivos(); track bono.id) {
-                          <button
-                            type="button"
-                            [class]="claseOpcionBono(bono.id)"
-                            [disabled]="modalidad() !== 'BONO' || enviando()"
-                            [attr.aria-pressed]="bonoSeleccionadoId() === bono.id"
-                            [attr.data-bono-id]="bono.id"
-                            data-testid="opcion-bono"
-                            (click)="seleccionarBonoManual(bono.id)"
+                  @if (jornadaActual.estado === 'CERRADO') {
+                    <ui-alert tone="warning" title="Jornada cerrada">
+                      Esta jornada no admite nuevas reservas en este momento.
+                    </ui-alert>
+                  } @else if (jornadaActual.plazasLibres === 0) {
+                    <ui-alert tone="warning" title="Aforo completo">
+                      No quedan plazas libres en esta jornada.
+                    </ui-alert>
+                  }
+
+                  <div class="flex items-center justify-between gap-4 rounded-md bg-[var(--surface-subtle)] px-4 py-3.5">
+                    <div class="grid gap-0.5">
+                      <span class="text-[14px] font-bold text-[var(--ink)]">Plazas</span>
+                      <span class="text-[12px] tabular-nums text-[var(--ink-muted)]">
+                        Hasta {{ maxPlazas() }} {{ maxPlazas() === 1 ? 'plaza' : 'plazas' }} por operación
+                      </span>
+                    </div>
+                    <ui-plazas-stepper
+                      [value]="plazas()"
+                      [max]="maxPlazas()"
+                      [disabled]="!jornadaDisponible() || enviando()"
+                      (valueChange)="actualizarPlazas($event)"
+                    />
+                  </div>
+
+                  <fieldset class="m-0 grid gap-2.5 border-0 p-0">
+                    <legend class="mb-1 text-[13px] font-bold text-[var(--ink)]">
+                      Cómo vas a entrar
+                    </legend>
+
+                    <label [class]="claseModalidad('BONO')">
+                      <div class="flex w-full items-center justify-between gap-2">
+                        <span class="flex items-center gap-2">
+                          <input
+                            type="radio"
+                            name="modalidad"
+                            value="BONO"
+                            class="h-4 w-4 accent-[var(--cobalt)]"
+                            [checked]="modalidad() === 'BONO'"
+                            [disabled]="bonosActivos().length === 0 || enviando()"
+                            data-testid="radio-modalidad-bono"
+                            (change)="seleccionarModalidad('BONO')"
+                          />
+                          <span class="text-[14px] font-bold text-[var(--ink)]">Usar bono activo</span>
+                        </span>
+
+                        @if (bonoRecomendado() !== null) {
+                          <span
+                            class="rounded-sm bg-[var(--cobalt)] px-2 py-0.5 text-[11px] font-semibold text-[var(--buoy)]"
+                            data-testid="badge-bono-recomendado"
                           >
-                            <div class="flex flex-wrap items-center justify-between gap-1.5">
-                              <span class="text-[13px] font-semibold text-[var(--ink)]">
-                                {{ etiquetaTipoBono(bono.tipo) }}
-                              </span>
-                              @if (bono.id === bonoRecomendado()?.id) {
-                                <ui-badge tone="info" data-testid="badge-bono-recomendado">Recomendado</ui-badge>
-                              }
-                            </div>
-                            <span class="text-[12px] tabular-nums text-[var(--ink-muted)]">
-                              {{ bono.usosRestantes }}/{{ bono.usosTotales }} usos · Caduca {{ formatearCaducidad(bono.fechaCaducidad) }}
-                            </span>
-                            @if (bono.usosRestantes < plazas()) {
-                              <span class="text-[12px] font-medium text-[var(--warning)]">
-                                Saldo insuficiente para {{ plazas() }} plazas
-                              </span>
-                            }
-                          </button>
+                            Recomendado
+                          </span>
                         }
+                      </div>
 
-                        @if (!tieneBonoConSaldoSuficiente()) {
-                          <p class="text-[13px] text-[var(--warning)]">
-                            Ninguno de tus bonos activos tiene saldo suficiente para {{ plazas() }} plazas.
+                      <div class="grid w-full gap-2">
+                        @if (cargandoBonos()) {
+                          <ui-skeleton variant="row" />
+                        } @else if (bonosActivos().length > 0) {
+                          <div class="grid gap-2" role="group" aria-label="Selecciona tu bono activo">
+                            @for (bono of bonosActivos(); track bono.id) {
+                              <button
+                                type="button"
+                                [class]="claseOpcionBono(bono.id)"
+                                [disabled]="modalidad() !== 'BONO' || enviando()"
+                                [attr.aria-pressed]="bonoSeleccionadoId() === bono.id"
+                                [attr.data-bono-id]="bono.id"
+                                data-testid="opcion-bono"
+                                (click)="seleccionarBonoManual(bono.id)"
+                              >
+                                <span class="text-[13px] font-bold text-[var(--ink)]">
+                                  {{ etiquetaTipoBono(bono.tipo) }} (#{{ bono.id }})
+                                </span>
+                                <span class="text-[12px] tabular-nums text-[var(--ink-muted)]">
+                                  {{ bono.usosRestantes }} / {{ bono.usosTotales }} usos restantes · Caduca {{ formatearCaducidad(bono.fechaCaducidad) }}
+                                </span>
+                                @if (bono.usosRestantes < plazas()) {
+                                  <span class="text-[12px] font-semibold text-[var(--warning)]">
+                                    Saldo insuficiente para {{ plazas() }} plazas
+                                  </span>
+                                }
+                              </button>
+                            }
+
+                            @if (!tieneBonoConSaldoSuficiente()) {
+                              <p class="text-[13px] text-[var(--warning)]">
+                                Ninguno de tus bonos activos tiene saldo suficiente para {{ plazas() }} plazas.
+                                <a
+                                  routerLink="/vecino"
+                                  [queryParams]="{ tab: 'bonos' }"
+                                  class="font-semibold text-[var(--cobalt)] underline underline-offset-2"
+                                  data-testid="link-comprar-bono"
+                                >
+                                  Comprar bono de 10 o 20 baños
+                                </a>
+                              </p>
+                            }
+                          </div>
+                        } @else {
+                          <p class="text-[13px] text-[var(--ink-muted)]">
+                            No tienes bonos activos ahora mismo.
                             <a
                               routerLink="/vecino"
                               [queryParams]="{ tab: 'bonos' }"
-                              class="font-semibold text-[var(--primary)] underline underline-offset-2"
+                              class="font-semibold text-[var(--cobalt)] underline underline-offset-2"
                               data-testid="link-comprar-bono"
                             >
                               Comprar bono de 10 o 20 baños
@@ -234,126 +299,74 @@ function leerJornadaDesdeState(jornadaId: number): JornadaResponse | null {
                           </p>
                         }
                       </div>
-                    } @else {
-                      <p class="text-[13px] text-[var(--ink-muted)]">
-                        No tienes bonos activos ahora mismo.
-                        <a
-                          routerLink="/vecino"
-                          [queryParams]="{ tab: 'bonos' }"
-                          class="font-semibold text-[var(--primary)] underline underline-offset-2"
-                          data-testid="link-comprar-bono"
-                        >
-                          Comprar bono de 10 o 20 baños
-                        </a>
-                      </p>
-                    }
-                  </div>
-                </label>
+                    </label>
 
-                <label
-                  [class]="claseModalidad('TAQUILLA')"
-                >
-                  <input
-                    type="radio"
-                    name="modalidad"
-                    value="TAQUILLA"
-                    class="mt-1 h-4 w-4 accent-[var(--primary)]"
-                    [checked]="modalidad() === 'TAQUILLA'"
-                    [disabled]="enviando()"
-                    data-testid="radio-modalidad-taquilla"
-                    (change)="seleccionarModalidad('TAQUILLA')"
-                  />
-                  <div class="grid gap-0.5">
-                    <span class="inline-flex items-center gap-1.5 text-[14px] font-semibold text-[var(--ink)]">
-                      <lucide-icon [img]="creditCardIcon" [size]="15" [strokeWidth]="2" [absoluteStrokeWidth]="true" aria-hidden="true" />
-                      <span>Pagar al llegar en taquilla</span>
-                    </span>
+                    <label [class]="claseModalidadTaquilla()">
+                      <input
+                        type="radio"
+                        name="modalidad"
+                        value="TAQUILLA"
+                        class="mt-0.5 h-4 w-4 accent-[var(--cobalt)]"
+                        [checked]="modalidad() === 'TAQUILLA'"
+                        [disabled]="enviando()"
+                        data-testid="radio-modalidad-taquilla"
+                        (change)="seleccionarModalidad('TAQUILLA')"
+                      />
+                      <div class="grid gap-0.5">
+                        <span class="text-[14px] font-semibold text-[var(--ink)]">
+                          Pagar al llegar en taquilla
+                        </span>
+                        <span class="text-[12px] tabular-nums text-[var(--ink-muted)]">
+                          {{ plazas() }} × {{ formatearEuros(jornadaActual.precioEntradaCentimos) }} = {{ formatearEuros(jornadaActual.precioEntradaCentimos * plazas()) }} · Pago en puerta
+                        </span>
+                      </div>
+                    </label>
+                  </fieldset>
+
+                  <div class="flex items-baseline justify-between gap-3 border-t border-[var(--border)] pt-3.5">
                     <span class="text-[13px] text-[var(--ink-muted)]">
-                      Reserva tu plaza ahora y págala en la entrada de la piscina.
+                      {{ modalidad() === 'BONO' ? 'Total a descontar' : 'Total en taquilla' }}
+                    </span>
+                    <span class="font-display text-[20px] font-extrabold tabular-nums text-[var(--ink)]">
+                      @if (modalidad() === 'BONO') {
+                        {{ plazas() }} {{ plazas() === 1 ? 'uso' : 'usos' }}
+                        <span class="font-sans text-[13px] font-normal text-[var(--ink-muted)]">(0,00 €)</span>
+                      } @else {
+                        {{ formatearEuros(totalReservaCentimos()) }}
+                      }
                     </span>
                   </div>
-                </label>
-              </fieldset>
 
-              <button
-                type="submit"
-                uiButton
-                variant="primary"
-                size="lg"
-                class="w-full"
-                [loading]="enviando()"
-                [disabled]="!puedeConfirmar()"
-                data-testid="btn-confirmar-reserva"
-              >
-                Confirmar reserva ({{ plazas() }} {{ plazas() === 1 ? 'plaza' : 'plazas' }})
-              </button>
-            </form>
-          </ui-card>
+                  <button
+                    type="submit"
+                    uiButton
+                    variant="primary"
+                    size="lg"
+                    class="w-full"
+                    [loading]="enviando()"
+                    [disabled]="!puedeConfirmar()"
+                    data-testid="btn-confirmar-reserva"
+                  >
+                    Confirmar reserva ({{ plazas() }} {{ plazas() === 1 ? 'plaza' : 'plazas' }})
+                  </button>
+                </form>
+              </ui-card>
+            </div>
 
-          <app-confirm-purchase-dialog
-            [open]="confirmacionAbierta()"
-            title="Confirmar reserva"
-            [description]="modalidad() === 'BONO' ? 'Vas a reservar usando tu bono. Confirma para descontar los usos.' : 'Revisa el importe antes de confirmar. El pago se realiza en taquilla.'"
-            [lineas]="lineasConfirmacionReserva()"
-            [totalEtiqueta]="modalidad() === 'BONO' ? 'Total' : 'Total a pagar en taquilla'"
-            [totalValor]="formatearEuros(totalReservaCentimos())"
-            [nota]="notaConfirmacionReserva()"
-            [confirmLabel]="modalidad() === 'BONO' ? 'Confirmar reserva con bono' : 'Confirmar reserva'"
-            [loading]="enviando()"
-            (confirmed)="confirmarReserva()"
-            (cancelled)="cancelarConfirmacion()"
-          />
-
-          <ul
-            class="grid gap-2.5 rounded-[16px] border border-[var(--border)]/70 bg-[var(--surface-subtle)]/70 px-4 py-3.5 text-[13px] leading-[1.4] text-[var(--ink-muted)] sm:grid-cols-2"
-            aria-label="Normas de la jornada"
-          >
-            <li class="flex items-start gap-2">
-              <lucide-icon
-                class="mt-0.5 shrink-0 text-[var(--primary)]"
-                [img]="usersIcon"
-                [size]="15"
-                [strokeWidth]="1.75"
-                [absoluteStrokeWidth]="true"
-                aria-hidden="true"
-              />
-              <span><strong class="font-semibold text-[var(--ink)]">Máx. 4 plazas</strong> por reserva.</span>
-            </li>
-            <li class="flex items-start gap-2">
-              <lucide-icon
-                class="mt-0.5 shrink-0 text-[var(--primary)]"
-                [img]="shieldCheckIcon"
-                [size]="15"
-                [strokeWidth]="1.75"
-                [absoluteStrokeWidth]="true"
-                aria-hidden="true"
-              />
-              <span><strong class="font-semibold text-[var(--ink)]">1 reserva activa</strong> por vecino y jornada.</span>
-            </li>
-            <li class="flex items-start gap-2">
-              <lucide-icon
-                class="mt-0.5 shrink-0 text-[var(--primary)]"
-                [img]="clockIcon"
-                [size]="15"
-                [strokeWidth]="1.75"
-                [absoluteStrokeWidth]="true"
-                aria-hidden="true"
-              />
-              <span>Devolución del bono si cancelas <strong class="font-semibold text-[var(--ink)]">hasta 2 horas antes de la apertura de la jornada</strong>.</span>
-            </li>
-            <li class="flex items-start gap-2">
-              <lucide-icon
-                class="mt-0.5 shrink-0 text-[var(--primary)]"
-                [img]="qrIcon"
-                [size]="15"
-                [strokeWidth]="1.75"
-                [absoluteStrokeWidth]="true"
-                aria-hidden="true"
-              />
-              <span><strong class="font-semibold text-[var(--ink)]">Pase QR inmediato</strong> para validar en puerta.</span>
-            </li>
-          </ul>
-        </div>
+            <app-confirm-purchase-dialog
+              [open]="confirmacionAbierta()"
+              title="Confirmar reserva"
+              [description]="modalidad() === 'BONO' ? 'Vas a reservar usando tu bono. Confirma para descontar los usos.' : 'Revisa el importe antes de confirmar. El pago se realiza en taquilla.'"
+              [lineas]="lineasConfirmacionReserva()"
+              [totalEtiqueta]="modalidad() === 'BONO' ? 'Total' : 'Total a pagar en taquilla'"
+              [totalValor]="formatearEuros(totalReservaCentimos())"
+              [nota]="notaConfirmacionReserva()"
+              [confirmLabel]="modalidad() === 'BONO' ? 'Confirmar reserva con bono' : 'Confirmar reserva'"
+              [loading]="enviando()"
+              (confirmed)="confirmarReserva()"
+              (cancelled)="cancelarConfirmacion()"
+            />
+          </div>
         }
       }
     </div>
@@ -414,12 +427,7 @@ export class VecinoJornadaDetailComponent implements OnInit {
   private modalidadTocadaPorUsuario = false;
   private bonoSeleccionadoManualmente = false;
 
-  readonly clockIcon = Clock;
-  readonly creditCardIcon = CreditCard;
   readonly qrIcon = QrCode;
-  readonly shieldCheckIcon = ShieldCheck;
-  readonly ticketIcon = Ticket;
-  readonly usersIcon = Users;
 
   readonly bonosActivos = computed(() =>
     this.bonos().filter((bono) => bono.estado === 'ACTIVO'),
@@ -545,11 +553,11 @@ export class VecinoJornadaDetailComponent implements OnInit {
 
   claseOpcionBono(bonoId: number): string {
     const base =
-      'grid w-full gap-0.5 rounded-[10px] border px-3 py-2 text-left transition-colors duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-60';
+      'grid w-full cursor-pointer gap-0.5 rounded-md border px-3 py-2.5 text-left transition-colors duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)] disabled:cursor-not-allowed disabled:opacity-60';
     const seleccionado =
       this.bonoSeleccionadoId() === bonoId
-        ? 'border-[var(--primary)] bg-[var(--surface)] shadow-[0_1px_2px_rgba(11,93,115,0.08)]'
-        : 'border-[var(--border)] bg-[var(--surface)]/70 hover:border-[var(--primary)]/50';
+        ? 'border-[var(--cobalt)] bg-[var(--surface)]'
+        : 'border-[var(--border)] bg-[var(--surface)]/80 hover:border-[var(--border-strong)]';
     return `${base} ${seleccionado}`;
   }
 
@@ -559,13 +567,23 @@ export class VecinoJornadaDetailComponent implements OnInit {
 
   claseModalidad(opcion: ModalidadSeleccionada): string {
     const base =
-      'flex cursor-pointer items-start gap-3 rounded-[12px] border p-3.5 transition-colors duration-150 ease-out';
+      'grid cursor-pointer gap-2.5 rounded-md p-3.5 transition-colors duration-150 ease-out';
     const estado =
       this.modalidad() === opcion
-        ? 'border-[var(--primary)] bg-[var(--primary-soft)]/50'
-        : 'border-[var(--border)] bg-[var(--surface)]';
+        ? 'border-2 border-[var(--cobalt)] bg-[var(--surface-subtle)]'
+        : 'border border-[var(--border-strong)] bg-[var(--surface)]';
     const opacidad = opcion === 'BONO' && this.bonosActivos().length === 0 ? 'opacity-65' : '';
     return `${base} ${estado} ${opacidad}`.trim();
+  }
+
+  claseModalidadTaquilla(): string {
+    const base =
+      'flex cursor-pointer items-start gap-2.5 rounded-md p-3.5 transition-colors duration-150 ease-out';
+    const estado =
+      this.modalidad() === 'TAQUILLA'
+        ? 'border-2 border-[var(--cobalt)] bg-[var(--surface-subtle)]'
+        : 'border border-[var(--border-strong)] bg-[var(--surface)]';
+    return `${base} ${estado}`;
   }
 
   onSubmit(event: Event): void {

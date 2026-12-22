@@ -13,7 +13,7 @@ export interface UiTabItem {
   template: `
     <div
       role="tablist"
-      class="no-scrollbar flex items-end gap-2 overflow-x-auto border-b border-[var(--border)] sm:gap-3"
+      [class]="tablistClasses()"
       (keydown)="onKeydown($event)"
     >
       @for (item of items(); track item.id) {
@@ -29,9 +29,7 @@ export interface UiTabItem {
         >
           <span>{{ item.label }}</span>
           @if (item.badge !== undefined && item.badge !== null) {
-            <span
-              class="rounded-full bg-[var(--surface-subtle)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink-muted)]"
-            >
+            <span [class]="badgeClasses(item)">
               {{ item.badge }}
             </span>
           }
@@ -43,12 +41,18 @@ export interface UiTabItem {
 export class TabsComponent {
   readonly items = input.required<UiTabItem[]>();
   readonly activeId = input.required<string>();
+  readonly borderless = input(false);
   readonly tabChange = output<string>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly selected = signal<string | null>(null);
 
   readonly currentId = computed(() => this.selected() ?? this.activeId());
+
+  readonly tablistClasses = computed(() => {
+    const base = 'no-scrollbar flex items-end gap-6 overflow-x-auto sm:gap-7';
+    return this.borderless() ? base : `${base} border-b border-[var(--border)]`;
+  });
 
   constructor() {
     effect(() => this.selected.set(this.activeId()));
@@ -61,11 +65,18 @@ export class TabsComponent {
 
   tabClasses(item: UiTabItem): string {
     const base =
-      'inline-flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-1 pb-2.5 pt-2 font-sans text-[13px] font-semibold transition-colors duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2';
+      'inline-flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap border-b-2 pb-3 pt-2 font-sans text-[14px] leading-[1.25] transition-colors duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2';
 
     return item.id === this.currentId()
-      ? `${base} border-[var(--primary)] text-[var(--ink)]`
-      : `${base} border-transparent text-[var(--ink-muted)] hover:text-[var(--ink)]`;
+      ? `${base} border-[var(--cobalt)] font-bold text-[var(--cobalt)]`
+      : `${base} border-transparent font-medium text-[var(--ink-muted)] hover:text-[var(--ink)]`;
+  }
+
+  badgeClasses(item: UiTabItem): string {
+    const base = 'rounded-sm px-[7px] py-0.5 text-[12px] font-bold leading-4 tabular-nums';
+    return item.id === this.currentId()
+      ? `${base} bg-[var(--cobalt)] text-white`
+      : `${base} bg-[var(--surface-subtle)] text-[var(--ink)]`;
   }
 
   onKeydown(event: KeyboardEvent): void {

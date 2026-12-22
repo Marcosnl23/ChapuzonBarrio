@@ -1,16 +1,6 @@
 import { Component, DestroyRef, computed, effect, inject, input, output, signal } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
-import {
-  Calendar,
-  Check,
-  Copy,
-  CreditCard,
-  Download,
-  LucideAngularModule,
-  QrCode,
-  Ticket,
-  Users,
-} from 'lucide-angular';
+import { LucideAngularModule, QrCode } from 'lucide-angular';
 import * as QRCode from 'qrcode';
 import {
   EstadoReserva,
@@ -49,51 +39,43 @@ function formatearHora(hora: string | null | undefined): string | null {
   host: { class: 'block w-full min-w-0' },
   template: `
     <article
-      class="flex w-full min-w-0 flex-col gap-4 rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5"
+      class="flex w-full min-w-0 flex-col gap-4 rounded-lg border-[1.5px] border-[var(--cobalt)] bg-[var(--surface)] p-5"
       aria-label="Pase de entrada con código QR"
     >
-      <header class="flex flex-wrap items-start justify-between gap-2.5 border-b border-[var(--border)] pb-3">
-        <div class="flex min-w-0 flex-1 items-center gap-2.5">
-          <span
-            class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--primary-soft)] text-[var(--primary)]"
-            aria-hidden="true"
-          >
-            <lucide-icon [img]="qrIcon" [size]="18" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
-          </span>
-          <div class="min-w-0">
-            <p class="font-mono text-[13px] font-medium tabular-nums text-[var(--ink-muted)]">
-              Reserva #{{ reserva().id }}
-            </p>
-            <h3 class="break-words text-[16px] font-bold leading-snug tracking-[-0.015em] tabular-nums text-[var(--ink)] sm:text-[17px]">
-              {{ tituloJornada() }}
-            </h3>
-          </div>
+      <header class="flex items-start justify-between gap-2.5 border-b border-[var(--border)] pb-3">
+        <div class="min-w-0">
+          <p class="font-mono text-[12px] font-medium tabular-nums text-[var(--ink-muted)]">
+            Reserva #{{ reserva().id }}
+          </p>
+          <h3 class="font-display break-words text-[17px] font-bold leading-snug tracking-[-0.015em] tabular-nums text-[var(--ink)]">
+            {{ tituloJornada() }}
+          </h3>
         </div>
 
-        <ui-badge class="shrink-0" [tone]="estadoBadge().tone" [dot]="true">{{ estadoBadge().label }}</ui-badge>
+        <ui-badge class="shrink-0" [tone]="estadoBadge().tone">{{ estadoBadge().label }}</ui-badge>
       </header>
 
       <div
-        class="flex w-full min-w-0 flex-col items-center justify-center rounded-[16px] bg-[var(--surface-subtle)] p-4"
+        class="flex w-full min-w-0 flex-col items-center justify-center rounded-md bg-[var(--surface-subtle)] p-4"
         data-testid="qr-visual-container"
       >
         @if (cargandoQr()) {
           <ui-skeleton variant="qr" />
         } @else if (qrDataUrl()) {
-          <div class="rounded-[14px] border border-[var(--border)] bg-white p-2.5 shadow-[0_1px_2px_rgba(15,41,51,0.06)]">
+          <div class="rounded-md border border-[var(--border)] bg-white p-3">
             <img
               [src]="qrDataUrl()"
               [alt]="'Código QR de acceso para la reserva #' + reserva().id"
-              width="208"
-              height="208"
-              class="h-48 w-48 max-w-full rounded-[8px] object-contain sm:h-52 sm:w-52"
+              width="180"
+              height="180"
+              class="h-44 w-44 max-w-full object-contain sm:h-48 sm:w-48"
               data-testid="qr-image"
             />
           </div>
         } @else if (qrSvg()) {
-          <div class="rounded-[14px] border border-[var(--border)] bg-white p-2.5 shadow-[0_1px_2px_rgba(15,41,51,0.06)]">
+          <div class="rounded-md border border-[var(--border)] bg-white p-3">
             <div
-              class="h-48 w-48 max-w-full rounded-[8px] sm:h-52 sm:w-52 [&>svg]:h-full [&>svg]:w-full"
+              class="h-44 w-44 max-w-full sm:h-48 sm:w-48 [&>svg]:h-full [&>svg]:w-full"
               role="img"
               [attr.aria-label]="'Código QR de acceso para la reserva #' + reserva().id"
               [innerHTML]="qrSvg()"
@@ -102,7 +84,7 @@ function formatearHora(hora: string | null | undefined): string | null {
           </div>
         } @else {
           <div
-            class="flex h-48 w-48 max-w-full flex-col items-center justify-center gap-2 rounded-[14px] border border-[var(--border)] bg-[var(--surface)] p-4 text-center text-[var(--ink-muted)] sm:h-52 sm:w-52"
+            class="flex h-44 w-44 max-w-full flex-col items-center justify-center gap-2 rounded-md border border-[var(--border)] bg-[var(--surface)] p-4 text-center text-[var(--ink-muted)] sm:h-48 sm:w-48"
             data-testid="qr-fallback"
           >
             <lucide-icon [img]="qrIcon" [size]="40" [strokeWidth]="1.5" [absoluteStrokeWidth]="true" />
@@ -113,41 +95,29 @@ function formatearHora(hora: string | null | undefined): string | null {
         }
       </div>
 
-      <dl class="grid min-w-0 grid-cols-2 gap-x-4 gap-y-3 rounded-[14px] bg-[var(--surface-subtle)] p-3.5 text-[13px]">
+      <dl class="grid min-w-0 gap-2 rounded-md bg-[var(--surface-subtle)] p-3 text-[13px]">
         @if (fechaLegible()) {
-          <div class="grid min-w-0 gap-0.5">
-            <dt class="inline-flex items-center gap-1.5 font-medium text-[var(--ink-muted)]">
-              <lucide-icon [img]="calendarIcon" [size]="14" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
-              <span>Fecha</span>
-            </dt>
-            <dd class="break-words font-semibold tabular-nums text-[var(--ink)]">{{ fechaLegible() }}</dd>
+          <div class="flex min-w-0 items-baseline justify-between gap-3">
+            <dt class="text-[var(--ink-muted)]">Fecha</dt>
+            <dd class="break-words text-right font-semibold tabular-nums text-[var(--ink)]">{{ fechaLegible() }}</dd>
           </div>
         }
 
-        <div class="grid min-w-0 gap-0.5">
-          <dt class="inline-flex items-center gap-1.5 font-medium text-[var(--ink-muted)]">
-            <lucide-icon [img]="ticketIcon" [size]="14" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
-            <span>Jornada</span>
-          </dt>
-          <dd class="break-words font-semibold tabular-nums text-[var(--ink)]">{{ etiquetaJornadaDetalle() }}</dd>
+        <div class="flex min-w-0 items-baseline justify-between gap-3">
+          <dt class="text-[var(--ink-muted)]">Jornada</dt>
+          <dd class="break-words text-right font-semibold tabular-nums text-[var(--ink)]">{{ etiquetaJornadaDetalle() }}</dd>
         </div>
 
-        <div class="grid min-w-0 gap-0.5">
-          <dt class="inline-flex items-center gap-1.5 font-medium text-[var(--ink-muted)]">
-            <lucide-icon [img]="usersIcon" [size]="14" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
-            <span>Entradas</span>
-          </dt>
-          <dd class="break-words font-semibold tabular-nums text-[var(--ink)]">
+        <div class="flex min-w-0 items-baseline justify-between gap-3">
+          <dt class="text-[var(--ink-muted)]">Entradas</dt>
+          <dd class="break-words text-right font-semibold tabular-nums text-[var(--ink)]">
             {{ reserva().plazas }} {{ reserva().plazas === 1 ? 'plaza' : 'plazas' }}
           </dd>
         </div>
 
-        <div class="grid min-w-0 gap-0.5">
-          <dt class="inline-flex items-center gap-1.5 font-medium text-[var(--ink-muted)]">
-            <lucide-icon [img]="creditCardIcon" [size]="14" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
-            <span>Modalidad</span>
-          </dt>
-          <dd class="break-words font-semibold text-[var(--ink)]">{{ modalidadTexto() }}</dd>
+        <div class="flex min-w-0 items-baseline justify-between gap-3">
+          <dt class="text-[var(--ink-muted)]">Modalidad</dt>
+          <dd class="break-words text-right font-semibold text-[var(--ink)]">{{ modalidadTexto() }}</dd>
         </div>
       </dl>
 
@@ -161,61 +131,45 @@ function formatearHora(hora: string | null | undefined): string | null {
           data-testid="btn-descargar-qr"
           (click)="descargarPng()"
         >
-          <lucide-icon [img]="downloadIcon" [size]="16" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
-          <span>Guardar entrada (imagen)</span>
+          Guardar entrada (imagen)
         </button>
 
-        <details class="rounded-[12px] border border-[var(--border)] bg-[var(--surface-subtle)]/60 px-3 py-2">
-          <summary class="cursor-pointer select-none text-[13px] font-semibold text-[var(--ink-muted)]">
-            Ver código manual (por si no lee el QR)
-          </summary>
-          <div class="mt-2.5 flex min-w-0 flex-col gap-2">
-            <code
-              class="block w-full min-w-0 overflow-hidden text-ellipsis whitespace-nowrap rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 font-mono text-[13px] font-medium text-[var(--ink)] select-all"
-              [title]="reserva().tokenQr"
-              data-testid="qr-token"
-            >
-              {{ reserva().tokenQr }}
-            </code>
+        <div class="flex min-w-0 items-center justify-between gap-2 rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] px-3 py-2">
+          <code
+            class="block min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap font-mono text-[12px] font-medium text-[var(--ink)] select-all"
+            [title]="reserva().tokenQr"
+            data-testid="qr-token"
+          >
+            {{ reserva().tokenQr }}
+          </code>
 
-            <button
-              type="button"
-              uiButton
-              variant="secondary"
-              size="sm"
-              class="w-full"
-              data-testid="btn-copiar-qr"
-              (click)="copiarCodigo()"
-            >
-              <lucide-icon
-                [img]="copiado() ? checkIcon : copyIcon"
-                [size]="16"
-                [strokeWidth]="2"
-                [absoluteStrokeWidth]="true"
-              />
-              <span>{{ copiado() ? 'Copiado' : 'Copiar código' }}</span>
-            </button>
-          </div>
-        </details>
-      </div>
-
-      @if (mostrarCancelar() && reserva().estado === 'ACTIVA') {
-        <div class="flex min-w-0 flex-col gap-2.5 border-t border-[var(--border)] pt-3">
-          <p class="text-[13px] text-[var(--ink-muted)]">
-            Si cancelas con al menos 2 horas de antelación a la apertura de la jornada recuperarás el uso del bono y liberarás las plazas.
-          </p>
           <button
             type="button"
-            uiButton
-            variant="destructive"
-            size="md"
-            class="w-full sm:w-auto sm:self-start"
-            data-testid="btn-cancelar-desde-qr"
-            (click)="cancelar.emit(reserva())"
+            data-testid="btn-copiar-qr"
+            class="shrink-0 cursor-pointer whitespace-nowrap rounded-sm px-1.5 py-0.5 text-[12px] font-bold text-[var(--cobalt)] transition-colors hover:bg-[var(--neutral-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)]"
+            (click)="copiarCodigo()"
           >
-            Cancelar reserva
+            {{ copiado() ? 'Copiado' : 'Copiar código' }}
           </button>
         </div>
+      </div>
+
+      <p class="text-[12px] leading-snug text-[var(--ink-muted)]">
+        Cancelación con devolución del bono hasta 2 h antes de la apertura de la jornada.
+      </p>
+
+      @if (mostrarCancelar() && reserva().estado === 'ACTIVA') {
+        <button
+          type="button"
+          uiButton
+          variant="destructive-outline"
+          size="md"
+          class="w-full"
+          data-testid="btn-cancelar-desde-qr"
+          (click)="cancelar.emit(reserva())"
+        >
+          Cancelar reserva
+        </button>
       }
     </article>
   `,
@@ -235,13 +189,6 @@ export class QrPassCardComponent {
   readonly copiado = signal(false);
 
   readonly qrIcon = QrCode;
-  readonly calendarIcon = Calendar;
-  readonly ticketIcon = Ticket;
-  readonly usersIcon = Users;
-  readonly creditCardIcon = CreditCard;
-  readonly copyIcon = Copy;
-  readonly checkIcon = Check;
-  readonly downloadIcon = Download;
 
   private temporizadorCopiado: ReturnType<typeof setTimeout> | null = null;
 
@@ -289,7 +236,7 @@ export class QrPassCardComponent {
   readonly etiquetaJornadaDetalle = computed(() => {
     const horario = this.horarioJornada();
     if (horario) {
-      return `Jornada #${this.reserva().jornadaId} · ${horario}`;
+      return horario;
     }
     return `Jornada #${this.reserva().jornadaId}`;
   });
@@ -340,12 +287,11 @@ export class QrPassCardComponent {
       dataUrl = await this.svgADataUrl(this.qrSvgRaw()!);
     }
     if (!dataUrl) {
-      // último intento: generar al vuelo
       try {
         dataUrl = await QRCode.toDataURL(this.reserva().tokenQr, {
           width: 480,
           margin: 2,
-          color: { dark: '#0F2933', light: '#FFFFFF' },
+          color: { dark: '#13202C', light: '#FFFFFF' },
         });
       } catch {
         return;
@@ -408,7 +354,7 @@ export class QrPassCardComponent {
     const opciones = {
       width: 240,
       margin: 2,
-      color: { dark: '#0F2933', light: '#FFFFFF' },
+      color: { dark: '#13202C', light: '#FFFFFF' },
     };
 
     try {

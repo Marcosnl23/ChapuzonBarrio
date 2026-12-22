@@ -43,7 +43,18 @@ describe('AppComponent y enrutado principal', () => {
   });
 
   afterEach(() => {
-    http?.match(() => true).forEach((req) => req.flush([]));
+    http?.match(() => true).forEach((req) => {
+      if (req.request.url === '/api/precios') {
+        req.flush({
+          entradaEntreSemanaCentimos: 300,
+          entradaFinSemanaCentimos: 400,
+          bonoDiezCentimos: 2500,
+          bonoVeinteCentimos: 4500,
+        });
+      } else {
+        req.flush([]);
+      }
+    });
     http?.verify();
     sessionStorage.clear();
   });

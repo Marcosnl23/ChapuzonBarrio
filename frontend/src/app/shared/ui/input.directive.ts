@@ -5,7 +5,7 @@ export type UiInputShape = 'default' | 'pill';
 const BASE_CLASSES = [
   'w-full',
   'min-h-11',
-  'border',
+  'border-[1.5px]',
   'border-[var(--border-strong)]',
   'bg-[var(--surface)]',
   'px-3.5',
@@ -20,8 +20,8 @@ const BASE_CLASSES = [
   'hover:border-[var(--primary)]',
   'focus:outline-none',
   'focus-visible:border-[var(--primary)]',
-  'focus-visible:ring-2',
-  'focus-visible:ring-[var(--primary)]',
+  'focus-visible:ring-[3px]',
+  'focus-visible:ring-[var(--focus-ring)]',
   'aria-invalid:border-[var(--destructive)]',
   'disabled:cursor-not-allowed',
   'disabled:bg-[var(--surface-subtle)]',
@@ -29,8 +29,8 @@ const BASE_CLASSES = [
 ];
 
 const SHAPE_CLASSES: Record<UiInputShape, string[]> = {
-  default: ['rounded-[12px]'],
-  pill: ['rounded-full', 'px-4'],
+  default: ['rounded-md'],
+  pill: ['rounded-md'],
 };
 
 @Directive({

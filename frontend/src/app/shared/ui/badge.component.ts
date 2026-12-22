@@ -1,21 +1,14 @@
 import { Component, computed, input } from '@angular/core';
 
-export type UiBadgeTone = 'open' | 'warning' | 'closed' | 'neutral' | 'info';
+export type UiBadgeTone = 'open' | 'warning' | 'closed' | 'neutral' | 'info' | 'buoy';
 
-const TONE_TEXT: Record<UiBadgeTone, string> = {
-  open: 'text-[var(--success)]',
-  warning: 'text-[var(--warning)]',
-  closed: 'text-[var(--destructive)]',
-  neutral: 'text-[var(--ink-muted)]',
-  info: 'text-[var(--primary-hover)]',
-};
-
-const TONE_BACKGROUND: Record<UiBadgeTone, string> = {
-  open: 'bg-[var(--success-soft)]',
-  warning: 'bg-[var(--warning-soft)]',
-  closed: 'bg-[var(--destructive-soft)]',
-  neutral: 'bg-[var(--surface-subtle)]',
-  info: 'bg-[var(--primary-soft)]',
+const TONE_CLASSES: Record<UiBadgeTone, string> = {
+  open: 'bg-[var(--success-soft)] text-[var(--success)]',
+  warning: 'bg-[var(--warning-soft)] text-[var(--warning)]',
+  closed: 'bg-[var(--destructive-soft)] text-[var(--destructive)]',
+  neutral: 'bg-[var(--neutral-soft)] text-[var(--ink-muted)]',
+  info: 'bg-[var(--surface-subtle)] text-[var(--cobalt)]',
+  buoy: 'border border-[#DEC27D73] bg-[#DEC27D29] text-[var(--buoy)]',
 };
 
 const TONE_DOT: Record<UiBadgeTone, string> = {
@@ -23,7 +16,8 @@ const TONE_DOT: Record<UiBadgeTone, string> = {
   warning: 'bg-[var(--warning)]',
   closed: 'bg-[var(--destructive)]',
   neutral: 'bg-[var(--ink-muted)]',
-  info: 'bg-[var(--primary)]',
+  info: 'bg-[var(--cobalt)]',
+  buoy: 'bg-[var(--buoy)]',
 };
 
 @Component({
@@ -46,15 +40,15 @@ export class BadgeComponent {
 
   readonly classes = computed(() => {
     const base =
-      'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[13px] font-semibold leading-[1.25]';
+      'inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm px-[9px] py-1 text-[12px] font-semibold leading-4';
     const surface = this.overlay()
-      ? 'border border-white/60 bg-white/95 text-[var(--ink)] shadow-[var(--shadow-card)] backdrop-blur-sm'
-      : `${TONE_BACKGROUND[this.tone()]} ${TONE_TEXT[this.tone()]}`;
+      ? 'border border-[var(--border)] bg-white/95 text-[var(--ink)] backdrop-blur-sm'
+      : TONE_CLASSES[this.tone()];
 
     return `${base} ${surface}`;
   });
 
   readonly dotClasses = computed(
-    () => `h-2 w-2 shrink-0 rounded-full ${TONE_DOT[this.tone()]}`,
+    () => `h-1.5 w-1.5 shrink-0 rounded-full ${TONE_DOT[this.tone()]}`,
   );
 }

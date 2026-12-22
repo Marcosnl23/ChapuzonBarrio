@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AforoBarComponent } from './aforo-bar.component';
 import { AlertComponent } from './alert.component';
 import { BadgeComponent } from './badge.component';
+import { BrandMarkComponent } from './brand-mark.component';
 import { ButtonDirective } from './button.directive';
 import { CardComponent } from './card.component';
 import { DialogComponent } from './dialog.component';
@@ -39,7 +40,7 @@ describe('uiButton', () => {
 
     expect(boton.dataset['variant']).toBe('primary');
     expect(boton.dataset['size']).toBe('md');
-    expect(boton.classList.contains('rounded-full')).toBe(true);
+    expect(boton.classList.contains('rounded-md')).toBe(true);
     expect(boton.classList.contains('min-h-11')).toBe(true);
     expect(boton.classList.contains('bg-[var(--primary)]')).toBe(true);
   });
@@ -71,13 +72,13 @@ describe('uiButton', () => {
 class InputHostComponent {}
 
 describe('uiInput', () => {
-  it('deberia_aplicar_forma_pill_y_altura_minima_de_44px', async () => {
+  it('deberia_aplicar_forma_rounded_md_y_altura_minima_de_44px', async () => {
     await TestBed.configureTestingModule({ imports: [InputHostComponent] }).compileComponents();
     const fixture = TestBed.createComponent(InputHostComponent);
     fixture.detectChanges();
 
     const input = fixture.nativeElement.querySelector<HTMLInputElement>('input')!;
-    expect(input.classList.contains('rounded-full')).toBe(true);
+    expect(input.classList.contains('rounded-md')).toBe(true);
     expect(input.classList.contains('min-h-11')).toBe(true);
     expect(input.classList.contains('border-[var(--border-strong)]')).toBe(true);
   });
@@ -145,16 +146,42 @@ describe('uiBadge', () => {
 class CardHostComponent {}
 
 describe('uiCard', () => {
-  it('deberia_aplicar_sombra_y_elevacion_solo_si_es_interactiva', async () => {
+  it('deberia_aplicar_borde_y_hover_solo_si_es_interactiva', async () => {
     await TestBed.configureTestingModule({ imports: [CardHostComponent] }).compileComponents();
     const fixture = TestBed.createComponent(CardHostComponent);
     fixture.detectChanges();
 
     const card = fixture.nativeElement.querySelector<HTMLElement>('ui-card [data-card]')!;
-    expect(card.classList.contains('shadow-[var(--shadow-card)]')).toBe(true);
-    expect(card.classList.contains('hover:shadow-[var(--shadow-card-hover)]')).toBe(true);
+    expect(card.classList.contains('border-[var(--border)]')).toBe(true);
+    expect(card.classList.contains('hover:border-[var(--border-strong)]')).toBe(true);
     expect(card.dataset['padding']).toBe('md');
     expect(card.dataset['radius']).toBe('xl');
+  });
+});
+
+@Component({
+  standalone: true,
+  imports: [BrandMarkComponent],
+  template: `
+    <ui-brand-mark variant="dark" [size]="34" />
+    <ui-brand-mark variant="light" [size]="28" />
+  `,
+})
+class BrandMarkHostComponent {}
+
+describe('uiBrandMark', () => {
+  it('deberia_renderizar_el_isotipo_en_variantes_dark_y_light', async () => {
+    await TestBed.configureTestingModule({ imports: [BrandMarkHostComponent] }).compileComponents();
+    const fixture = TestBed.createComponent(BrandMarkHostComponent);
+    fixture.detectChanges();
+
+    const svgs = fixture.nativeElement.querySelectorAll<SVGElement>('ui-brand-mark svg');
+    expect(svgs.length).toBe(2);
+    expect(svgs[0].getAttribute('width')).toBe('34');
+    expect(svgs[0].querySelector('rect')?.getAttribute('fill')).toBe('#1E3448');
+    expect(svgs[0].querySelector('circle')?.getAttribute('fill')).toBe('#DEC27D');
+    expect(svgs[1].getAttribute('width')).toBe('28');
+    expect(svgs[1].querySelector('rect')?.getAttribute('fill')).toBe('#FFFFFF');
   });
 });
 

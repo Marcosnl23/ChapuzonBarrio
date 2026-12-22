@@ -90,13 +90,12 @@ describe('RegisterComponent', () => {
     expect(navegar).not.toHaveBeenCalled();
   });
 
-  it('deberia_renderizar_split_card_con_pista_de_contrasena_sin_oauth_ni_checkbox_legal', () => {
-    const tarjeta = fixture.nativeElement.querySelector<HTMLElement>('section[aria-labelledby="register-titulo"]')!;
-    const fotoPanel = tarjeta.querySelector<HTMLElement>('.img-outline')!;
+  it('deberia_renderizar_split_cobalto_con_pista_de_contrasena_sin_oauth_ni_checkbox_legal', () => {
+    const aside = fixture.nativeElement.querySelector<HTMLElement>('aside')!;
+    const seccion = fixture.nativeElement.querySelector<HTMLElement>('section[aria-labelledby="register-titulo"]')!;
 
-    expect(tarjeta.classList.contains('rounded-[28px]')).toBe(true);
-    expect(tarjeta.classList.contains('p-3')).toBe(true);
-    expect(fotoPanel.classList.contains('rounded-[16px]')).toBe(true);
+    expect(aside.classList.contains('bg-[var(--cobalt)]')).toBe(true);
+    expect(seccion.classList.contains('bg-[var(--surface)]')).toBe(true);
     expect(fixture.nativeElement.textContent).toContain('Mínimo 8 caracteres');
     expect(fixture.nativeElement.querySelector('input[type="checkbox"]')).toBeNull();
     expect(fixture.nativeElement.textContent).not.toMatch(/google/i);

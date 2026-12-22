@@ -1,5 +1,5 @@
 import { Component, OnInit, computed, inject, output, signal } from '@angular/core';
-import { Calendar, LucideAngularModule, RefreshCw, Ticket, Waves } from 'lucide-angular';
+import { Calendar, LucideAngularModule, RefreshCw, Ticket } from 'lucide-angular';
 import { BonoResponse, EstadoBono, PreciosResponse, TipoBono, formatearEuros, precioBono } from '../bonos/bonos.models';
 import { BonosService } from '../bonos/bonos.service';
 import { extraerMensajeError } from '../shared/api-error.util';
@@ -60,39 +60,33 @@ function ordenarBonos(lista: BonoResponse[]): BonoResponse[] {
   ],
   template: `
     <section class="grid gap-6" aria-labelledby="mis-bonos-titulo">
-      <ui-card padding="lg" radius="xl">
-        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div class="flex items-start gap-3.5">
-            <span
-              class="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--primary-soft)] text-[var(--primary)]"
-              aria-hidden="true"
+      <div class="rounded-lg bg-[var(--cobalt)] px-6 py-6 text-white sm:px-7">
+        <div class="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+          <div class="grid gap-1.5">
+            <h2
+              id="mis-bonos-titulo"
+              class="font-display text-[26px] font-extrabold leading-tight tracking-[-0.025em] text-white"
             >
-              <lucide-icon [img]="wavesIcon" [size]="22" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
-            </span>
-            <div>
-              <h2 id="mis-bonos-titulo" class="text-[1.5rem] font-bold leading-tight tracking-[-0.025em] text-[var(--ink)]">
-                Mis bonos de baños
-              </h2>
-              <p class="mt-1 text-[15px] text-[var(--ink-muted)]">
-                Canjea tus entradas al reservar sin pasar por taquilla ni llevar cartulinas físicas.
-              </p>
-            </div>
+              Mis bonos de baños
+            </h2>
+            <p class="max-w-xl text-[14px] text-white/80">
+              Canjea tus entradas al reservar sin pasar por taquilla ni llevar cartulinas físicas.
+            </p>
           </div>
 
           <div
-            class="inline-flex flex-col items-start rounded-[16px] bg-[var(--surface-subtle)] px-5 py-3 sm:items-end"
+            class="flex flex-col items-start border-t border-white/15 pt-4 sm:items-end sm:border-l sm:border-t-0 sm:pl-7 sm:pt-0"
             data-testid="resumen-usos-bonos"
           >
-            <span class="text-[13px] font-semibold text-[var(--ink-muted)]">Baños disponibles</span>
-            <p class="mt-0.5 text-[2rem] font-extrabold leading-none tracking-[-0.03em] tabular-nums text-[var(--ink)]">
+            <p class="font-display text-[40px] font-extrabold leading-none tracking-[-0.03em] tabular-nums text-[var(--buoy)]">
               {{ totalUsosDisponibles() }}
             </p>
-            <span class="mt-1 text-[13px] tabular-nums text-[var(--ink-muted)]">
-              {{ bonosActivosCount() }} {{ bonosActivosCount() === 1 ? 'bono activo' : 'bonos activos' }}
+            <span class="mt-1.5 text-[13px] font-semibold tabular-nums text-white/85">
+              baños disponibles · {{ bonosActivosCount() }} {{ bonosActivosCount() === 1 ? 'bono activo' : 'bonos activos' }}
             </span>
           </div>
         </div>
-      </ui-card>
+      </div>
 
       @if (mensajeCompra(); as ok) {
         <ui-alert tone="success" data-testid="alerta-compra-bono">
@@ -106,9 +100,9 @@ function ordenarBonos(lista: BonoResponse[]): BonoResponse[] {
         </ui-alert>
       }
 
-      <div class="grid gap-3">
+      <div class="grid gap-3.5">
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <h3 class="text-[17px] font-bold tracking-[-0.015em] text-[var(--ink)]">
+          <h3 class="font-display text-[18px] font-bold tracking-[-0.015em] text-[var(--ink)]">
             Tus bonos (<span class="tabular-nums">{{ bonosFiltrados().length }}</span>)
           </h3>
 
@@ -128,7 +122,7 @@ function ordenarBonos(lista: BonoResponse[]): BonoResponse[] {
                 >
                   <span>{{ opcion.etiqueta }}</span>
                   <span [class]="clasesContadorFiltro(filtroEstado() === opcion.valor)">
-                    {{ contarPorFiltro(opcion.valor) }}
+                    · {{ contarPorFiltro(opcion.valor) }}
                   </span>
                 </button>
               }
@@ -137,7 +131,8 @@ function ordenarBonos(lista: BonoResponse[]): BonoResponse[] {
         </div>
 
         @if (cargando()) {
-          <div class="grid gap-4 sm:grid-cols-2" aria-label="Cargando bonos">
+          <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-label="Cargando bonos">
+            <ui-skeleton variant="card" />
             <ui-skeleton variant="card" />
             <ui-skeleton variant="card" />
           </div>
@@ -154,15 +149,15 @@ function ordenarBonos(lista: BonoResponse[]): BonoResponse[] {
             </div>
           </ui-alert>
         } @else if (bonos().length === 0) {
-          <ui-card padding="lg" radius="xl">
-            <p class="text-[15px] text-[var(--ink-muted)]">
+          <ui-card padding="lg" radius="lg">
+            <p class="text-[14px] text-[var(--ink-muted)]">
               Todavía no tienes ningún bono. Adquiere uno de 10 o 20 baños abajo para empezar a usarlo.
             </p>
           </ui-card>
         } @else if (bonosFiltrados().length === 0) {
-          <ui-card padding="lg" radius="xl" data-testid="bonos-filtro-vacio">
+          <ui-card padding="lg" radius="lg" data-testid="bonos-filtro-vacio">
             <div class="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
-              <p class="text-[15px] text-[var(--ink-muted)]">
+              <p class="text-[14px] text-[var(--ink-muted)]">
                 No tienes {{ etiquetaVacioFiltro() }} en este momento.
               </p>
               <button
@@ -177,16 +172,16 @@ function ordenarBonos(lista: BonoResponse[]): BonoResponse[] {
             </div>
           </ui-card>
         } @else {
-          <div class="grid gap-4 sm:grid-cols-2">
+          <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             @for (bono of bonosFiltrados(); track bono.id) {
-              <ui-card padding="md" radius="xl" data-testid="tarjeta-bono">
+              <ui-card padding="md" radius="lg" data-testid="tarjeta-bono">
                 <div class="grid gap-4">
                   <div class="flex items-start justify-between gap-2">
                     <div>
-                      <p class="font-mono text-[13px] font-medium tabular-nums text-[var(--ink-muted)]">
+                      <p class="font-mono text-[12px] font-medium tabular-nums text-[var(--ink-muted)]">
                         Bono #{{ bono.id }}
                       </p>
-                      <h4 class="text-[17px] font-bold tracking-[-0.015em] text-[var(--ink)]">
+                      <h4 class="font-display text-[17px] font-bold tracking-[-0.015em] text-[var(--ink)]">
                         {{ tituloTipo(bono.tipo) }}
                       </h4>
                     </div>
@@ -208,10 +203,10 @@ function ordenarBonos(lista: BonoResponse[]): BonoResponse[] {
                       [attr.aria-valuenow]="bono.usosRestantes"
                       [attr.aria-valuemax]="bono.usosTotales"
                       [attr.aria-label]="'Usos restantes del bono #' + bono.id + ': ' + bono.usosRestantes + ' de ' + bono.usosTotales"
-                      class="h-2 w-full overflow-hidden rounded-full bg-[var(--surface-subtle)]"
+                      class="h-[7px] w-full overflow-hidden rounded-sm bg-[var(--neutral-soft)]"
                     >
                       <div
-                        class="h-full rounded-full transition-[width] duration-200 ease-out"
+                        class="h-full rounded-sm transition-[width] duration-200 ease-out"
                         [class]="claseBarraBono(bono)"
                         [style.width.%]="porcentajeRestante(bono)"
                       ></div>
@@ -221,7 +216,7 @@ function ordenarBonos(lista: BonoResponse[]): BonoResponse[] {
                   <dl class="grid grid-cols-2 gap-3 border-t border-[var(--border)] pt-3 text-[13px]">
                     <div class="grid gap-0.5">
                       <dt class="inline-flex items-center gap-1.5 text-[var(--ink-muted)]">
-                        <lucide-icon [img]="calendarIcon" [size]="14" [strokeWidth]="2" [absoluteStrokeWidth]="true" aria-hidden="true" />
+                        <lucide-icon [img]="calendarIcon" [size]="13" [strokeWidth]="2" [absoluteStrokeWidth]="true" aria-hidden="true" />
                         <span>Compra</span>
                       </dt>
                       <dd class="font-semibold tabular-nums text-[var(--ink)]">
@@ -230,7 +225,7 @@ function ordenarBonos(lista: BonoResponse[]): BonoResponse[] {
                     </div>
                     <div class="grid gap-0.5">
                       <dt class="inline-flex items-center gap-1.5 text-[var(--ink-muted)]">
-                        <lucide-icon [img]="calendarIcon" [size]="14" [strokeWidth]="2" [absoluteStrokeWidth]="true" aria-hidden="true" />
+                        <lucide-icon [img]="calendarIcon" [size]="13" [strokeWidth]="2" [absoluteStrokeWidth]="true" aria-hidden="true" />
                         <span>Caducidad</span>
                       </dt>
                       <dd class="font-semibold tabular-nums text-[var(--ink)]">
@@ -245,9 +240,9 @@ function ordenarBonos(lista: BonoResponse[]): BonoResponse[] {
         }
       </div>
 
-      <div class="grid gap-3">
+      <div class="grid gap-3.5">
         <div>
-          <h3 class="text-[17px] font-bold tracking-[-0.015em] text-[var(--ink)]">
+          <h3 class="font-display text-[18px] font-bold tracking-[-0.015em] text-[var(--ink)]">
             Adquirir nuevo bono
           </h3>
           <p class="mt-0.5 text-[14px] text-[var(--ink-muted)]">
@@ -255,74 +250,90 @@ function ordenarBonos(lista: BonoResponse[]): BonoResponse[] {
           </p>
         </div>
 
-        <div class="grid gap-4 sm:grid-cols-2">
-          <ui-card [interactive]="true" padding="lg" radius="xl">
-            <div class="flex h-full flex-col justify-between gap-4">
-              <div class="grid gap-2">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-[1.0625rem] font-bold tracking-[-0.015em] text-[var(--ink)]">
-                    Bono 10 baños
-                  </span>
-                  <ui-badge tone="info">10 usos</ui-badge>
-                </div>
-                <p class="text-[1.5rem] font-extrabold tracking-[-0.03em] tabular-nums text-[var(--ink)]" data-testid="precio-bono-10">
+        <div class="grid gap-5 sm:grid-cols-2">
+          <div class="flex h-full flex-col justify-between gap-5 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-6">
+            <div class="grid gap-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-display text-[18px] font-bold tracking-[-0.015em] text-[var(--ink)]">
+                  Bono 10 baños
+                </span>
+                <ui-badge tone="info">10 usos</ui-badge>
+              </div>
+              <div class="flex flex-wrap items-baseline gap-2">
+                <p
+                  class="font-display text-[30px] font-extrabold leading-none tracking-[-0.03em] tabular-nums text-[var(--ink)]"
+                  data-testid="precio-bono-10"
+                >
                   {{ precioTexto('DIEZ_BANOS') }}
                 </p>
-                <p class="text-[15px] text-[var(--ink-muted)]">
-                  Pensado para visitas semanales. Puedes compartir usos con hasta 3 acompañantes en la misma reserva.
-                </p>
-              </div>
-
-              <button
-                type="button"
-                uiButton
-                variant="primary"
-                size="md"
-                class="w-full"
-                [loading]="comprandoTipo() === 'DIEZ_BANOS'"
-                [disabled]="comprandoTipo() !== null"
-                data-testid="btn-comprar-10"
-                (click)="solicitarCompra('DIEZ_BANOS')"
-              >
-                <lucide-icon [img]="ticketIcon" [size]="16" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
-                <span>Adquirir bono de 10 baños</span>
-              </button>
-            </div>
-          </ui-card>
-
-          <ui-card [interactive]="true" padding="lg" radius="xl">
-            <div class="flex h-full flex-col justify-between gap-4">
-              <div class="grid gap-2">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-[1.0625rem] font-bold tracking-[-0.015em] text-[var(--ink)]">
-                    Bono 20 baños
+                @if (precioUnitarioTexto('DIEZ_BANOS'); as unitario) {
+                  <span class="text-[13px] font-medium tabular-nums text-[var(--ink-muted)]">
+                    ({{ unitario }} / baño)
                   </span>
-                  <ui-badge tone="open">20 usos</ui-badge>
-                </div>
-                <p class="text-[1.5rem] font-extrabold tracking-[-0.03em] tabular-nums text-[var(--ink)]" data-testid="precio-bono-20">
+                }
+              </div>
+              <p class="text-[14px] leading-relaxed text-[var(--ink-muted)]">
+                Pensado para visitas semanales. Puedes compartir usos con hasta 3 acompañantes en la misma reserva.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              uiButton
+              variant="primary"
+              size="md"
+              class="w-full"
+              [loading]="comprandoTipo() === 'DIEZ_BANOS'"
+              [disabled]="comprandoTipo() !== null"
+              data-testid="btn-comprar-10"
+              (click)="solicitarCompra('DIEZ_BANOS')"
+            >
+              <lucide-icon [img]="ticketIcon" [size]="16" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
+              <span>Adquirir bono de 10 baños</span>
+            </button>
+          </div>
+
+          <div class="flex h-full flex-col justify-between gap-5 rounded-lg border-[1.5px] border-[var(--cobalt)] bg-[var(--surface)] p-6">
+            <div class="grid gap-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-display text-[18px] font-bold tracking-[-0.015em] text-[var(--ink)]">
+                  Bono 20 baños
+                </span>
+                <ui-badge tone="buoy">20 usos</ui-badge>
+              </div>
+              <div class="flex flex-wrap items-baseline gap-2">
+                <p
+                  class="font-display text-[30px] font-extrabold leading-none tracking-[-0.03em] tabular-nums text-[var(--ink)]"
+                  data-testid="precio-bono-20"
+                >
                   {{ precioTexto('VEINTE_BANOS') }}
                 </p>
-                <p class="text-[15px] text-[var(--ink-muted)]">
-                  Ideal para disfrutar o venir en familia durante toda la temporada de verano.
-                </p>
+                @if (precioUnitarioTexto('VEINTE_BANOS'); as unitario) {
+                  <span class="text-[13px] font-medium tabular-nums text-[var(--ink-muted)]">
+                    ({{ unitario }} / baño)
+                  </span>
+                }
               </div>
-
-              <button
-                type="button"
-                uiButton
-                variant="primary"
-                size="md"
-                class="w-full"
-                [loading]="comprandoTipo() === 'VEINTE_BANOS'"
-                [disabled]="comprandoTipo() !== null"
-                data-testid="btn-comprar-20"
-                (click)="solicitarCompra('VEINTE_BANOS')"
-              >
-                <lucide-icon [img]="ticketIcon" [size]="16" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
-                <span>Adquirir bono de 20 baños</span>
-              </button>
+              <p class="text-[14px] leading-relaxed text-[var(--ink-muted)]">
+                Ideal para disfrutar o venir en familia durante toda la temporada de verano.
+              </p>
             </div>
-          </ui-card>
+
+            <button
+              type="button"
+              uiButton
+              variant="primary"
+              size="md"
+              class="w-full"
+              [loading]="comprandoTipo() === 'VEINTE_BANOS'"
+              [disabled]="comprandoTipo() !== null"
+              data-testid="btn-comprar-20"
+              (click)="solicitarCompra('VEINTE_BANOS')"
+            >
+              <lucide-icon [img]="ticketIcon" [size]="16" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
+              <span>Adquirir bono de 20 baños</span>
+            </button>
+          </div>
         </div>
       </div>
     </section>
@@ -360,7 +371,6 @@ export class VecinoBonosTabComponent implements OnInit {
   readonly calendarIcon = Calendar;
   readonly refreshIcon = RefreshCw;
   readonly ticketIcon = Ticket;
-  readonly wavesIcon = Waves;
 
   readonly totalUsosDisponibles = computed(() =>
     this.bonos()
@@ -451,7 +461,9 @@ export class VecinoBonosTabComponent implements OnInit {
         this.bonos.set(actualizada);
         this.comprandoTipo.set(null);
         this.tipoPendiente.set(null);
-        this.mensajeCompra.set(`${this.tituloTipo(nuevoBono.tipo)} añadido a tu cuenta con ${nuevoBono.usosTotales} usos disponibles.`);
+        this.mensajeCompra.set(
+          `${this.tituloTipo(nuevoBono.tipo)} añadido a tu cuenta con ${nuevoBono.usosTotales} usos disponibles.`,
+        );
         this.bonosActualizados.emit(actualizada);
       },
       error: (err) => {
@@ -465,6 +477,13 @@ export class VecinoBonosTabComponent implements OnInit {
   precioTexto(tipo: TipoBono): string {
     const importe = precioBono(tipo, this.precios());
     return importe === null ? '—' : formatearEuros(importe);
+  }
+
+  precioUnitarioTexto(tipo: TipoBono): string | null {
+    const importe = precioBono(tipo, this.precios());
+    if (importe === null) return null;
+    const usos = tipo === 'DIEZ_BANOS' ? 10 : 20;
+    return formatearEuros(Math.round(importe / usos));
   }
 
   tituloTipo(tipo: TipoBono): string {
@@ -484,13 +503,13 @@ export class VecinoBonosTabComponent implements OnInit {
 
   claseBarraBono(bono: BonoResponse): string {
     if (bono.estado === 'CADUCADO') {
-      return 'bg-[var(--destructive)]';
+      return 'bg-[var(--closed)]';
     }
     if (bono.estado === 'AGOTADO' || bono.usosRestantes === 0) {
       return 'bg-[var(--border-strong)]';
     }
     const ratio = bono.usosTotales > 0 ? bono.usosRestantes / bono.usosTotales : 0;
-    return ratio <= 0.2 ? 'bg-[var(--warning)]' : 'bg-[var(--success)]';
+    return ratio <= 0.2 ? 'bg-[var(--warning)]' : 'bg-[var(--open)]';
   }
 
   seleccionarFiltro(filtro: FiltroEstadoBono): void {
@@ -506,18 +525,16 @@ export class VecinoBonosTabComponent implements OnInit {
 
   clasesChipFiltro(activo: boolean): string {
     const base =
-      'inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[13px] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]';
+      'inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-md border px-3 text-[13px] font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)]';
     return activo
-      ? `${base} border-[var(--primary)] bg-[var(--primary)] text-white`
+      ? `${base} border-[var(--cobalt)] bg-[var(--cobalt)] text-white`
       : `${base} border-[var(--border)] bg-[var(--surface)] text-[var(--ink-muted)] hover:border-[var(--border-strong)] hover:text-[var(--ink)]`;
   }
 
   clasesContadorFiltro(activo: boolean): string {
-    const base =
-      'inline-flex min-w-5 items-center justify-center rounded-full px-1.5 text-[12px] font-bold tabular-nums';
     return activo
-      ? `${base} bg-white/20 text-white`
-      : `${base} bg-[var(--surface-subtle)] text-[var(--ink-muted)]`;
+      ? 'tabular-nums font-bold text-white/90'
+      : 'tabular-nums font-semibold text-[var(--ink-muted)]';
   }
 
   formatearFecha(fechaIso: string): string {

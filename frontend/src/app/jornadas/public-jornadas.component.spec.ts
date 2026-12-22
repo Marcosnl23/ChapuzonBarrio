@@ -82,6 +82,14 @@ describe('PublicJornadasComponent', () => {
     http = TestBed.inject(HttpTestingController);
     router = TestBed.inject(Router);
     fixture.detectChanges();
+    http.match('/api/precios').forEach((req) =>
+      req.flush({
+        entradaEntreSemanaCentimos: 300,
+        entradaFinSemanaCentimos: 400,
+        bonoDiezCentimos: 2500,
+        bonoVeinteCentimos: 4500,
+      }),
+    );
   }
 
   afterEach(() => {
@@ -312,7 +320,14 @@ describe('PublicJornadasComponent', () => {
     const resumen = fixture.nativeElement.querySelector<HTMLElement>('[data-testid="resumen-jornada-hoy"]');
     expect(resumen).not.toBeNull();
     expect(resumen?.textContent).toContain('Hoy abierta');
-    expect(resumen?.textContent).toContain('42 plazas libres');
+    expect(resumen?.textContent).toContain('42');
+    expect(resumen?.textContent).toContain('plazas libres');
+
+    const franja = fixture.nativeElement.querySelector<HTMLElement>('[data-testid="hero-franja-precios"]');
+    expect(franja?.textContent).toContain('3,00');
+    expect(franja?.textContent).toContain('4,00');
+    expect(franja?.textContent).toContain('25,00');
+    expect(franja?.textContent).toContain('45,00');
 
     const navegar = vi.spyOn(router, 'navigate');
     const btnHoy = resumen!.querySelector<HTMLButtonElement>('[data-testid="btn-reservar-hoy"]')!;

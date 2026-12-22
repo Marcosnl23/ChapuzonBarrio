@@ -44,41 +44,44 @@ function formatearFechaHoy(): string {
     TaquilleroBonosTabComponent,
   ],
   template: `
-    <div class="grid min-w-0 gap-5">
+    <div class="grid min-w-0 gap-6">
       <header
-        class="grid min-w-0 gap-3.5 rounded-[18px] border border-[var(--border)] bg-[var(--surface)] px-5 py-4 shadow-[var(--shadow-card)] sm:px-6 sm:py-4"
+        class="relative left-1/2 -ml-[50vw] w-screen border-b border-[var(--border)] bg-[var(--surface)]"
         aria-labelledby="taquillero-titulo"
       >
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="grid gap-1">
-            <span
-              class="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--ink-muted)]"
-              data-testid="taquillero-fecha-hoy"
-            >
-              <lucide-icon
-                [img]="calendarIcon"
-                [size]="14"
-                [strokeWidth]="2"
-                [absoluteStrokeWidth]="true"
-              />
-              <span>{{ fechaHoy }}</span>
-            </span>
+        <div class="mx-auto grid max-w-[1200px] min-w-0 gap-3 px-4 pt-5 sm:px-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-2 md:pb-0">
+            <div class="grid gap-1">
+              <span
+                class="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--ink-muted)]"
+                data-testid="taquillero-fecha-hoy"
+              >
+                <lucide-icon
+                  [img]="calendarIcon"
+                  [size]="14"
+                  [strokeWidth]="2"
+                  [absoluteStrokeWidth]="true"
+                />
+                <span>{{ fechaHoy }}</span>
+              </span>
 
-            <h1
-              id="taquillero-titulo"
-              class="text-[22px] font-bold tracking-[-0.025em] text-[var(--ink)] sm:text-[24px]"
-            >
-              Panel de taquilla
-            </h1>
+              <h1
+                id="taquillero-titulo"
+                class="font-display text-[26px] font-extrabold leading-tight tracking-[-0.025em] text-[var(--ink)]"
+              >
+                Panel de taquilla
+              </h1>
+            </div>
           </div>
-        </div>
 
-        <ui-tabs
-          class="hidden md:block"
-          [items]="tabs"
-          [activeId]="tabActiva()"
-          (tabChange)="seleccionarTab($event)"
-        />
+          <ui-tabs
+            class="hidden md:block"
+            [borderless]="true"
+            [items]="tabs"
+            [activeId]="tabActiva()"
+            (tabChange)="seleccionarTab($event)"
+          />
+        </div>
       </header>
 
       <main
@@ -88,7 +91,7 @@ function formatearFechaHoy(): string {
       >
         @switch (tabActiva()) {
           @case ('jornadas') {
-            <div class="grid min-w-0 gap-5">
+            <div class="grid min-w-0 gap-6">
               <app-taquillero-resumen-hoy (navegarTab)="seleccionarTab($event)" />
               <app-taquillero-jornadas-tab />
             </div>

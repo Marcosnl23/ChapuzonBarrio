@@ -6,11 +6,11 @@ import { LucideAngularModule, Minus, Plus } from 'lucide-angular';
   standalone: true,
   imports: [LucideAngularModule],
   template: `
-    <div class="inline-flex items-center gap-2">
+    <div class="inline-flex items-center gap-3">
       <button
         type="button"
         aria-label="Quitar una plaza"
-        class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink)] transition-colors duration-150 ease-out hover:bg-[var(--surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-40"
+        class="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-md border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink)] transition-colors duration-150 ease-out hover:bg-[var(--surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-40"
         [disabled]="!puedeRestar()"
         (click)="restar()"
       >
@@ -18,7 +18,7 @@ import { LucideAngularModule, Minus, Plus } from 'lucide-angular';
       </button>
 
       <output
-        class="tabular-nums min-w-10 text-center text-[17px] font-bold text-[var(--ink)]"
+        class="font-display tabular-nums min-w-6 text-center text-[20px] font-extrabold leading-6 text-[var(--ink)]"
         aria-live="polite"
       >
         {{ value() }}
@@ -27,7 +27,7 @@ import { LucideAngularModule, Minus, Plus } from 'lucide-angular';
       <button
         type="button"
         aria-label="Añadir una plaza"
-        class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-transparent bg-[var(--primary)] text-white transition-colors duration-150 ease-out hover:bg-[var(--primary-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-40"
+        class="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-md border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink)] transition-colors duration-150 ease-out hover:bg-[var(--surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-40"
         [disabled]="!puedeSumar()"
         (click)="sumar()"
       >

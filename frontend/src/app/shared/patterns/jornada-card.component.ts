@@ -1,5 +1,6 @@
 import { Component, computed, input, output } from '@angular/core';
 import { Clock, LucideAngularModule } from 'lucide-angular';
+import { formatearEuros } from '../../bonos/bonos.models';
 import { JornadaResponse } from '../../jornadas/jornadas.models';
 import { AforoBarComponent, BadgeComponent, ButtonDirective, CardComponent, UiBadgeTone } from '../ui';
 
@@ -45,40 +46,44 @@ function parsearFechaLocal(fechaIso: string): Date {
     <ui-card
       [interactive]="puedeSeleccionar()"
       padding="md"
-      radius="xl"
-      class="group block h-full transition-transform duration-150 ease-out"
+      radius="lg"
+      class="group block h-full"
       [class.cursor-pointer]="puedeSeleccionar()"
-      [class.hover:-translate-y-0.5]="puedeSeleccionar()"
       (click)="onSeleccionar()"
     >
       <article class="flex h-full flex-col gap-4" [attr.aria-label]="titulo()">
-        <header class="flex items-start justify-between gap-3">
-          <div class="flex items-center gap-3.5 min-w-0">
-            <div
-              [class]="clasesCalendario()"
-              aria-hidden="true"
-            >
-              <span class="text-[1.25rem] font-extrabold leading-none tracking-[-0.02em]">
+        <header class="flex items-start justify-between gap-2.5">
+          <div class="flex min-w-0 items-center gap-3">
+            <div [class]="clasesCalendario()" aria-hidden="true">
+              <span
+                class="font-display text-[19px] font-extrabold leading-[1.15]"
+                [class.text-[var(--ink)]]="disponible()"
+                [class.text-[var(--ink-muted)]]="!disponible()"
+              >
                 {{ diaNumero() }}
               </span>
-              <span class="mt-0.5 text-[0.6875rem] font-bold uppercase tracking-[0.06em]">
+              <span class="text-[10px] font-bold uppercase tracking-[0.04em] text-[var(--ink-muted)]">
                 {{ mesCorto() }}
               </span>
             </div>
 
             <div class="min-w-0">
-              <h3 class="truncate text-[1.0625rem] font-bold leading-[1.25] tracking-[-0.015em] text-[var(--ink)]">
+              <h3
+                class="font-display truncate text-[18px] font-bold leading-[1.2] tracking-[-0.015em]"
+                [class.text-[var(--ink)]]="jornada().estado !== 'CERRADO'"
+                [class.text-[var(--ink-muted)]]="jornada().estado === 'CERRADO'"
+              >
                 {{ diaSemana() }}
               </h3>
               <p class="sr-only">{{ titulo() }}</p>
-              <p class="mt-1 flex items-center gap-1.5 text-[0.875rem] text-[var(--ink-muted)]">
+              <p class="mt-0.5 flex items-center gap-1.5 text-[13px] text-[var(--ink-muted)]">
                 <lucide-icon
                   [img]="iconoClock"
                   [size]="14"
-                  [strokeWidth]="1.75"
+                  [strokeWidth]="1.8"
                   [absoluteStrokeWidth]="true"
                   aria-hidden="true"
-                  class="shrink-0 text-[var(--ink-muted)]"
+                  class="shrink-0"
                 />
                 <span class="tabular-nums">{{ horario() }}</span>
               </p>
@@ -94,28 +99,55 @@ function parsearFechaLocal(fechaIso: string): Date {
           </ui-badge>
         </header>
 
-        <ui-aforo-bar
-          [ocupadas]="jornada().plazasOcupadas"
-          [maximo]="jornada().aforoMaximo"
-          [estado]="jornada().estado"
-        />
-
-        <div class="mt-auto flex items-center justify-between gap-3 border-t border-[var(--border)] pt-3.5">
-          <p class="text-[0.875rem] font-medium text-[var(--ink-muted)]">
-            @if (disponible()) {
-              <span>Día completo</span>
+        <div class="flex flex-col gap-2">
+          <div class="flex items-baseline justify-between gap-2">
+            @if (jornada().estado === 'CERRADO') {
+              <span class="text-[13px] font-semibold text-[var(--ink-muted)]">Jornada cerrada</span>
+            } @else if (jornada().plazasLibres <= 0) {
+              <span class="text-[13px] font-bold tabular-nums text-[var(--destructive)]">0 plazas libres</span>
             } @else {
-              <span class="font-semibold">
-                {{ jornada().estado === 'CERRADO' ? 'Jornada cerrada' : 'Sin plazas libres' }}
+              <span class="text-[13px] font-bold tabular-nums text-[var(--ink)]">
+                {{ jornada().plazasLibres }} {{ jornada().plazasLibres === 1 ? 'plaza libre' : 'plazas libres' }}
               </span>
             }
-          </p>
+            <span class="text-[13px] font-medium tabular-nums text-[var(--ink-muted)]">
+              {{ jornada().plazasOcupadas }} / {{ jornada().aforoMaximo }}
+            </span>
+          </div>
+
+          <ui-aforo-bar
+            [ocupadas]="jornada().plazasOcupadas"
+            [maximo]="jornada().aforoMaximo"
+            [estado]="jornada().estado"
+            [mostrarTexto]="false"
+          />
+        </div>
+
+        <div class="mt-auto flex items-center justify-between gap-3 border-t border-[var(--border)] pt-3.5">
+          @if (jornada().estado === 'CERRADO') {
+            <p class="text-[13px] font-medium text-[var(--ink-muted)]">No disponible</p>
+          } @else {
+            <p class="flex items-baseline gap-1 tabular-nums">
+              <span
+                class="font-display text-[18px] font-bold leading-5.5"
+                [class.text-[var(--ink)]]="disponible()"
+                [class.text-[var(--ink-muted)]]="!disponible()"
+              >
+                {{ precioFormateado() }}
+              </span>
+              <span class="text-[12px] text-[var(--ink-muted)]">/ plaza</span>
+            </p>
+          }
 
           <button
             type="button"
             uiButton
             [variant]="disponible() ? 'primary' : 'secondary'"
-            size="md"
+            size="sm"
+            class="min-h-10 !px-4"
+            [class.!border-[var(--border)]]="!puedeSeleccionar()"
+            [class.!bg-[var(--surface-subtle)]]="!puedeSeleccionar()"
+            [class.!text-[var(--ink-muted)]]="!puedeSeleccionar()"
             data-jornada-cta
             [disabled]="!puedeSeleccionar()"
             (click)="$event.stopPropagation(); onSeleccionar()"
@@ -171,13 +203,17 @@ export class JornadaCardComponent {
   });
 
   readonly horario = computed(
-    () => `${this.jornada().horaInicio.slice(0, 5)} – ${this.jornada().horaFin.slice(0, 5)}`,
+    () => `${this.jornada().horaInicio.slice(0, 5)}–${this.jornada().horaFin.slice(0, 5)}`,
+  );
+
+  readonly precioFormateado = computed(() =>
+    formatearEuros(this.jornada().precioEntradaCentimos ?? 0),
   );
 
   readonly estadoVisual = computed<EstadoVisualJornada>(() => {
     const actual = this.jornada();
     if (actual.estado === 'CERRADO') {
-      return { tone: 'closed', texto: 'Cerrado' };
+      return { tone: 'neutral', texto: 'Cerrado' };
     }
     if (actual.plazasLibres <= 0) {
       return { tone: 'closed', texto: 'Completo' };
@@ -194,9 +230,9 @@ export class JornadaCardComponent {
   );
 
   readonly clasesCalendario = computed(() =>
-    this.disponible()
-      ? 'flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-[14px] border border-[#0B5D73]/20 bg-[#0B5D73]/8 text-[#0B5D73] tabular-nums transition-colors'
-      : 'flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-[14px] border border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--ink-muted)] tabular-nums transition-colors',
+    this.jornada().estado === 'CERRADO'
+      ? 'flex h-[50px] w-12 shrink-0 flex-col items-center justify-center rounded-md border border-[var(--border)] bg-[var(--neutral-soft)] tabular-nums'
+      : 'flex h-[50px] w-12 shrink-0 flex-col items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] tabular-nums',
   );
 
   readonly puedeSeleccionar = computed(

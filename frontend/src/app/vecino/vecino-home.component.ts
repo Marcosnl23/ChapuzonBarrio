@@ -15,6 +15,7 @@ import { QrPassCardComponent } from '../shared/patterns/qr-pass-card.component';
 import { QuickFilterStripComponent } from '../shared/patterns/quick-filter-strip.component';
 import {
   AlertComponent,
+  BadgeComponent,
   ButtonDirective,
   CardComponent,
   DialogComponent,
@@ -49,6 +50,7 @@ function normalizarTab(valor: string | null): VecinoTabId {
   standalone: true,
   imports: [
     AlertComponent,
+    BadgeComponent,
     ButtonDirective,
     CardComponent,
     DialogComponent,
@@ -62,59 +64,63 @@ function normalizarTab(valor: string | null): VecinoTabId {
     LucideAngularModule,
   ],
   template: `
-    <div class="grid gap-5 sm:gap-6">
-      <header class="flex flex-col gap-1">
-        <h1 class="text-[1.375rem] font-bold leading-tight tracking-[-0.025em] text-[var(--ink)] sm:text-[1.75rem]">
-          Hola, {{ nombre() }}
-        </h1>
-      </header>
+    <div class="grid gap-6">
+      <div class="relative left-1/2 -ml-[50vw] w-screen border-b border-[var(--border)] bg-[var(--surface)]">
+        <header class="mx-auto flex w-full max-w-[1200px] flex-col gap-3 px-4 pt-5 pb-4 sm:px-6 sm:pt-6 md:pb-0 lg:px-8">
+          <h1 class="font-display text-[24px] font-extrabold leading-tight tracking-[-0.025em] text-[var(--ink)] sm:text-[28px]">
+            Hola, {{ nombre() }}
+          </h1>
 
-      <ui-tabs
-        class="hidden md:block"
-        [items]="tabs()"
-        [activeId]="tabActiva()"
-        (tabChange)="cambiarTab($event)"
-      />
+          <ui-tabs
+            class="hidden md:block"
+            [items]="tabs()"
+            [activeId]="tabActiva()"
+            [borderless]="true"
+            (tabChange)="cambiarTab($event)"
+          />
+        </header>
+      </div>
 
       @if (tabActiva() === 'jornadas') {
-        <section class="grid gap-4 sm:gap-5" aria-labelledby="vecino-jornadas-titulo">
+        <section class="grid gap-5" aria-labelledby="vecino-jornadas-titulo">
           @if (proximaReservaActiva(); as proxima) {
             @if (esPaseDeHoy()) {
               <div
-                class="rounded-[20px] border border-[#0D6B84]/40 bg-[#0B5D73] p-4 text-white shadow-[0_10px_24px_-12px_rgba(7,62,78,0.4)] sm:p-5"
+                class="rounded-lg bg-[var(--cobalt)] px-5 py-5 text-white sm:px-6"
                 data-testid="acceso-rapido-qr"
               >
                 <div class="flex flex-wrap items-center justify-between gap-4">
-                  <div class="flex min-w-0 items-center gap-3.5">
+                  <div class="flex min-w-0 items-center gap-4">
                     <span
-                      class="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-white/15 text-white"
+                      class="inline-flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-md border border-white/20 bg-white/12 text-[var(--buoy)]"
                       aria-hidden="true"
                     >
-                      <lucide-icon [img]="qrIcon" [size]="24" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
+                      <lucide-icon [img]="qrIcon" [size]="26" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
                     </span>
-                    <div class="min-w-0 grid gap-0.5">
+                    <div class="grid min-w-0 gap-1">
                       <div class="flex flex-wrap items-center gap-2">
-                        <span
-                          class="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/20 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.05em] text-emerald-200"
-                          data-testid="pase-de-hoy-badge"
-                        >
-                          <span class="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true"></span>
-                          <span>Tu pase de hoy</span>
+                        <ui-badge tone="buoy" data-testid="pase-de-hoy-badge">
+                          Tu pase de hoy{{ proxima.horaInicio && proxima.horaFin ? ' · ' + proxima.horaInicio.slice(0, 5) + '–' + proxima.horaFin.slice(0, 5) : '' }}
+                        </ui-badge>
+                        <span class="font-mono text-[12px] font-medium text-white/72">
+                          #RES-{{ proxima.id }}
                         </span>
-                        @if (proxima.horaInicio && proxima.horaFin) {
-                          <span class="text-[12px] font-medium text-white/80 tabular-nums">
-                            {{ proxima.horaInicio.slice(0, 5) }}–{{ proxima.horaFin.slice(0, 5) }}
-                          </span>
-                        }
                       </div>
-                      <p class="truncate text-[16px] font-extrabold tracking-[-0.015em] text-white sm:text-[17px]">
-                        Lista para entrar · {{ proxima.plazas }} {{ proxima.plazas === 1 ? 'plaza' : 'plazas' }}
+                      <p class="font-display truncate text-[18px] font-bold leading-6 text-white sm:text-[20px]">
+                        Reserva confirmada · {{ proxima.plazas }} {{ proxima.plazas === 1 ? 'plaza' : 'plazas' }}
+                        @if (proxima.modalidadPago === 'BONO' && proxima.bonoId !== null) {
+                          <span> (Bono #{{ proxima.bonoId }})</span>
+                        }
                       </p>
                     </div>
                   </div>
+
                   <button
                     type="button"
-                    class="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-[12px] bg-white px-4 py-2.5 text-[14px] font-bold text-[#0B5D73] shadow-sm transition hover:bg-white/90"
+                    uiButton
+                    variant="inverted"
+                    size="md"
+                    class="shrink-0 !px-5"
                     data-testid="btn-acceso-rapido-qr"
                     (click)="abrirQrRapido(proxima)"
                   >
@@ -125,19 +131,19 @@ function normalizarTab(valor: string | null): VecinoTabId {
               </div>
             } @else {
               <div
-                class="flex items-center justify-between gap-3 rounded-[16px] border border-[var(--border)] bg-[var(--surface)] px-4 py-3.5 shadow-[var(--shadow-card)]"
+                class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-5 py-4"
                 data-testid="acceso-rapido-qr"
               >
-                <div class="flex min-w-0 items-center gap-3">
+                <div class="flex min-w-0 items-center gap-3.5">
                   <span
-                    class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[var(--primary-soft)] text-[var(--primary)]"
+                    class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-[var(--surface-subtle)] text-[var(--cobalt)]"
                     aria-hidden="true"
                   >
                     <lucide-icon [img]="qrIcon" [size]="20" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
                   </span>
                   <div class="min-w-0">
-                    <p class="text-[12px] font-semibold text-[var(--primary)]">Tu próxima entrada</p>
-                    <p class="truncate text-[15px] font-bold text-[var(--ink)]">
+                    <p class="text-[12px] font-semibold text-[var(--cobalt)]">Tu próxima entrada</p>
+                    <p class="font-display truncate text-[16px] font-bold text-[var(--ink)]">
                       {{ proxima.fecha ?? 'Entrada activa' }} · {{ proxima.plazas }} {{ proxima.plazas === 1 ? 'plaza' : 'plazas' }}
                     </p>
                   </div>
@@ -164,34 +170,24 @@ function normalizarTab(valor: string | null): VecinoTabId {
             (soloConPlazasChange)="soloConPlazas.set($event)"
           />
 
-          <div
-            class="relative overflow-hidden rounded-[20px] bg-gradient-to-r from-[#0B5D73] to-[#1D8AA4] img-outline"
-            data-testid="banner-piscina-vecino"
-          >
-            <img
-              src="/images/pool-turno-manana.jpg"
-              alt="Piscina municipal iluminada al sol"
-              class="h-32 w-full object-cover object-center sm:h-40"
-            />
-            <div
-              class="absolute inset-0 bg-gradient-to-r from-[#063442]/85 via-[#063442]/55 to-transparent"
-              aria-hidden="true"
-            ></div>
-            <div class="absolute inset-0 flex flex-col justify-end p-5 sm:p-6">
-              <p class="text-[0.75rem] font-semibold uppercase tracking-[0.08em] text-white/80">
-                Piscina municipal
+          <div class="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+            <h2
+              id="vecino-jornadas-titulo"
+              class="font-display text-[20px] font-extrabold leading-tight tracking-[-0.02em] tabular-nums text-[var(--ink)] sm:text-[22px]"
+            >
+              Días disponibles · {{ rangoTitulo() }}
+            </h2>
+
+            @if (!cargandoJornadas() && !errorJornadas() && jornadas().length > 0) {
+              <p class="tabular-nums text-[13px] font-semibold text-[var(--ink-muted)]">
+                {{ jornadasFiltradas().length }} {{ jornadasFiltradas().length === 1 ? 'jornada' : 'jornadas' }} ·
+                {{ totalConPlazas() }} con plazas
               </p>
-              <h2
-                id="vecino-jornadas-titulo"
-                class="mt-1 text-[1.25rem] font-bold tracking-[-0.015em] tabular-nums text-white sm:text-[1.5rem]"
-              >
-                Días disponibles · {{ rangoTitulo() }}
-              </h2>
-            </div>
+            }
           </div>
 
           @if (cargandoJornadas()) {
-            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-label="Cargando jornadas">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5" aria-label="Cargando jornadas">
               <ui-skeleton variant="card" />
               <ui-skeleton variant="card" />
               <ui-skeleton variant="card" />
@@ -209,24 +205,24 @@ function normalizarTab(valor: string | null): VecinoTabId {
               </div>
             </ui-alert>
           } @else if (jornadasFiltradas().length === 0) {
-            <ui-card padding="lg" radius="xl" data-testid="jornadas-estado-vacio">
+            <ui-card padding="lg" radius="lg" data-testid="jornadas-estado-vacio">
               <div class="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div class="flex items-start gap-3">
                   <span
-                    class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--primary-soft)] text-[var(--primary)]"
+                    class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-[var(--surface-subtle)] text-[var(--cobalt)]"
                     aria-hidden="true"
                   >
                     <lucide-icon [img]="calendarIcon" [size]="20" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
                   </span>
                   <div>
-                    <h3 class="text-[17px] font-bold text-[var(--ink)]">
+                    <h3 class="font-display text-[17px] font-bold text-[var(--ink)]">
                       {{
                         jornadas().length === 0
                           ? 'No hay jornadas publicadas para esta semana'
                           : 'Ninguna jornada tiene plazas libres esta semana'
                       }}
                     </h3>
-                    <p class="mt-0.5 text-[15px] text-[var(--ink-muted)]">
+                    <p class="mt-0.5 text-[14px] text-[var(--ink-muted)]">
                       {{
                         jornadas().length === 0
                           ? 'Prueba con otra semana para consultar las próximas jornadas disponibles.'
@@ -253,7 +249,7 @@ function normalizarTab(valor: string | null): VecinoTabId {
               </div>
             </ui-card>
           } @else {
-            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
               @for (jornada of jornadasFiltradas(); track jornada.id) {
                 <app-jornada-card
                   [jornada]="jornada"
@@ -347,6 +343,12 @@ export class VecinoHomeComponent implements OnInit {
       (jornada) => jornada.estado === 'ABIERTO' && jornada.plazasLibres > 0,
     );
   });
+
+  readonly totalConPlazas = computed(
+    () =>
+      this.jornadas().filter((jornada) => jornada.estado === 'ABIERTO' && jornada.plazasLibres > 0)
+        .length,
+  );
 
   ngOnInit(): void {
     const tabInicial = normalizarTab(this.route.snapshot.queryParamMap.get('tab'));

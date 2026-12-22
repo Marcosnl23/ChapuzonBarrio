@@ -43,6 +43,15 @@ describe('LoginComponent', () => {
     http = TestBed.inject(HttpTestingController);
     router = TestBed.inject(Router);
     fixture.detectChanges();
+    http.match('/api/precios').forEach((req) =>
+      req.flush({
+        entradaEntreSemanaCentimos: 300,
+        entradaFinSemanaCentimos: 400,
+        bonoDiezCentimos: 2500,
+        bonoVeinteCentimos: 4500,
+      }),
+    );
+    fixture.detectChanges();
   }
 
   beforeEach(() => {
@@ -166,14 +175,16 @@ describe('LoginComponent', () => {
     expect(navegar).toHaveBeenCalledWith(['/taquillero']);
   });
 
-  it('deberia_renderizar_split_card_con_radios_concentricos_sin_oauth_ni_checkbox_legal', () => {
-    const tarjeta = fixture.nativeElement.querySelector<HTMLElement>('section[aria-labelledby="login-titulo"]')!;
-    const fotoPanel = tarjeta.querySelector<HTMLElement>('.img-outline')!;
+  it('deberia_renderizar_split_cobalto_con_tarifas_reales_sin_oauth_ni_checkbox_legal', () => {
+    const aside = fixture.nativeElement.querySelector<HTMLElement>('aside')!;
+    const seccion = fixture.nativeElement.querySelector<HTMLElement>('section[aria-labelledby="login-titulo"]')!;
+    const tarifas = fixture.nativeElement.querySelector<HTMLElement>('[data-testid="login-tarifas-resumen"]')!;
     const enlaceJornadas = fixture.nativeElement.querySelector<HTMLAnchorElement>('a[href="/jornadas"]');
 
-    expect(tarjeta.classList.contains('rounded-[28px]')).toBe(true);
-    expect(tarjeta.classList.contains('p-3')).toBe(true);
-    expect(fotoPanel.classList.contains('rounded-[16px]')).toBe(true);
+    expect(aside.classList.contains('bg-[var(--cobalt)]')).toBe(true);
+    expect(seccion.classList.contains('bg-[var(--surface)]')).toBe(true);
+    expect(tarifas.textContent).toContain('3,00');
+    expect(tarifas.textContent).toContain('4,00');
     expect(fixture.nativeElement.querySelector('input[type="checkbox"]')).toBeNull();
     expect(fixture.nativeElement.textContent).not.toMatch(/google/i);
     expect(enlaceJornadas).not.toBeNull();

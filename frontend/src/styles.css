@@ -1,47 +1,60 @@
 @import "tailwindcss";
 
 /* ---------------------------------------------------------------------------
-   ChapuzónBarrio · Design tokens (DESIGN.md)
+   ChapuzónBarrio · Pizarra Serena · Señalética Municipal (DESIGN.md)
    Light Mode exclusivo. Sin violeta ni lavanda.
+   Nota de mapeo: --background es el lienzo (#F4F6F8) y --surface es blanco
+   (#FFFFFF) para tarjetas, navbar e inputs (compatible con componentes).
 --------------------------------------------------------------------------- */
 :root {
-  --primary: #0B5D73;
-  --primary-hover: #08485A;
-  --primary-soft: #E4F2F6;
+  --cobalt: #1E3448;
+  --cobalt-dark: #142433;
+  --buoy: #DEC27D;
 
-  --background: #F7F9FA;
-  --surface: #FFFFFF;
-  --surface-subtle: #F1F5F7;
+  --ground: #FFFFFF;
+  --canvas: #F4F6F8;
+  --neutral-soft: #EDF1F5;
 
-  --ink: #0F2933;
-  --ink-muted: #4A6572;
-  --border: #E2E8EC;
-  --border-strong: #B6C5CE;
+  --primary: var(--cobalt);
+  --primary-hover: var(--cobalt-dark);
+  --primary-soft: var(--neutral-soft);
 
-  --success: #059669;
-  --success-soft: #ECFDF5;
-  --warning: #B45309;
-  --warning-soft: #FFFBEB;
-  --destructive: #BE123C;
-  --destructive-soft: #FFF1F2;
+  --background: var(--canvas);
+  --surface: var(--ground);
+  --surface-subtle: var(--canvas);
 
-  --shadow-card:
-    0px 0px 0px 1px oklch(0 0 0 / 0.06),
-    0px 1px 2px -1px oklch(0 0 0 / 0.06),
-    0px 2px 4px 0px oklch(0 0 0 / 0.04);
-  --shadow-card-hover:
-    0px 0px 0px 1px oklch(0 0 0 / 0.08),
-    0px 4px 10px -2px oklch(0 0 0 / 0.08),
-    0px 2px 6px 0px oklch(0 0 0 / 0.05);
+  --ink: #13202C;
+  --ink-muted: #526273;
+  --border: #D5DCE4;
+  --border-strong: #7D8B99;
+
+  --open: #1E6B52;
+  --open-soft: #EBF5F0;
+  --success: var(--open);
+  --success-soft: var(--open-soft);
+
+  --warning: #9A6310;
+  --warning-soft: #FBF4E4;
+
+  --closed: #9F2D3A;
+  --closed-soft: #FBEFF0;
+  --destructive: var(--closed);
+  --destructive-soft: var(--closed-soft);
+
+  --focus-ring: #1E344824;
+
   --shadow-modal:
-    0px 0px 0px 1px oklch(0 0 0 / 0.07),
-    0px 20px 44px -12px oklch(0.2 0.03 215 / 0.18);
-  --shadow-nav:
-    0px 1px 0px 0px #D5E2E8,
-    0px 4px 12px -4px oklch(0 0 0 / 0.04);
+    0px 0px 0px 1px oklch(0 0 0 / 0.08),
+    0px 20px 44px -12px rgba(19, 32, 44, 0.24);
 }
 
 @theme inline {
+  --color-cobalt: var(--cobalt);
+  --color-cobalt-dark: var(--cobalt-dark);
+  --color-buoy: var(--buoy);
+  --color-ground: var(--ground);
+  --color-neutral-soft: var(--neutral-soft);
+
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-primary-soft: var(--primary-soft);
@@ -55,37 +68,32 @@
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
 
+  --color-open: var(--open);
+  --color-open-soft: var(--open-soft);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
+  --color-closed: var(--closed);
+  --color-closed-soft: var(--closed-soft);
   --color-destructive: var(--destructive);
   --color-destructive-soft: var(--destructive-soft);
 
-  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-display: "Bricolage Grotesque", system-ui, -apple-system, sans-serif;
+  --font-sans: "Public Sans", system-ui, -apple-system, sans-serif;
+  --font-ui: "Public Sans", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 20px;
-  --radius-2xl: 28px;
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
   --radius-pill: 9999px;
 
-  --shadow-card:
-    0px 0px 0px 1px oklch(0 0 0 / 0.06),
-    0px 1px 2px -1px oklch(0 0 0 / 0.06),
-    0px 2px 4px 0px oklch(0 0 0 / 0.04);
-  --shadow-card-hover:
-    0px 0px 0px 1px oklch(0 0 0 / 0.08),
-    0px 4px 10px -2px oklch(0 0 0 / 0.08),
-    0px 2px 6px 0px oklch(0 0 0 / 0.05);
   --shadow-modal:
-    0px 0px 0px 1px oklch(0 0 0 / 0.07),
-    0px 20px 44px -12px oklch(0.2 0.03 215 / 0.18);
-  --shadow-nav:
-    0px 1px 0px 0px #D5E2E8,
-    0px 4px 12px -4px oklch(0 0 0 / 0.04);
+    0px 0px 0px 1px oklch(0 0 0 / 0.08),
+    0px 20px 44px -12px rgba(19, 32, 44, 0.24);
 }
 
 @layer base {
@@ -104,7 +112,8 @@
     margin: 0;
     background: var(--background);
     color: var(--ink);
-    font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    caret-color: var(--cobalt);
+    font-family: "Public Sans", system-ui, -apple-system, sans-serif;
     font-size: 0.9375rem;
     font-weight: 400;
     line-height: 1.5;
@@ -113,12 +122,12 @@
   }
 
   ::selection {
-    background: var(--primary-soft);
+    background: #DEC27D55;
     color: var(--ink);
   }
 
   :focus-visible {
-    outline: 2px solid var(--primary);
+    outline: 2px solid var(--cobalt);
     outline-offset: 2px;
   }
 
@@ -135,6 +144,10 @@
 }
 
 @layer utilities {
+  .font-display {
+    font-family: var(--font-display);
+  }
+
   .img-outline {
     outline: 1px solid oklch(0 0 0 / 0.1);
     outline-offset: -1px;

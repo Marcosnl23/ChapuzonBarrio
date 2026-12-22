@@ -35,27 +35,36 @@ function formatearHoraActual(fecha: Date): string {
   imports: [LucideAngularModule, AlertComponent],
   template: `
     <section
-      class="rounded-[20px] border border-[#0D6B84]/40 bg-[#0B5D73] p-5 text-white shadow-[0_10px_24px_-12px_rgba(7,62,78,0.4)] sm:p-6"
+      class="rounded-lg bg-[var(--cobalt)] p-5 text-white sm:px-7 sm:py-6"
       aria-labelledby="resumen-hoy-titulo"
       data-testid="taquillero-resumen-hoy"
     >
       <div class="grid gap-5">
-        <div class="flex flex-wrap items-start justify-between gap-3">
-          <div class="grid gap-1.5">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div class="grid gap-2">
             <div class="flex flex-wrap items-center gap-2">
               @if (jornadaHoy(); as j) {
                 <span
-                  class="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-2.5 py-1 text-[12px] font-medium text-white/90 tabular-nums"
+                  class="inline-flex items-center gap-1.5 rounded-sm bg-[var(--buoy)] px-2.5 py-1 text-[12px] font-bold text-[#142433] tabular-nums"
                   data-testid="resumen-hoy-horario"
                 >
-                  <lucide-icon [img]="clockIcon" [size]="13" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
+                  <lucide-icon [img]="clockIcon" [size]="13" [strokeWidth]="2.2" [absoluteStrokeWidth]="true" />
                   <span>{{ j.estado === 'ABIERTO' ? 'Abierta' : 'Cerrada' }} · {{ j.horaInicio.slice(0, 5) }}–{{ j.horaFin.slice(0, 5) }}</span>
+                </span>
+              }
+
+              @if (ultimaActualizacion()) {
+                <span
+                  class="text-[12px] font-medium text-white/75 tabular-nums"
+                  data-testid="resumen-hoy-actualizado"
+                >
+                  Actualizado {{ ultimaActualizacion() }}
                 </span>
               }
 
               @if (alertaAforo(); as alerta) {
                 <span
-                  class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-bold"
+                  class="inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-[12px] font-bold"
                   [class]="alerta.clases"
                   [attr.data-testid]="alerta.testId"
                 >
@@ -65,24 +74,18 @@ function formatearHoraActual(fecha: Date): string {
               }
             </div>
 
-            <h2 id="resumen-hoy-titulo" class="text-[20px] font-extrabold tracking-[-0.02em] text-white sm:text-[22px]">
+            <h2
+              id="resumen-hoy-titulo"
+              class="font-display text-[22px] font-extrabold leading-tight tracking-[-0.02em] text-white sm:text-[24px]"
+            >
               Resumen operativo de hoy
             </h2>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
-            @if (ultimaActualizacion()) {
-              <span
-                class="text-[12px] font-medium text-white/75 tabular-nums"
-                data-testid="resumen-hoy-actualizado"
-              >
-                Actualizado {{ ultimaActualizacion() }}
-              </span>
-            }
-
             <button
               type="button"
-              class="inline-flex min-h-[44px] items-center gap-1.5 rounded-[12px] border border-white/25 bg-white/10 px-3.5 py-2 text-[13px] font-semibold text-white transition hover:bg-white/20 disabled:opacity-60"
+              class="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md border border-white/28 bg-white/[0.08] px-3.5 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-white/[0.16] disabled:opacity-60"
               [disabled]="cargando()"
               (click)="cargar()"
               data-testid="resumen-hoy-refrescar"
@@ -99,7 +102,7 @@ function formatearHoraActual(fecha: Date): string {
 
             <button
               type="button"
-              class="inline-flex min-h-[44px] items-center gap-1.5 rounded-[12px] bg-white px-3.5 py-2 text-[13px] font-bold text-[#0B5D73] shadow-sm transition hover:bg-white/90"
+              class="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md bg-white px-4 py-2 text-[13px] font-bold text-[var(--cobalt)] transition-colors hover:bg-white/90"
               (click)="navegarTab.emit('taquilla')"
               data-testid="resumen-hoy-ir-taquilla"
             >
@@ -109,7 +112,7 @@ function formatearHoraActual(fecha: Date): string {
 
             <button
               type="button"
-              class="inline-flex min-h-[44px] items-center gap-1.5 rounded-[12px] border border-white/25 bg-white/10 px-3.5 py-2 text-[13px] font-semibold text-white transition hover:bg-white/20"
+              class="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md border border-white/28 bg-white/[0.08] px-3.5 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-white/[0.16]"
               (click)="navegarTab.emit('qr')"
               data-testid="resumen-hoy-ir-qr"
             >
@@ -125,21 +128,21 @@ function formatearHoraActual(fecha: Date): string {
           <div class="grid gap-4 animate-pulse" aria-hidden="true">
             <div class="grid gap-2">
               <div class="flex items-baseline justify-between">
-                <div class="h-9 w-28 rounded-[10px] bg-white/15"></div>
-                <div class="h-4 w-28 rounded-[6px] bg-white/15"></div>
+                <div class="h-8 w-28 rounded-md bg-white/15"></div>
+                <div class="h-4 w-28 rounded-sm bg-white/15"></div>
               </div>
-              <div class="h-3 w-full rounded-full bg-white/15"></div>
+              <div class="h-[9px] w-full rounded-sm bg-white/18"></div>
             </div>
             <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <div class="h-[78px] rounded-[14px] border border-white/10 bg-white/10"></div>
-              <div class="h-[78px] rounded-[14px] border border-white/10 bg-white/10"></div>
-              <div class="h-[78px] rounded-[14px] border border-white/10 bg-white/10"></div>
-              <div class="h-[78px] rounded-[14px] border border-white/10 bg-white/10"></div>
+              <div class="h-[74px] rounded-md border border-white/14 bg-white/[0.08]"></div>
+              <div class="h-[74px] rounded-md border border-white/14 bg-white/[0.08]"></div>
+              <div class="h-[74px] rounded-md border border-white/14 bg-white/[0.08]"></div>
+              <div class="h-[74px] rounded-md border border-white/14 bg-white/[0.08]"></div>
             </div>
           </div>
         } @else if (!jornadaHoy()) {
           <div
-            class="rounded-[14px] border border-white/15 bg-white/10 px-4 py-3.5 text-[14px] text-white/90"
+            class="rounded-md border border-white/14 bg-white/[0.08] px-4 py-3.5 text-[14px] text-white/90"
             data-testid="resumen-hoy-vacio"
           >
             No hay ninguna jornada publicada para hoy ({{ hoy }}). Créala desde «Jornadas y aforo».
@@ -151,7 +154,7 @@ function formatearHoraActual(fecha: Date): string {
                 <div class="flex flex-wrap items-baseline justify-between gap-2">
                   <div class="flex items-baseline gap-2.5">
                     <span
-                      class="tabular-nums text-[36px] font-extrabold leading-none tracking-[-0.03em] text-white sm:text-[40px]"
+                      class="font-display tabular-nums text-[32px] font-extrabold leading-none tracking-[-0.03em] text-white sm:text-[34px]"
                       data-testid="resumen-hoy-porcentaje"
                     >
                       {{ porcentajeOcupacion() }}%
@@ -166,7 +169,7 @@ function formatearHoraActual(fecha: Date): string {
                 </div>
 
                 <div
-                  class="h-3 w-full overflow-hidden rounded-full bg-white/15"
+                  class="h-[9px] w-full overflow-hidden rounded-sm bg-white/[0.18]"
                   role="progressbar"
                   [attr.aria-valuenow]="porcentajeOcupacion()"
                   aria-valuemin="0"
@@ -174,7 +177,7 @@ function formatearHoraActual(fecha: Date): string {
                   aria-label="Ocupación de la jornada de hoy"
                 >
                   <div
-                    class="h-full rounded-full transition-all duration-300"
+                    class="h-full rounded-sm transition-all duration-300"
                     [class]="claseBarraAforo()"
                     [style.width.%]="porcentajeOcupacion()"
                   ></div>
@@ -183,50 +186,42 @@ function formatearHoraActual(fecha: Date): string {
 
               @if (asistentesHoy(); as info) {
                 <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  <div class="rounded-[14px] border border-white/15 bg-white/10 px-3.5 py-3">
+                  <div class="rounded-md border border-white/14 bg-white/[0.08] px-4 py-3">
                     <div class="flex items-center justify-between gap-2">
-                      <p class="text-[12px] font-semibold uppercase tracking-[0.04em] text-white/80">Dentro</p>
-                      <span class="inline-flex h-7 w-7 items-center justify-center rounded-[8px] bg-emerald-400/20 text-emerald-300">
-                        <lucide-icon [img]="userCheckIcon" [size]="15" [strokeWidth]="2.2" [absoluteStrokeWidth]="true" />
-                      </span>
+                      <p class="text-[12px] font-semibold text-white/80">Dentro (validadas)</p>
+                      <lucide-icon [img]="userCheckIcon" [size]="15" [strokeWidth]="2" [absoluteStrokeWidth]="true" class="text-white/65" aria-hidden="true" />
                     </div>
-                    <p class="mt-1.5 tabular-nums text-[26px] font-extrabold leading-none text-white" data-testid="resumen-hoy-dentro">
+                    <p class="font-display mt-1.5 tabular-nums text-[26px] font-extrabold leading-none text-white" data-testid="resumen-hoy-dentro">
                       {{ info.plazasYaValidadas }}
                     </p>
                   </div>
 
-                  <div class="rounded-[14px] border border-white/15 bg-white/10 px-3.5 py-3">
+                  <div class="rounded-md border border-white/14 bg-white/[0.08] px-4 py-3">
                     <div class="flex items-center justify-between gap-2">
-                      <p class="text-[12px] font-semibold uppercase tracking-[0.04em] text-white/80">Por llegar</p>
-                      <span class="inline-flex h-7 w-7 items-center justify-center rounded-[8px] bg-amber-400/20 text-amber-300">
-                        <lucide-icon [img]="clockIcon" [size]="15" [strokeWidth]="2.2" [absoluteStrokeWidth]="true" />
-                      </span>
+                      <p class="text-[12px] font-semibold text-white/80">Por llegar (activas)</p>
+                      <lucide-icon [img]="clockIcon" [size]="15" [strokeWidth]="2" [absoluteStrokeWidth]="true" class="text-[var(--buoy)]/85" aria-hidden="true" />
                     </div>
-                    <p class="mt-1.5 tabular-nums text-[26px] font-extrabold leading-none text-white" data-testid="resumen-hoy-pendientes">
+                    <p class="font-display mt-1.5 tabular-nums text-[26px] font-extrabold leading-none text-[var(--buoy)]" data-testid="resumen-hoy-pendientes">
                       {{ info.plazasPendientesLlegar }}
                     </p>
                   </div>
 
-                  <div class="rounded-[14px] border border-white/15 bg-white/10 px-3.5 py-3">
+                  <div class="rounded-md border border-white/14 bg-white/[0.08] px-4 py-3">
                     <div class="flex items-center justify-between gap-2">
-                      <p class="text-[12px] font-semibold uppercase tracking-[0.04em] text-white/80">Taquilla</p>
-                      <span class="inline-flex h-7 w-7 items-center justify-center rounded-[8px] bg-sky-400/20 text-sky-200">
-                        <lucide-icon [img]="ticketIcon" [size]="15" [strokeWidth]="2.2" [absoluteStrokeWidth]="true" />
-                      </span>
+                      <p class="text-[12px] font-semibold text-white/80">Ventas taquilla</p>
+                      <lucide-icon [img]="ticketIcon" [size]="15" [strokeWidth]="2" [absoluteStrokeWidth]="true" class="text-white/65" aria-hidden="true" />
                     </div>
-                    <p class="mt-1.5 tabular-nums text-[26px] font-extrabold leading-none text-white" data-testid="resumen-hoy-taquilla">
+                    <p class="font-display mt-1.5 tabular-nums text-[26px] font-extrabold leading-none text-white" data-testid="resumen-hoy-taquilla">
                       {{ info.plazasVentaTaquilla }}
                     </p>
                   </div>
 
-                  <div class="rounded-[14px] border border-white/15 bg-white/10 px-3.5 py-3">
+                  <div class="rounded-md border border-white/14 bg-white/[0.08] px-4 py-3">
                     <div class="flex items-center justify-between gap-2">
-                      <p class="text-[12px] font-semibold uppercase tracking-[0.04em] text-white/80">Libres</p>
-                      <span class="inline-flex h-7 w-7 items-center justify-center rounded-[8px] bg-white/15 text-white">
-                        <lucide-icon [img]="usersIcon" [size]="15" [strokeWidth]="2.2" [absoluteStrokeWidth]="true" />
-                      </span>
+                      <p class="text-[12px] font-semibold text-white/80">Libres</p>
+                      <lucide-icon [img]="usersIcon" [size]="15" [strokeWidth]="2" [absoluteStrokeWidth]="true" class="text-white/65" aria-hidden="true" />
                     </div>
-                    <p class="mt-1.5 tabular-nums text-[26px] font-extrabold leading-none text-white" data-testid="resumen-hoy-libres">
+                    <p class="font-display mt-1.5 tabular-nums text-[26px] font-extrabold leading-none text-white" data-testid="resumen-hoy-libres">
                       {{ info.plazasLibres }}
                     </p>
                   </div>
@@ -268,11 +263,10 @@ export class TaquilleroResumenHoyComponent implements OnInit {
 
   readonly claseBarraAforo = computed(() => {
     const j = this.jornadaHoy();
-    if (!j || j.aforoMaximo <= 0) return 'bg-emerald-400';
+    if (!j || j.aforoMaximo <= 0) return 'bg-[var(--buoy)]';
     const ratio = j.plazasOcupadas / j.aforoMaximo;
-    if (ratio >= 1) return 'bg-rose-400';
-    if (ratio >= 0.85) return 'bg-amber-400';
-    return 'bg-emerald-400';
+    if (ratio >= 1) return 'bg-[#F87171]';
+    return 'bg-[var(--buoy)]';
   });
 
   readonly alertaAforo = computed(() => {
@@ -281,14 +275,14 @@ export class TaquilleroResumenHoyComponent implements OnInit {
     const ratio = j.plazasOcupadas / j.aforoMaximo;
     if (ratio >= 1) {
       return {
-        clases: 'bg-rose-500/25 text-rose-100 border border-rose-300/40',
+        clases: 'bg-[#F87171]/25 text-white border border-[#F87171]/50',
         etiqueta: 'Aforo completo',
         testId: 'resumen-hoy-aforo-completo',
       };
     }
     if (ratio >= 0.85) {
       return {
-        clases: 'bg-amber-400/25 text-amber-100 border border-amber-300/40',
+        clases: 'bg-[var(--buoy)]/25 text-[var(--buoy)] border border-[var(--buoy)]/45',
         etiqueta: 'Aforo crítico',
         testId: 'resumen-hoy-aforo-critico',
       };

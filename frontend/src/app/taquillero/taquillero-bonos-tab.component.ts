@@ -40,24 +40,24 @@ import {
     ConfirmPurchaseDialogComponent,
   ],
   template: `
-    <section class="grid gap-6" aria-labelledby="taquillero-bonos-titulo">
+    <section class="grid gap-5" aria-labelledby="taquillero-bonos-titulo">
       <div>
         <h2
           id="taquillero-bonos-titulo"
-          class="text-[20px] font-bold tracking-[-0.02em] text-[var(--ink)]"
+          class="font-display text-[22px] font-extrabold leading-tight tracking-[-0.02em] text-[var(--ink)]"
         >
           Gestión de bonos de vecinos
         </h2>
-        <p class="mt-0.5 text-[15px] text-[var(--ink-muted)]">
+        <p class="mt-0.5 text-[14px] text-[var(--ink-muted)]">
           Consulta el saldo de baños por correo electrónico y emite nuevos bonos presenciales en taquilla.
         </p>
       </div>
 
-      <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1.25fr_0.95fr]">
-        <ui-card padding="lg" radius="xl">
+      <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1.2fr_0.85fr]">
+        <ui-card padding="lg" radius="lg">
           <div class="grid gap-5">
             <div>
-              <h3 class="text-[17px] font-bold tracking-[-0.015em] text-[var(--ink)]">
+              <h3 class="font-display text-[18px] font-bold tracking-[-0.015em] text-[var(--ink)]">
                 Consultar bonos de vecino
               </h3>
               <p class="mt-0.5 text-[14px] text-[var(--ink-muted)]">
@@ -126,7 +126,7 @@ import {
               </div>
             } @else if (emailConsultado() === null) {
               <div
-                class="rounded-[16px] border border-dashed border-[var(--border-strong)] bg-[var(--background)] px-5 py-6 text-center"
+                class="rounded-md border border-dashed border-[var(--border-strong)] bg-[var(--background)] px-5 py-6 text-center"
                 data-testid="bonos-estado-inicial"
               >
                 <p class="text-[14px] text-[var(--ink-muted)]">
@@ -135,10 +135,10 @@ import {
               </div>
             } @else if (bonos().length === 0) {
               <div
-                class="grid justify-items-center gap-2 rounded-[16px] border border-dashed border-[var(--border-strong)] bg-[var(--background)] px-5 py-6 text-center"
+                class="grid justify-items-center gap-2 rounded-md border border-dashed border-[var(--border-strong)] bg-[var(--background)] px-5 py-6 text-center"
                 data-testid="bonos-lista-vacia"
               >
-                <p class="text-[15px] font-bold text-[var(--ink)]">
+                <p class="font-display text-[16px] font-bold text-[var(--ink)]">
                   Sin bonos registrados para {{ emailConsultado() }}
                 </p>
                 <p class="text-[14px] text-[var(--ink-muted)]">
@@ -148,12 +148,12 @@ import {
             } @else {
               <div class="grid gap-4">
                 <div
-                  class="flex flex-wrap items-center justify-between gap-2 rounded-[12px] bg-[var(--primary-soft)] px-4 py-3"
+                  class="flex flex-wrap items-center justify-between gap-2 rounded-md bg-[var(--cobalt)] px-[18px] py-3.5 text-white"
                 >
-                  <span class="text-[13px] font-semibold text-[var(--primary-hover)]">
+                  <span class="text-[13px] font-semibold text-white/85">
                     Saldo disponible de {{ emailConsultado() }}
                   </span>
-                  <span class="tabular-nums text-[17px] font-extrabold text-[var(--primary)]">
+                  <span class="font-display tabular-nums text-[20px] font-extrabold text-[var(--buoy)]">
                     {{ totalUsosDisponibles() }}
                     {{ totalUsosDisponibles() === 1 ? 'baño' : 'baños' }}
                   </span>
@@ -162,13 +162,13 @@ import {
                 <ul class="grid gap-3" data-testid="bonos-resultados">
                   @for (bono of bonos(); track bono.id) {
                     <li
-                      class="grid gap-3 rounded-[16px] border border-[var(--border)] bg-[var(--surface)] p-4"
+                      class="grid gap-3 rounded-md border border-[var(--border)] bg-[var(--surface)] p-4"
                       [attr.data-testid]="'bono-item-' + bono.id"
                     >
                       <div class="flex flex-wrap items-start justify-between gap-2">
                         <div class="flex items-center gap-2.5">
                           <span
-                            class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[var(--surface-subtle)] text-[var(--primary)]"
+                            class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[var(--neutral-soft)] text-[var(--cobalt)]"
                             aria-hidden="true"
                           >
                             <lucide-icon
@@ -179,7 +179,7 @@ import {
                             />
                           </span>
                           <div>
-                            <p class="text-[15px] font-bold text-[var(--ink)]">
+                            <p class="font-display text-[15px] font-bold text-[var(--ink)]">
                               {{ etiquetaTipo(bono.tipo) }}
                             </p>
                             <p class="font-mono text-[12px] text-[var(--ink-muted)]">
@@ -201,14 +201,14 @@ import {
                           </span>
                         </div>
                         <div
-                          class="h-2 w-full overflow-hidden rounded-full bg-[var(--surface-subtle)]"
+                          class="h-[7px] w-full overflow-hidden rounded-sm bg-[var(--neutral-soft)]"
                           aria-hidden="true"
                         >
                           <div
-                            class="h-full rounded-full transition-[width] duration-200 ease-out"
-                            [class.bg-[var(--success)]]="bono.estado === 'ACTIVO'"
-                            [class.bg-[var(--ink-muted)]]="bono.estado === 'AGOTADO'"
-                            [class.bg-[var(--destructive)]]="bono.estado === 'CADUCADO'"
+                            class="h-full rounded-sm transition-[width] duration-200 ease-out"
+                            [class.bg-[var(--open)]]="bono.estado === 'ACTIVO'"
+                            [class.bg-[var(--border-strong)]]="bono.estado === 'AGOTADO'"
+                            [class.bg-[var(--closed)]]="bono.estado === 'CADUCADO'"
                             [style.width.%]="porcentajeRestante(bono)"
                           ></div>
                         </div>
@@ -236,10 +236,10 @@ import {
           </div>
         </ui-card>
 
-        <ui-card padding="lg" radius="xl">
+        <ui-card padding="lg" radius="lg">
           <div class="grid gap-5">
             <div>
-              <h3 class="text-[17px] font-bold tracking-[-0.015em] text-[var(--ink)]">
+              <h3 class="font-display text-[18px] font-bold tracking-[-0.015em] text-[var(--ink)]">
                 Emitir bono presencial
               </h3>
               <p class="mt-0.5 text-[14px] text-[var(--ink-muted)]">
@@ -293,8 +293,15 @@ import {
               </ui-field>
 
               <div class="grid gap-2">
-                <span class="text-[13px] font-semibold text-[var(--ink)]">Modalidad del bono</span>
-                <p class="text-[13px] text-[var(--ink-muted)]">Precio: <span class="font-semibold tabular-nums text-[var(--ink)]" data-testid="precio-emision-seleccionado">{{ formatearEuros(totalEmisionCentimos()) }}</span></p>
+                <div class="flex items-baseline justify-between gap-2">
+                  <span class="text-[13px] font-semibold text-[var(--ink)]">Modalidad del bono</span>
+                  <span class="text-[13px] text-[var(--ink-muted)]">
+                    Precio:
+                    <span class="font-bold tabular-nums text-[var(--ink)]" data-testid="precio-emision-seleccionado">
+                      {{ formatearEuros(totalEmisionCentimos()) }}
+                    </span>
+                  </span>
+                </div>
                 <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2" role="radiogroup" aria-label="Tipo de bono">
                   <button
                     type="button"
@@ -304,8 +311,11 @@ import {
                     data-testid="bono-tipo-10"
                     [class]="clasesOpcionTipo('DIEZ_BANOS')"
                   >
-                    <span class="tabular-nums text-[16px] font-extrabold text-[var(--ink)]">
+                    <span class="font-display tabular-nums text-[16px] font-extrabold text-[var(--ink)]">
                       10 baños
+                    </span>
+                    <span class="font-display tabular-nums text-[14px] font-bold text-[var(--cobalt)]">
+                      {{ precioTipoTexto('DIEZ_BANOS') }}
                     </span>
                     <span class="text-[12px] text-[var(--ink-muted)]">Validez 90 días</span>
                   </button>
@@ -318,8 +328,11 @@ import {
                     data-testid="bono-tipo-20"
                     [class]="clasesOpcionTipo('VEINTE_BANOS')"
                   >
-                    <span class="tabular-nums text-[16px] font-extrabold text-[var(--ink)]">
+                    <span class="font-display tabular-nums text-[16px] font-extrabold text-[var(--ink)]">
                       20 baños
+                    </span>
+                    <span class="font-display tabular-nums text-[14px] font-bold text-[var(--cobalt)]">
+                      {{ precioTipoTexto('VEINTE_BANOS') }}
                     </span>
                     <span class="text-[12px] text-[var(--ink-muted)]">Validez 90 días</span>
                   </button>
@@ -402,6 +415,11 @@ export class TaquilleroBonosTabComponent implements OnInit {
 
   ngOnInit(): void {
     this.bonosService.listarPrecios().subscribe({ next: (p) => this.precios.set(p), error: () => undefined });
+  }
+
+  precioTipoTexto(tipo: TipoBono): string {
+    const importe = precioBono(tipo, this.precios());
+    return importe === null ? '—' : formatearEuros(importe);
   }
 
   alCambiarEmailConsulta(valor: string): void {
@@ -511,9 +529,9 @@ export class TaquilleroBonosTabComponent implements OnInit {
 
   clasesOpcionTipo(tipo: TipoBono): string {
     const base =
-      'grid gap-1 rounded-[16px] border-2 p-3.5 text-left transition-colors duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]';
+      'grid cursor-pointer gap-1 rounded-md border-2 p-3.5 text-left transition-colors duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)]';
     return this.tipoEmision() === tipo
-      ? `${base} border-[var(--primary)] bg-[var(--primary-soft)]`
+      ? `${base} border-[var(--cobalt)] bg-[var(--surface-subtle)]`
       : `${base} border-[var(--border)] bg-[var(--surface)] hover:border-[var(--border-strong)]`;
   }
 

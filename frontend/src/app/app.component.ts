@@ -25,8 +25,8 @@ function esRutaAuth(url: string): boolean {
         [class]="
           esVistaAuth()
             ? 'min-h-screen'
-            : 'mx-auto w-full max-w-[1200px] flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:px-8' +
-              (mostrarBottomNav() ? ' pb-24 md:pb-6' : '')
+            : 'mx-auto w-full max-w-[1200px] flex-1 px-4 pt-0 pb-10 sm:px-6 lg:px-8' +
+              (mostrarBottomNav() ? ' pb-24 md:pb-10' : '')
         "
       >
         <router-outlet />
@@ -35,11 +35,11 @@ function esRutaAuth(url: string): boolean {
       @if (!esVistaAuth()) {
         <footer
           [class]="
-            'border-t border-[var(--border)] bg-transparent px-4 py-3.5 text-center text-[12px] text-[var(--ink-muted)]/80' +
+            'border-t border-[var(--border)] bg-[var(--surface)] px-4 py-4 text-center text-[12px] text-[var(--ink-muted)]' +
             (mostrarBottomNav() ? ' mb-[60px] md:mb-0' : '')
           "
         >
-          <p class="m-0">
+          <p class="mx-auto m-0 max-w-[1200px]">
             ChapuzónBarrio · Servicio municipal del barrio · Fotografías: Unsplash (licencia abierta)
           </p>
         </footer>

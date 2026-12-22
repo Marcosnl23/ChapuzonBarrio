@@ -11,6 +11,7 @@ import {
   Users,
 } from 'lucide-angular';
 import { AuthService } from '../auth/auth.service';
+import { formatearEuros } from '../bonos/bonos.models';
 import {
   EstadoReserva,
   ReservaResponse,
@@ -83,10 +84,13 @@ function inicioJornadaTimestamp(reserva: ReservaResponse): number | null {
     <section class="grid gap-5" aria-labelledby="mis-reservas-titulo">
       <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 id="mis-reservas-titulo" class="text-[1.5rem] font-bold leading-tight tracking-[-0.025em] text-[var(--ink)]">
+          <h2
+            id="mis-reservas-titulo"
+            class="font-display text-[24px] font-extrabold leading-tight tracking-[-0.025em] text-[var(--ink)]"
+          >
             Mis entradas
           </h2>
-          <p class="mt-1 text-[15px] text-[var(--ink-muted)]">
+          <p class="mt-1 text-[14px] text-[var(--ink-muted)]">
             Enseña tu código QR en la puerta o consulta tus visitas anteriores.
           </p>
         </div>
@@ -94,53 +98,35 @@ function inicioJornadaTimestamp(reserva: ReservaResponse): number | null {
         <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar reservas por estado">
           <button
             type="button"
-            class="inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-[13px] font-semibold transition-colors duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
-            [class.border-[var(--primary)]]="filtro() === 'TODAS'"
-            [class.bg-[var(--primary-soft)]]="filtro() === 'TODAS'"
-            [class.text-[var(--primary-hover)]]="filtro() === 'TODAS'"
-            [class.border-[var(--border)]]="filtro() !== 'TODAS'"
-            [class.bg-[var(--surface)]]="filtro() !== 'TODAS'"
-            [class.text-[var(--ink-muted)]]="filtro() !== 'TODAS'"
+            [class]="clasesChipFiltro(filtro() === 'TODAS')"
             [attr.aria-pressed]="filtro() === 'TODAS'"
             data-testid="filtro-todas"
             (click)="filtro.set('TODAS')"
           >
             <span>Todas</span>
-            <span class="tabular-nums">{{ reservas().length }}</span>
+            <span class="tabular-nums">· {{ reservas().length }}</span>
           </button>
 
           <button
             type="button"
-            class="inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-[13px] font-semibold transition-colors duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
-            [class.border-[var(--primary)]]="filtro() === 'ACTIVAS'"
-            [class.bg-[var(--primary-soft)]]="filtro() === 'ACTIVAS'"
-            [class.text-[var(--primary-hover)]]="filtro() === 'ACTIVAS'"
-            [class.border-[var(--border)]]="filtro() !== 'ACTIVAS'"
-            [class.bg-[var(--surface)]]="filtro() !== 'ACTIVAS'"
-            [class.text-[var(--ink-muted)]]="filtro() !== 'ACTIVAS'"
+            [class]="clasesChipFiltro(filtro() === 'ACTIVAS')"
             [attr.aria-pressed]="filtro() === 'ACTIVAS'"
             data-testid="filtro-activas"
             (click)="filtro.set('ACTIVAS')"
           >
             <span>Activas</span>
-            <span class="tabular-nums">{{ reservasActivas().length }}</span>
+            <span class="tabular-nums">· {{ reservasActivas().length }}</span>
           </button>
 
           <button
             type="button"
-            class="inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-[13px] font-semibold transition-colors duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
-            [class.border-[var(--primary)]]="filtro() === 'HISTORIAL'"
-            [class.bg-[var(--primary-soft)]]="filtro() === 'HISTORIAL'"
-            [class.text-[var(--primary-hover)]]="filtro() === 'HISTORIAL'"
-            [class.border-[var(--border)]]="filtro() !== 'HISTORIAL'"
-            [class.bg-[var(--surface)]]="filtro() !== 'HISTORIAL'"
-            [class.text-[var(--ink-muted)]]="filtro() !== 'HISTORIAL'"
+            [class]="clasesChipFiltro(filtro() === 'HISTORIAL')"
             [attr.aria-pressed]="filtro() === 'HISTORIAL'"
             data-testid="filtro-historial"
             (click)="filtro.set('HISTORIAL')"
           >
             <span>Historial</span>
-            <span class="tabular-nums">{{ reservasHistorial().length }}</span>
+            <span class="tabular-nums">· {{ reservasHistorial().length }}</span>
           </button>
         </div>
       </div>
@@ -181,18 +167,18 @@ function inicioJornadaTimestamp(reserva: ReservaResponse): number | null {
           </div>
         </ui-alert>
       } @else if (reservas().length === 0) {
-        <ui-card padding="lg" radius="xl">
+        <ui-card padding="lg" radius="lg">
           <div class="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div class="flex items-start gap-3">
               <span
-                class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--primary-soft)] text-[var(--primary)]"
+                class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-[var(--neutral-soft)] text-[var(--cobalt)]"
                 aria-hidden="true"
               >
                 <lucide-icon [img]="ticketIcon" [size]="20" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
               </span>
               <div>
-                <h3 class="text-[17px] font-bold text-[var(--ink)]">Aún no tienes reservas</h3>
-                <p class="mt-0.5 text-[15px] text-[var(--ink-muted)]">
+                <h3 class="font-display text-[17px] font-bold text-[var(--ink)]">Aún no tienes reservas</h3>
+                <p class="mt-0.5 text-[14px] text-[var(--ink-muted)]">
                   Elige una jornada abierta para obtener tu pase QR y entrar sin colas.
                 </p>
               </div>
@@ -203,120 +189,179 @@ function inicioJornadaTimestamp(reserva: ReservaResponse): number | null {
           </div>
         </ui-card>
       } @else {
-        @if (filtro() === 'TODAS') {
-          @if (reservasActivas().length > 0) {
-            <div class="grid gap-3" data-testid="seccion-reservas-activas">
-              <h3 class="text-[15px] font-bold text-[var(--ink)]">
-                Reservas activas (<span class="tabular-nums">{{ reservasActivas().length }}</span>)
-              </h3>
-              <div class="grid gap-4 sm:grid-cols-2">
-                @for (reserva of reservasActivas(); track reserva.id) {
-                  <ng-container [ngTemplateOutlet]="tarjetaReserva" [ngTemplateOutletContext]="{ $implicit: reserva }" />
-                }
-              </div>
-            </div>
-          }
-
-          @if (reservasHistorial().length > 0) {
-            <div class="grid gap-3" data-testid="seccion-reservas-historial">
-              <h3 class="text-[15px] font-bold text-[var(--ink-muted)]">
-                Historial (<span class="tabular-nums">{{ reservasHistorial().length }}</span>)
-              </h3>
-              <div class="grid gap-4 sm:grid-cols-2">
-                @for (reserva of reservasHistorial(); track reserva.id) {
-                  <ng-container [ngTemplateOutlet]="tarjetaReserva" [ngTemplateOutletContext]="{ $implicit: reserva }" />
-                }
-              </div>
-            </div>
-          }
-        } @else {
-          @if (reservasFiltradas().length === 0) {
-            <ui-card padding="lg" radius="xl">
-              <p class="text-[15px] text-[var(--ink-muted)]">
-                {{
-                  filtro() === 'ACTIVAS'
-                    ? 'No tienes reservas activas en este momento.'
-                    : 'Todavía no hay reservas en tu historial.'
-                }}
-              </p>
-            </ui-card>
-          } @else {
-            <div class="grid gap-4 sm:grid-cols-2">
-              @for (reserva of reservasFiltradas(); track reserva.id) {
-                <ng-container [ngTemplateOutlet]="tarjetaReserva" [ngTemplateOutletContext]="{ $implicit: reserva }" />
+        <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1.25fr_400px]">
+          <div class="grid min-w-0 gap-5">
+            @if (filtro() === 'TODAS') {
+              @if (reservasActivas().length > 0) {
+                <div class="grid gap-3" data-testid="seccion-reservas-activas">
+                  <h3 class="text-[14px] font-bold uppercase tracking-[0.04em] text-[var(--ink)]">
+                    Reservas activas (<span class="tabular-nums">{{ reservasActivas().length }}</span>)
+                  </h3>
+                  <div class="grid gap-3.5">
+                    @for (reserva of reservasActivas(); track reserva.id) {
+                      <ng-container [ngTemplateOutlet]="tarjetaActiva" [ngTemplateOutletContext]="{ $implicit: reserva }" />
+                    }
+                  </div>
+                </div>
               }
-            </div>
-          }
-        }
+
+              @if (reservasHistorial().length > 0) {
+                <div class="grid gap-3" data-testid="seccion-reservas-historial">
+                  <h3 class="text-[14px] font-bold uppercase tracking-[0.04em] text-[var(--ink-muted)]">
+                    Historial (<span class="tabular-nums">{{ reservasHistorial().length }}</span>)
+                  </h3>
+                  <div class="grid gap-3">
+                    @for (reserva of reservasHistorial(); track reserva.id) {
+                      <ng-container [ngTemplateOutlet]="tarjetaHistorial" [ngTemplateOutletContext]="{ $implicit: reserva }" />
+                    }
+                  </div>
+                </div>
+              }
+            } @else {
+              @if (reservasFiltradas().length === 0) {
+                <ui-card padding="lg" radius="lg">
+                  <p class="text-[14px] text-[var(--ink-muted)]">
+                    {{
+                      filtro() === 'ACTIVAS'
+                        ? 'No tienes reservas activas en este momento.'
+                        : 'Todavía no hay reservas en tu historial.'
+                    }}
+                  </p>
+                </ui-card>
+              } @else {
+                <div class="grid gap-3.5">
+                  @for (reserva of reservasFiltradas(); track reserva.id) {
+                    @if (reserva.estado === 'ACTIVA') {
+                      <ng-container [ngTemplateOutlet]="tarjetaActiva" [ngTemplateOutletContext]="{ $implicit: reserva }" />
+                    } @else {
+                      <ng-container [ngTemplateOutlet]="tarjetaHistorial" [ngTemplateOutletContext]="{ $implicit: reserva }" />
+                    }
+                  }
+                </div>
+              }
+            }
+          </div>
+
+          <aside class="hidden min-w-0 lg:sticky lg:top-24 lg:block" data-testid="panel-qr-inline" aria-label="Pase QR seleccionado">
+            @if (reservaSeleccionada(); as seleccionada) {
+              <app-qr-pass-card
+                [reserva]="seleccionada"
+                [mostrarCancelar]="false"
+              />
+            }
+          </aside>
+        </div>
       }
 
-      <ng-template #tarjetaReserva let-reserva>
-        <ui-card padding="md" radius="xl" data-testid="tarjeta-reserva">
+      <ng-template #tarjetaActiva let-reserva>
+        <article
+          data-testid="tarjeta-reserva"
+          class="cursor-pointer rounded-lg border border-l-[3px] border-[var(--border)] border-l-[var(--cobalt)] bg-[var(--surface)] p-5 transition-colors hover:border-[var(--border-strong)] hover:border-l-[var(--cobalt)]"
+          [class.ring-1]="reservaSeleccionada()?.id === reserva.id"
+          [class.ring-[var(--cobalt)]]="reservaSeleccionada()?.id === reserva.id"
+          (click)="seleccionarReserva(reserva)"
+        >
           <div class="grid gap-4">
-            <div class="flex items-start justify-between gap-2">
-              <div>
-                <h4 class="text-[17px] font-bold leading-snug tracking-[-0.015em] tabular-nums text-[var(--ink)]">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <h4 class="font-display text-[20px] font-bold leading-snug tracking-[-0.015em] tabular-nums text-[var(--ink)]">
                   {{ fechaReserva(reserva) ?? tituloJornada(reserva) }}
                 </h4>
-                <p class="mt-0.5 text-[13px] font-medium tabular-nums text-[var(--ink-muted)]">
-                  {{ tituloJornada(reserva) }} · Reserva #{{ reserva.id }}
+                <p class="mt-0.5 font-mono text-[12px] font-medium tabular-nums text-[var(--ink-muted)]">
+                  {{ tituloJornada(reserva) }} · #RES-{{ reserva.id }}
                 </p>
               </div>
-              <ui-badge [tone]="badgeEstado(reserva.estado).tone" [dot]="true">
+              <ui-badge class="shrink-0" [tone]="badgeEstado(reserva.estado).tone" [dot]="true">
                 {{ badgeEstado(reserva.estado).label }}
               </ui-badge>
             </div>
 
-            <dl class="grid gap-2 text-[14px] text-[var(--ink-muted)]">
-              @if (fechaReserva(reserva); as fecha) {
-                <div class="flex items-center gap-2">
-                  <lucide-icon [img]="calendarIcon" [size]="15" [strokeWidth]="1.5" [absoluteStrokeWidth]="true" aria-hidden="true" />
-                  <dt class="sr-only">Fecha</dt>
-                  <dd class="font-medium tabular-nums text-[var(--ink)]">{{ fecha }}</dd>
-                </div>
-              }
-              <div class="flex items-center gap-2">
-                <lucide-icon [img]="usersIcon" [size]="15" [strokeWidth]="1.5" [absoluteStrokeWidth]="true" aria-hidden="true" />
+            <dl class="flex flex-wrap items-center gap-x-5 gap-y-2 border-y border-[var(--border)] py-3 text-[13px]">
+              <div class="flex items-center gap-1.5">
+                <lucide-icon [img]="usersIcon" [size]="14" [strokeWidth]="1.75" [absoluteStrokeWidth]="true" class="text-[var(--ink-muted)]" aria-hidden="true" />
                 <dt class="sr-only">Plazas</dt>
-                <dd class="tabular-nums">
+                <dd class="font-semibold tabular-nums text-[var(--ink)]">
                   {{ reserva.plazas }} {{ reserva.plazas === 1 ? 'plaza' : 'plazas' }}
                 </dd>
               </div>
-              <div class="flex items-center gap-2">
-                <lucide-icon [img]="creditCardIcon" [size]="15" [strokeWidth]="1.5" [absoluteStrokeWidth]="true" aria-hidden="true" />
-                <dt class="sr-only">Modalidad</dt>
-                <dd>{{ modalidadReserva(reserva) }}</dd>
+              <div class="flex items-center gap-1.5">
+                <dt class="text-[var(--ink-muted)]">Modalidad:</dt>
+                <dd class="font-semibold text-[var(--ink)]">{{ modalidadReserva(reserva) }}</dd>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <dt class="text-[var(--ink-muted)]">Importe:</dt>
+                <dd class="font-semibold tabular-nums text-[var(--ink)]">{{ importeTexto(reserva) }}</dd>
               </div>
             </dl>
 
-            <div class="flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-3">
+            <div class="flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
                 uiButton
-                [variant]="reserva.estado === 'ACTIVA' ? 'primary' : 'secondary'"
+                variant="primary"
                 size="md"
                 data-testid="btn-ver-qr"
-                (click)="abrirQr(reserva)"
+                (click)="$event.stopPropagation(); abrirQr(reserva)"
               >
                 <lucide-icon [img]="qrIcon" [size]="16" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
                 <span>Ver código QR</span>
               </button>
 
-              @if (reserva.estado === 'ACTIVA') {
-                <button
-                  type="button"
-                  uiButton
-                  variant="destructive"
-                  size="md"
-                  data-testid="btn-cancelar-reserva"
-                  (click)="solicitarCancelacion(reserva)"
-                >
-                  Cancelar reserva
-                </button>
-              }
+              <button
+                type="button"
+                uiButton
+                variant="destructive-outline"
+                size="md"
+                data-testid="btn-cancelar-reserva"
+                (click)="$event.stopPropagation(); solicitarCancelacion(reserva)"
+              >
+                Cancelar reserva
+              </button>
             </div>
           </div>
-        </ui-card>
+        </article>
+      </ng-template>
+
+      <ng-template #tarjetaHistorial let-reserva>
+        <article
+          data-testid="tarjeta-reserva"
+          class="cursor-pointer rounded-lg border border-[var(--border)] bg-[var(--surface)] p-[18px] transition-colors hover:border-[var(--border-strong)]"
+          [class.border-[var(--cobalt)]]="reservaSeleccionada()?.id === reserva.id"
+          (click)="seleccionarReserva(reserva)"
+        >
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <h4 class="font-display text-[16px] font-bold leading-snug tracking-[-0.015em] tabular-nums text-[var(--ink)]">
+                  {{ fechaReserva(reserva) ?? tituloJornada(reserva) }}
+                </h4>
+                <ui-badge [tone]="badgeEstado(reserva.estado).tone" [dot]="true">
+                  {{ badgeEstado(reserva.estado).label }}
+                </ui-badge>
+              </div>
+              <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] text-[var(--ink-muted)]">
+                <span class="font-mono text-[12px] tabular-nums">{{ tituloJornada(reserva) }} · #RES-{{ reserva.id }}</span>
+                <span>·</span>
+                <span class="tabular-nums">{{ reserva.plazas }} {{ reserva.plazas === 1 ? 'plaza' : 'plazas' }}</span>
+                <span>·</span>
+                <span>{{ modalidadReserva(reserva) }}</span>
+              </p>
+            </div>
+
+            <button
+              type="button"
+              uiButton
+              variant="secondary"
+              size="sm"
+              class="shrink-0"
+              data-testid="btn-ver-qr"
+              (click)="$event.stopPropagation(); abrirQr(reserva)"
+            >
+              <lucide-icon [img]="qrIcon" [size]="15" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
+              <span>Ver QR</span>
+            </button>
+          </div>
+        </article>
       </ng-template>
     </section>
 
@@ -343,7 +388,7 @@ function inicioJornadaTimestamp(reserva: ReservaResponse): number | null {
     >
       @if (reservaACancelar(); as pendiente) {
         <div class="grid gap-4">
-          <div class="rounded-[12px] bg-[var(--surface-subtle)] p-3.5 text-[14px] text-[var(--ink)]">
+          <div class="rounded-md bg-[var(--surface-subtle)] p-3.5 text-[14px] text-[var(--ink)]">
             <p class="font-semibold">
               Reserva #{{ pendiente.id }} · {{ tituloJornada(pendiente) }} ·
               <span class="tabular-nums">{{ pendiente.plazas }} {{ pendiente.plazas === 1 ? 'plaza' : 'plazas' }}</span>
@@ -397,6 +442,7 @@ export class VecinoReservasTabComponent implements OnInit {
   readonly errorAccion = signal<string | null>(null);
   readonly avisoOffline = signal<string | null>(null);
   readonly filtro = signal<FiltroReservas>('TODAS');
+  readonly reservaSeleccionadaId = signal<number | null>(null);
   readonly reservaQr = signal<ReservaResponse | null>(null);
   readonly reservaACancelar = signal<ReservaResponse | null>(null);
   readonly cancelando = signal(false);
@@ -426,6 +472,17 @@ export class VecinoReservasTabComponent implements OnInit {
       default:
         return this.reservas();
     }
+  });
+
+  readonly reservaSeleccionada = computed<ReservaResponse | null>(() => {
+    const visibles = this.reservasFiltradas();
+    if (visibles.length === 0) return null;
+    const idActual = this.reservaSeleccionadaId();
+    if (idActual !== null) {
+      const encontrada = visibles.find((r) => r.id === idActual);
+      if (encontrada) return encontrada;
+    }
+    return visibles.find((r) => r.estado === 'ACTIVA') ?? visibles[0];
   });
 
   ngOnInit(): void {
@@ -465,6 +522,14 @@ export class VecinoReservasTabComponent implements OnInit {
     });
   }
 
+  clasesChipFiltro(activo: boolean): string {
+    const base =
+      'inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-md border px-3.5 text-[13px] font-semibold transition-colors duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cobalt)]';
+    return activo
+      ? `${base} border-[var(--cobalt)] bg-[var(--cobalt)] text-white`
+      : `${base} border-[var(--border)] bg-[var(--surface)] text-[var(--ink-muted)] hover:border-[var(--border-strong)] hover:text-[var(--ink)]`;
+  }
+
   badgeEstado(estado: EstadoReserva): { tone: UiBadgeTone; label: string } {
     return ESTADO_BADGE[estado];
   }
@@ -474,6 +539,13 @@ export class VecinoReservasTabComponent implements OnInit {
       return `Bono #${reserva.bonoId}`;
     }
     return 'Pago en taquilla';
+  }
+
+  importeTexto(reserva: ReservaResponse): string {
+    if (reserva.importeCentimos > 0) {
+      return formatearEuros(reserva.importeCentimos);
+    }
+    return reserva.modalidadPago === 'BONO' ? 'Descontado de bono' : 'En taquilla';
   }
 
   tituloJornada(reserva: ReservaResponse): string {
@@ -526,7 +598,12 @@ export class VecinoReservasTabComponent implements OnInit {
     return 'Faltan menos de 2 horas para la apertura: si cancelas ahora no se devolverán los usos del bono ni se liberarán las plazas.';
   }
 
+  seleccionarReserva(reserva: ReservaResponse): void {
+    this.reservaSeleccionadaId.set(reserva.id);
+  }
+
   abrirQr(reserva: ReservaResponse): void {
+    this.reservaSeleccionadaId.set(reserva.id);
     this.reservaQr.set(reserva);
   }
 
@@ -587,5 +664,3 @@ export class VecinoReservasTabComponent implements OnInit {
     });
   }
 }
-
-

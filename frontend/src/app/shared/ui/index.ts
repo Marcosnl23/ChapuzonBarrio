@@ -7,6 +7,8 @@ export type { UiAlertTone } from './alert.component';
 export { BadgeComponent } from './badge.component';
 export type { UiBadgeTone } from './badge.component';
 
+export { BrandMarkComponent } from './brand-mark.component';
+
 export { ButtonDirective } from './button.directive';
 export type { UiButtonSize, UiButtonVariant } from './button.directive';
 

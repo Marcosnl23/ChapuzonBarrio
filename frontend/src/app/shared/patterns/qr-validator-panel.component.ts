@@ -16,7 +16,6 @@ import {
   CircleCheck,
   CircleX,
   LucideAngularModule,
-  QrCode,
   RotateCcw,
   ScanLine,
 } from 'lucide-angular';
@@ -72,109 +71,104 @@ function formatearHora(hora: string | null | undefined): string | null {
   ],
   template: `
     <section class="grid gap-6" aria-labelledby="qr-validator-titulo">
-      <ui-card padding="lg" radius="xl">
-        <div class="grid gap-5">
-          <div class="flex flex-wrap items-start justify-between gap-3">
-            <div class="flex items-start gap-3">
-              <span
-                class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] bg-[var(--primary-soft)] text-[var(--primary)]"
-                aria-hidden="true"
-              >
-                <lucide-icon [img]="qrIcon" [size]="22" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
-              </span>
-              <div>
-                <h2
-                  id="qr-validator-titulo"
-                  class="text-[20px] font-bold tracking-[-0.02em] text-[var(--ink)]"
-                >
-                  Control de acceso en puerta
-                </h2>
-                <p class="mt-0.5 text-[15px] text-[var(--ink-muted)]">
-                  Escanea con lector USB, pega el código del pase o abre la cámara del dispositivo.
-                </p>
-              </div>
-            </div>
+      <ui-card padding="lg" radius="lg">
+        <div class="grid gap-4.5">
+          <div>
+            <h2
+              id="qr-validator-titulo"
+              class="font-display text-[22px] font-extrabold leading-7 tracking-[-0.02em] text-[var(--ink)]"
+            >
+              Control de acceso en puerta
+            </h2>
+            <p class="mt-0.5 text-[14px] text-[var(--ink-muted)]">
+              Escanea con lector USB, pega el código del pase o abre la cámara del dispositivo.
+            </p>
           </div>
 
-          <form class="grid gap-4" (ngSubmit)="validarAcceso()" novalidate>
-            <ui-field
-              label="Código QR del pase"
-              forId="qr-token-input"
-              hint="Admite lectura directa con pistola USB (pulsa Intro para validar al instante)."
-              [error]="errorCampo()"
-            >
-              <lucide-icon
-                uiFieldIcon
-                [img]="scanIcon"
-                [size]="18"
-                [strokeWidth]="2"
-                [absoluteStrokeWidth]="true"
-              />
-              <input
-                #tokenInput
-                id="qr-token-input"
-                name="tokenQr"
-                type="text"
-                uiInput
-                shape="pill"
-                class="pl-11 font-mono text-[14px]"
-                autocomplete="off"
-                spellcheck="false"
-                placeholder="Pega o escanea el token QR..."
-                [value]="tokenQr()"
-                (input)="alCambiarToken($any($event.target).value)"
-                [attr.aria-invalid]="errorCampo() ? 'true' : null"
-              />
-            </ui-field>
-
-            <div class="flex flex-wrap items-center gap-3">
-              <button
-                type="submit"
-                uiButton
-                variant="primary"
-                size="lg"
-                class="flex-1 sm:flex-none"
-                [loading]="validando()"
-                [disabled]="validando() || !tokenLimpio()"
-                data-testid="qr-validar-btn"
-              >
-                <lucide-icon [img]="scanIcon" [size]="18" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
-                <span>Validar acceso</span>
-              </button>
-
-              @if (!camaraActiva()) {
-                <button
-                  type="button"
-                  uiButton
-                  variant="secondary"
-                  size="lg"
-                  [loading]="iniciandoCamara()"
-                  [disabled]="iniciandoCamara() || validando()"
-                  (click)="activarCamara()"
-                  data-testid="qr-camara-btn"
-                >
-                  <lucide-icon [img]="cameraIcon" [size]="18" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
-                  <span>Escanear con cámara</span>
-                </button>
-              } @else {
-                <button
-                  type="button"
-                  uiButton
-                  variant="destructive"
-                  size="lg"
-                  (click)="detenerCamara()"
-                  data-testid="qr-detener-camara-btn"
+          <form class="grid gap-3" (ngSubmit)="validarAcceso()" novalidate>
+            <div class="flex flex-col gap-3 lg:flex-row lg:items-end">
+              <div class="min-w-0 flex-1">
+                <ui-field
+                  label="Código QR del pase"
+                  forId="qr-token-input"
+                  [error]="errorCampo()"
                 >
                   <lucide-icon
-                    [img]="cameraOffIcon"
+                    uiFieldIcon
+                    [img]="scanIcon"
                     [size]="18"
                     [strokeWidth]="2"
                     [absoluteStrokeWidth]="true"
                   />
-                  <span>Detener cámara</span>
+                  <input
+                    #tokenInput
+                    id="qr-token-input"
+                    name="tokenQr"
+                    type="text"
+                    uiInput
+                    class="min-h-12 pl-11 font-mono text-[14px]"
+                    autocomplete="off"
+                    spellcheck="false"
+                    placeholder="Pega o escanea el token QR..."
+                    [value]="tokenQr()"
+                    (input)="alCambiarToken($any($event.target).value)"
+                    [attr.aria-invalid]="errorCampo() ? 'true' : null"
+                  />
+                </ui-field>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2.5 lg:shrink-0">
+                <button
+                  type="submit"
+                  uiButton
+                  variant="primary"
+                  size="lg"
+                  class="flex-1 lg:flex-none"
+                  [loading]="validando()"
+                  [disabled]="validando() || !tokenLimpio()"
+                  data-testid="qr-validar-btn"
+                >
+                  Validar acceso
                 </button>
-              }
+
+                @if (!camaraActiva()) {
+                  <button
+                    type="button"
+                    uiButton
+                    variant="secondary"
+                    size="lg"
+                    [loading]="iniciandoCamara()"
+                    [disabled]="iniciandoCamara() || validando()"
+                    (click)="activarCamara()"
+                    data-testid="qr-camara-btn"
+                  >
+                    <lucide-icon [img]="cameraIcon" [size]="16" [strokeWidth]="2" [absoluteStrokeWidth]="true" />
+                    <span>Escanear con cámara</span>
+                  </button>
+                } @else {
+                  <button
+                    type="button"
+                    uiButton
+                    variant="destructive"
+                    size="lg"
+                    (click)="detenerCamara()"
+                    data-testid="qr-detener-camara-btn"
+                  >
+                    <lucide-icon
+                      [img]="cameraOffIcon"
+                      [size]="16"
+                      [strokeWidth]="2"
+                      [absoluteStrokeWidth]="true"
+                    />
+                    <span>Detener cámara</span>
+                  </button>
+                }
+              </div>
             </div>
+
+            <p class="text-[12px] text-[var(--ink-muted)]">
+              Admite lectura directa con pistola USB (pulsa Intro para validar al instante).
+            </p>
           </form>
 
           @if (avisoCamara()) {
@@ -185,7 +179,7 @@ function formatearHora(hora: string | null | undefined): string | null {
 
           @if (camaraActiva()) {
             <div
-              class="grid gap-3 rounded-[16px] border border-[var(--border-strong)] bg-[var(--surface-subtle)] p-4"
+              class="grid gap-3 rounded-md border border-[var(--border-strong)] bg-[var(--surface-subtle)] p-4"
               data-testid="qr-camara-vista"
             >
               <div class="flex items-center justify-between gap-2">
@@ -194,9 +188,7 @@ function formatearHora(hora: string | null | undefined): string | null {
                 </p>
                 <ui-badge tone="open" [dot]="true">Cámara activa</ui-badge>
               </div>
-              <div
-                class="relative mx-auto w-full max-w-md overflow-hidden rounded-[12px] bg-[#0F2933] aspect-video"
-              >
+              <div class="relative mx-auto aspect-video w-full max-w-md overflow-hidden rounded-md bg-[var(--cobalt)]">
                 <video
                   #videoElement
                   class="h-full w-full object-cover"
@@ -205,7 +197,7 @@ function formatearHora(hora: string | null | undefined): string | null {
                   autoplay
                 ></video>
                 <div
-                  class="pointer-events-none absolute inset-6 rounded-[12px] border-2 border-white/80"
+                  class="pointer-events-none absolute inset-6 rounded-md border-2 border-white/80"
                   aria-hidden="true"
                 ></div>
               </div>
@@ -220,65 +212,60 @@ function formatearHora(hora: string | null | undefined): string | null {
             <div
               role="status"
               data-testid="qr-veredicto-permitido"
-              class="grid gap-5 rounded-[20px] border-2 border-[var(--success)] bg-[var(--success-soft)] p-6 text-[var(--ink)] shadow-[var(--shadow-card)]"
+              class="grid gap-5 rounded-lg border-2 border-[var(--open)] bg-[var(--open-soft)] p-6 text-[var(--ink)]"
             >
               <div class="flex flex-wrap items-start justify-between gap-4">
-                <div class="flex items-start gap-3.5">
-                  <span class="shrink-0 text-[var(--success)]" aria-hidden="true">
+                <div class="flex items-start gap-3">
+                  <span class="shrink-0 text-[var(--open)]" aria-hidden="true">
                     <lucide-icon
                       [img]="checkIcon"
-                      [size]="36"
-                      [strokeWidth]="2.5"
+                      [size]="32"
+                      [strokeWidth]="2.4"
                       [absoluteStrokeWidth]="true"
                     />
                   </span>
-                  <div>
-                    <p class="text-[13px] font-semibold text-[var(--success)]">
-                      Pase verificado correctamente
+                  <div class="grid gap-0.5">
+                    <p class="text-[12px] font-bold text-[var(--open)]">
+                      Pase verificado · 200 OK
                     </p>
-                    <h3 class="mt-0.5 text-[24px] font-extrabold tracking-[-0.025em] text-[var(--ink)]">
+                    <h3 class="font-display text-[26px] font-extrabold leading-7 tracking-[-0.025em] text-[var(--ink)]">
                       Acceso permitido
                     </h3>
-                    <p class="mt-1 text-[15px] text-[var(--ink-muted)]" data-testid="qr-veredicto-contexto">
+                    <p class="mt-0.5 text-[13px] text-[var(--ink-muted)]" data-testid="qr-veredicto-contexto">
                       {{ contextoJornada(resultado.datos) }}
                     </p>
                     @if (resultado.datos.emailVecino) {
-                      <p class="mt-0.5 text-[14px] text-[var(--ink-muted)]" data-testid="qr-veredicto-email">
+                      <p class="text-[13px] text-[var(--ink-muted)]" data-testid="qr-veredicto-email">
                         {{ resultado.datos.emailVecino }}
                       </p>
                     }
                   </div>
                 </div>
 
-                <div
-                  class="rounded-[16px] bg-white px-4 py-2.5 text-right shadow-[var(--shadow-card)]"
-                >
-                  <p class="text-[12px] font-semibold text-[var(--ink-muted)]">Plazas autorizadas</p>
-                  <p class="tabular-nums text-[28px] font-extrabold leading-tight text-[var(--success)]">
-                    {{ resultado.datos.plazas }}
-                    <span class="text-[15px] font-semibold text-[var(--ink)]">
-                      {{ resultado.datos.plazas === 1 ? 'plaza' : 'plazas' }}
-                    </span>
+                <div class="rounded-md bg-white px-3.5 py-2 text-right">
+                  <p class="text-[11px] font-semibold text-[var(--ink-muted)]">Autorizadas</p>
+                  <p class="font-display tabular-nums text-[26px] font-extrabold leading-7 text-[var(--open)]">
+                    {{ resultado.datos.plazas }} {{ resultado.datos.plazas === 1 ? 'plaza' : 'plazas' }}
                   </p>
                 </div>
               </div>
 
               <dl class="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div class="rounded-[12px] bg-white/90 px-4 py-3">
-                  <dt class="text-[12px] font-semibold text-[var(--ink-muted)]">Reserva</dt>
-                  <dd class="mt-0.5 font-mono text-[15px] font-semibold text-[var(--ink)]">
-                    #{{ resultado.datos.reservaId }}
+                <div class="rounded-md bg-white px-3 py-2.5">
+                  <dt class="text-[11px] font-semibold text-[var(--ink-muted)]">Reserva</dt>
+                  <dd class="mt-0.5 font-mono text-[14px] font-bold text-[var(--ink)]">
+                    #RES-{{ resultado.datos.reservaId }}
                   </dd>
                 </div>
-                <div class="rounded-[12px] bg-white/90 px-4 py-3">
-                  <dt class="text-[12px] font-semibold text-[var(--ink-muted)]">Jornada</dt>
-                  <dd class="mt-0.5 tabular-nums text-[15px] font-semibold text-[var(--ink)]">
+                <div class="rounded-md bg-white px-3 py-2.5">
+                  <dt class="text-[11px] font-semibold text-[var(--ink-muted)]">Jornada</dt>
+                  <dd class="mt-0.5 tabular-nums text-[14px] font-bold text-[var(--ink)]">
                     {{ etiquetaJornadaCorta(resultado.datos) }}
                   </dd>
                 </div>
-                <div class="rounded-[12px] bg-white/90 px-4 py-3">
-                  <dt class="text-[12px] font-semibold text-[var(--ink-muted)]">Hora de validación</dt>
-                  <dd class="mt-0.5 tabular-nums text-[15px] font-semibold text-[var(--ink)]">
+                <div class="rounded-md bg-white px-3 py-2.5">
+                  <dt class="text-[11px] font-semibold text-[var(--ink-muted)]">Validada</dt>
+                  <dd class="mt-0.5 font-mono text-[14px] font-bold tabular-nums text-[var(--ink)]">
                     {{ formatearHoraValidacion(resultado.datos.validadaEn) }}
                   </dd>
                 </div>
@@ -290,6 +277,7 @@ function formatearHora(hora: string | null | undefined): string | null {
                   uiButton
                   variant="secondary"
                   size="md"
+                  class="!border-[var(--open)] !bg-white !text-[var(--open)] hover:!bg-[var(--open-soft)]"
                   (click)="limpiarYEnfocar()"
                   data-testid="qr-limpiar-btn"
                 >
@@ -302,25 +290,25 @@ function formatearHora(hora: string | null | undefined): string | null {
             <div
               role="alert"
               data-testid="qr-veredicto-denegado"
-              class="grid gap-5 rounded-[20px] border-2 border-[var(--destructive)] bg-[var(--destructive-soft)] p-6 text-[var(--ink)] shadow-[var(--shadow-card)]"
+              class="grid gap-5 rounded-lg border-2 border-[var(--closed)] bg-[var(--closed-soft)] p-6 text-[var(--ink)]"
             >
-              <div class="flex items-start gap-3.5">
-                <span class="shrink-0 text-[var(--destructive)]" aria-hidden="true">
+              <div class="flex items-start gap-3">
+                <span class="shrink-0 text-[var(--closed)]" aria-hidden="true">
                   <lucide-icon
                     [img]="errorIcon"
-                    [size]="36"
-                    [strokeWidth]="2.5"
+                    [size]="32"
+                    [strokeWidth]="2.4"
                     [absoluteStrokeWidth]="true"
                   />
                 </span>
                 <div class="min-w-0">
-                  <p class="text-[13px] font-semibold text-[var(--destructive)]">
-                    No se puede autorizar la entrada
+                  <p class="text-[12px] font-bold text-[var(--closed)]">
+                    No se autoriza la entrada{{ resultado.codigoHttp ? ' · ' + resultado.codigoHttp : '' }}
                   </p>
-                  <h3 class="mt-0.5 text-[24px] font-extrabold tracking-[-0.025em] text-[var(--ink)]">
+                  <h3 class="font-display mt-0.5 text-[26px] font-extrabold leading-7 tracking-[-0.025em] text-[var(--ink)]">
                     Acceso denegado
                   </h3>
-                  <p class="mt-2 text-[16px] font-medium text-[var(--ink)]">
+                  <p class="mt-1.5 text-[15px] font-medium text-[var(--ink)]">
                     {{ resultado.mensaje }}
                   </p>
                 </div>
@@ -330,7 +318,7 @@ function formatearHora(hora: string | null | undefined): string | null {
                 <button
                   type="button"
                   uiButton
-                  variant="secondary"
+                  variant="destructive-outline"
                   size="md"
                   (click)="limpiarYEnfocar()"
                   data-testid="qr-limpiar-btn"
@@ -352,7 +340,6 @@ export class QrValidatorPanelComponent implements AfterViewInit, OnDestroy {
   private readonly tokenInput = viewChild<ElementRef<HTMLInputElement>>('tokenInput');
   private readonly videoElement = viewChild<ElementRef<HTMLVideoElement>>('videoElement');
 
-  readonly qrIcon = QrCode;
   readonly scanIcon = ScanLine;
   readonly cameraIcon = Camera;
   readonly cameraOffIcon = CameraOff;
